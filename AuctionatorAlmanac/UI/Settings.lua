@@ -211,7 +211,7 @@ local function create()
     Settings_.resetButtons[d[1]] = b
   end
   y = y - 96
-  Settings_.diagnosticsButton = W.Button(f, "Show diagnostics in chat", function() A.Debug.Print() end,
+  Settings_.diagnosticsButton = W.Button(f, "Show diagnostics (a window to copy from)", function() A.Debug.Show() end,
     { width = inner, height = 24 })
   Settings_.diagnosticsButton:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
 

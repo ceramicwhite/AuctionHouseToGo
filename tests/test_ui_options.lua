@@ -186,12 +186,13 @@ test("every erase button erases only its own data, and only after confirmation",
   H.eq(#A.Ledger.ForItem(12359), 1)
 end)
 
-test("the diagnostics button prints the report", function()
-  local out = {}
-  local A, env = Boot.boot({ env = { print = function(m) out[#out + 1] = plain(tostring(m)) end } })
+test("the diagnostics button opens the report in a window to copy from", function()
+  local A, env = Boot.boot()
   A.UI.Settings.Toggle()
   A.UI.Settings.diagnosticsButton:Click()
-  H.truthy(table.concat(out, "\n"):find("Auctionator: ready", 1, true))
+  H.truthy(A.UI.DebugWindow.frame:IsShown())
+  H.truthy(A.UI.DebugWindow.edit:GetText():find("Auctionator: ready", 1, true))
+  H.truthy(plain(A.UI.Settings.diagnosticsButton.label:GetText()):lower():find("diagnostics", 1, true))
 end)
 
 test("the options dialog fits on screen and its controls do not overlap", function()

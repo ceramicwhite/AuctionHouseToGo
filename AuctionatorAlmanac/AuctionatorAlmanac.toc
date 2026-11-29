@@ -45,6 +45,7 @@ UI\TabOwned.lua
 UI\Detail.lua
 UI\Home.lua
 UI\Settings.lua
+UI\DebugWindow.lua
 UI\Minimap.lua
 Core\Tooltip.lua
 Core\AutoScan.lua

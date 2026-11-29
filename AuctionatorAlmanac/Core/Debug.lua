@@ -75,7 +75,7 @@ function Debug.Lines()
   add("Auto-scan: " .. (A.Get("autoScan") == false and "off" or "on")
     .. (A.AutoScan.last and (" (last check: " .. A.AutoScan.last .. ")") or ""))
   add(A.Export.DebugLine())
-  add(A.Zygor.DebugLine())
+  for _, line in ipairs(A.Zygor.DebugLines()) do add(line) end
   local scanFrame = A.AutoScan.Status()
   local scanName = scanFrame.mode == "full" and "full scan" or "browse scan"
   if scanFrame.state == "ok" then
@@ -113,4 +113,11 @@ end
 
 function Debug.Print()
   for _, line in ipairs(Debug.Lines()) do A.Print(line) end
+end
+
+-- The report in a window the player can copy from (see UI/DebugWindow.lua). If the window cannot be made, it goes to chat.
+function Debug.Show()
+  local window = A.UI and A.UI.DebugWindow
+  local ok = window and pcall(window.Show, "Almanac diagnostics", table.concat(Debug.Lines(), "\n"))
+  if not ok then Debug.Print() end
 end

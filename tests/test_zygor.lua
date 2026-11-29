@@ -938,3 +938,26 @@ test("the status strip's tooltip lists the Zygor scan", function()
   H.truthy(text:find("Last Zygor Guides scan", 1, true), text)
   H.truthy(text:find("Last browse scan", 1, true), "Auctionator's own lines are still there")
 end)
+
+test("the report says what Zygor's own table holds, what the last check answered, and what Almanac has copied", function()
+  local A, env = bootZ()
+  A.Main.OnLogin()
+  env.C_Timer.flush()
+  local text = plain(table.concat(A.Debug.Lines(), "\n"))
+  H.truthy(text:find("Zygor's own table: scan time", 1, true), text)
+  H.truthy(text:find("12 items, scan state SS_IDLE", 1, true), "what Zygor holds and what it is doing")
+  H.truthy(text:find("Last check: done at", 1, true), "what the last check answered")
+  H.truthy(text:find("Almanac's copy for Horde - TestRealm: 9 items", 1, true), "what Almanac has copied, and for which faction")
+
+  env.ZGV.db.factionrealm.LastScan = Fx.NOW - 60             -- a newer time over the very same table
+  H.eq((A.Zygor.Sync({})), "unchanged")
+  H.truthy(plain(table.concat(A.Debug.Lines(), "\n")):find("Last check: unchanged at", 1, true), "and when it declined")
+
+  env.ZGV_IMPORT_HOURLY_TIME = Fx.NOW - 3600
+  H.truthy(plain(table.concat(A.Debug.Lines(), "\n")):find(", hourly import ", 1, true), "an hourly import is shown")
+end)
+
+test("without Zygor the report has one line about it", function()
+  local A = bootZ({ noZygor = true })
+  H.eq(#A.Zygor.DebugLines(), 1)
+end)

@@ -22,7 +22,7 @@ local HELP = {
   "/almanac options - open the options",
   "/almanac refresh - re-read Auctionator's saved prices",
   "/almanac export - show what the next save will contain for the Almanac website",
-  "/almanac debug - show which game features were found",
+  "/almanac debug - show which game features were found, in a window you can copy from",
   "/almanac reset <ledger|inventory|history|items|discovery|searches|zygor> confirm - erase stored data",
   "/almanac reset window - put the window back in the middle",
 }
@@ -53,7 +53,7 @@ function Slash.Handle(msg)
   elseif command == "export" then
     for _, line in ipairs(A.Export.Describe()) do A.Print(line) end
   elseif command == "debug" then
-    A.Debug.Print()
+    A.Debug.Show()
   elseif command == "refresh" or command == "reload" then
     A.Controller.CheckForNewData(true)
   elseif command == "search" then

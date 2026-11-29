@@ -23,14 +23,14 @@ for name in ([[
   SetDrawLayer SetRotation SetDesaturated SetAtlas SetTextColor SetFontObject SetFont SetJustifyH
   SetJustifyV SetWordWrap SetNonSpaceWrap SetMaxLines SetShadowColor SetShadowOffset SetSpacing
   SetNormalTexture SetPushedTexture SetHighlightTexture SetDisabledTexture RegisterForClicks
-  LockHighlight UnlockHighlight SetAutoFocus SetMultiLine SetMaxLetters
+  LockHighlight UnlockHighlight SetAutoFocus SetMultiLine
   SetTextInsets SetNumeric SetOrientation SetValueStep SetObeyStepOnDrag
   SetThumbTexture SetOwner AddLine AddDoubleLine ClearLines SetHyperlink SetItemByID SetStartPoint
   SetEndPoint SetThickness RegisterEvent UnregisterEvent UnregisterAllEvents SetFixedFrameStrata
   SetPropagateMouseClicks SetPropagateMouseMotion SetIgnoreParentAlpha SetBackdrop SetBackdropColor
   SetBackdropBorderColor SetAllowLooseEmbed SetStatusBarTexture SetStatusBarColor
   SetHighlightFontObject SetNormalFontObject SetDisabledFontObject Raise Lower SetSnapToPixelGrid
-  SetTexelSnappingBias SetScrollChild UpdateScrollChildRect SetHorizontalScroll SetMask
+  SetTexelSnappingBias SetScrollChild UpdateScrollChildRect SetHorizontalScroll SetVerticalScroll SetMask
 ]]):gmatch("%S+") do NOOP[name] = true end
 
 local function newObject(kind, name, parent, env)
@@ -219,6 +219,7 @@ end
 function M.SetPropagateKeyboardInput(self, propagate) self.__propagate = propagate and true or false end
 function M.HasFocus(self) return self.__focused and true or false end
 function M.HighlightText(self, from, to) self.__highlight = { from, to } end
+function M.SetMaxLetters(self, n) self.__maxLetters = n end
 function M.SetCursorPosition(self, position) self.__cursor = position end
 function M.GetCursorPosition(self) return self.__cursor or #self.__text end
 function M.SetShown(self, shown) if shown then self:Show() else self:Hide() end end

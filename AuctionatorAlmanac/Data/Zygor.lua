@@ -41,6 +41,8 @@ local function zgv()
   if type(z) == "table" then return z end
 end
 
+local function now() return A.env.time and A.env.time() or 0 end
+
 -- Zygor is loaded and has made its database (it does so as it loads, before the player logs in).
 function Zygor.Installed()
   local z = zgv()
@@ -222,7 +224,7 @@ end
 -- The last two also return the counts so far: { time, items copied, gear, unknown, empty }.
 -- opts.now copies everything before returning, taking over any copy under way (for logout, which has no later frames).
 -- Seeing a scan twice, or half of it twice, is harmless: see `apply`.
-function Zygor.Sync(opts)
+local function sync(opts)
   opts = opts or {}
   if not Zygor.Enabled() then return "off" end
   if not A.Adapter.IsReady() then return "absent" end
@@ -339,6 +341,7 @@ function Zygor.Sync(opts)
       end
     end
     Zygor.last = stats
+    Zygor.check = { status = "done", at = now() }
     inflight = nil
     finished = true
     if opts.onDone then opts.onDone(stats) end
@@ -380,6 +383,13 @@ function Zygor.Sync(opts)
   return finished and "done" or "started", stats
 end
 
+-- The public entry: the same, and what it answered is kept for /almanac debug.
+function Zygor.Sync(opts)
+  local status, stats = sync(opts)
+  Zygor.check = { status = status, at = now() }
+  return status, stats
+end
+
 -- Erase what was copied; the next Sync copies the scan Zygor holds now again.
 function Zygor.Reset()
   generation = generation + 1
@@ -399,4 +409,29 @@ function Zygor.DebugLine()
   end
   if at then return "Zygor Guides: using the scan of " .. A.Format.DateTime(at) end
   return "Zygor Guides: installed, no Auction House scan of its own found yet"
+end
+
+-- The report for /almanac debug: the line above, and what is behind it, so a report says why Zygor's scan was or was not used.
+function Zygor.DebugLines()
+  local lines = { Zygor.DebugLine() }
+  if not Zygor.Installed() then return lines end
+  local record = zgv().db.factionrealm
+  local data = record.gold_scan_data
+  local items = type(data) == "table" and data[tonumber(data.today) or 1]
+  local count = 0
+  if type(items) == "table" then
+    for _ in pairs(items) do count = count + 1 end
+  end
+  local gold = zgv().Gold
+  local scanner = type(gold) == "table" and gold.Scan
+  local state = type(scanner) == "table" and tostring(scanner.state) or "unknown"
+  local scanTime = tonumber(record.LastScan)
+  local hourly = tonumber(A.env.ZGV_IMPORT_HOURLY_TIME)
+  lines[#lines + 1] = string.format("  Zygor's own table: scan time %s, %d items, scan state %s%s",
+    scanTime and A.Format.DateTime(scanTime) or "none", count, state,
+    hourly and (", hourly import " .. A.Format.DateTime(hourly)) or "")
+  local check = Zygor.check
+  lines[#lines + 1] = "  Last check: " .. (check and (check.status .. " at " .. A.Format.DateTime(check.at)) or "none yet this session")
+  lines[#lines + 1] = string.format("  Almanac's copy for %s: %d items", bucketKey(), #Zygor.Keys())
+  return lines
 end

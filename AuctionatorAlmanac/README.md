@@ -137,7 +137,7 @@ Auctionator exposed and how much Almanac has stored. The Forever client's API se
 /almanac options              open the options
 /almanac refresh              re-read Auctionator's saved prices
 /almanac export               what the next save will contain for the website
-/almanac debug                feature and data report
+/almanac debug                feature and data report, in a window you can copy from (Ctrl+C)
 /almanac reset <ledger|inventory|history|items|discovery|searches|zygor> confirm
 /almanac reset window         put the window back in the middle
 ```
