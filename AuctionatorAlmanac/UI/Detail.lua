@@ -41,6 +41,14 @@ function Detail.Subtitle(info)
   return table.concat(parts, "  ·  ")
 end
 
+-- "Community seed, Nov 29" when the prices shown for the item include days from the seed (Data/Seed.lua), else nil.
+function Detail.SeedNote(id)
+  local s = A.Controller.Summary(id)
+  local meta = s and s.seed and A.Seed and A.Seed.Meta()
+  if not meta then return nil end
+  return Theme.Colorize("Community seed, " .. Fmt.Date(meta.generatedAt), Theme.hex.amber)
+end
+
 local function setStat(iv, key, text)
   iv.stat[key].value:SetText(text)
 end
@@ -207,7 +215,9 @@ local function fillHeaderAndStats(iv, id)
   else
     iv.name:SetText(Theme.Colorize("Item " .. id, Theme.hex.dim))
   end
-  iv.subtitle:SetText(Detail.Subtitle(info))
+  local subtitle, seedNote = Detail.Subtitle(info), Detail.SeedNote(id)
+  if seedNote then subtitle = (subtitle ~= "" and (subtitle .. "  ·  ") or "") .. seedNote end
+  iv.subtitle:SetText(subtitle)
 
   local s = A.Controller.Summary(id)
   if not s then

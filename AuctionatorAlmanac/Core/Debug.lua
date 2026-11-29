@@ -76,6 +76,7 @@ function Debug.Lines()
     .. (A.AutoScan.last and (" (last check: " .. A.AutoScan.last .. ")") or ""))
   add(A.Export.DebugLine())
   for _, line in ipairs(A.Zygor.DebugLines()) do add(line) end
+  for _, line in ipairs(A.Seed.DebugLines()) do add(line) end
   local scanFrame = A.AutoScan.Status()
   local scanName = scanFrame.mode == "full" and "full scan" or "browse scan"
   if scanFrame.state == "ok" then
