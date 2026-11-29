@@ -14,6 +14,7 @@ Core\Init.lua
 Core\Format.lua
 Data\Adapter.lua
 Data\Zygor.lua
+Data\Seed.lua
 Data\Stats.lua
 Data\Items.lua
 Data\Categories.lua

@@ -46,7 +46,7 @@ function Discovery.Observe(summaries, oldestDay)
   local first = store.first
   for id, s in pairs(summaries) do
     local day = s.firstDay
-    if day then
+    if day and not s.seed then      -- a day that came from the community seed is nobody's first sighting
       local have = first[id]
       if have == nil or day < have then first[id] = day end
     end

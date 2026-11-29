@@ -83,7 +83,7 @@ end
 local function liveSeries(id)
   local item = index and index.items[id]
   if not item then return nil end
-  return A.Adapter.GetSeries(item.base or item.keys[1])
+  return A.Adapter.DisplaySeries(item.base or item.keys[1])      -- with the community seed's days where the player has none
 end
 
 -- { live, ext, merged }: Auctionator's current window, Almanac's longer history, and both combined.
@@ -245,6 +245,7 @@ function Controller.Reload()
     return
   end
 
+  if A.Seed then A.Seed.Load() end      -- decided before the list is built, once a session (Data/Seed.lua)
   index = A.Adapter.BuildIndex()
   Controller.ids = sortedIDs(index.items)
   Controller.ready = true
@@ -264,15 +265,22 @@ function Controller.Reload()
     local first = (i == 1)
     i = A.RunBudgeted(i, #ids, CHUNK, BUDGET_MS, function(k)
       local id = ids[k]
-      local s = A.Stats.Summarize(liveSeries(id), today)
+      local series = liveSeries(id)
+      local s = A.Stats.Summarize(series, today)
       if s then
         Controller.pricedCount = Controller.pricedCount + 1
         Controller.summaries[id] = s
-        if s.lastDay and (not Controller.newestDay or s.lastDay > Controller.newestDay) then
-          Controller.newestDay = s.lastDay
-        end
-        if s.firstDay and (not Controller.oldestDay or s.firstDay < Controller.oldestDay) then
-          Controller.oldestDay = s.firstDay
+        -- A summary that used a day of the community seed is the window's alone: it is not a scan the player made, so it
+        -- sets neither the newest nor the oldest day of their data and "New finds" skips it (Data/Discovery.lua).
+        if series.seed then
+          s.seed = true
+        else
+          if s.lastDay and (not Controller.newestDay or s.lastDay > Controller.newestDay) then
+            Controller.newestDay = s.lastDay
+          end
+          if s.firstDay and (not Controller.oldestDay or s.firstDay < Controller.oldestDay) then
+            Controller.oldestDay = s.firstDay
+          end
         end
       end
     end)

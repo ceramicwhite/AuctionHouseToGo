@@ -93,10 +93,30 @@ function Adapter.Keys()
   return out
 end
 
+-- Keys as the window lists them: the player's own, and the community seed's (Data/Seed.lua) where it has an item the player has
+-- no price for. Only the window reads this. The website export, the long-term history and "New finds" use Keys, which
+-- never includes the seed.
+function Adapter.DisplayKeys()
+  local out = Adapter.Keys()
+  if not (A.Seed and A.Seed.Active()) then return out end
+  local seen = {}
+  for _, key in ipairs(out) do seen[key] = true end
+  for _, key in ipairs(A.Seed.Keys()) do
+    if not seen[key] and Adapter.ParseKey(key) then out[#out + 1] = key end
+  end
+  return out
+end
+
+-- How many price keys the player has of their own (Auctionator's and the optional Zygor scan's, which are what Keys lists).
+-- Data/Seed.lua opens the community seed only while this is small.
+function Adapter.OwnKeyCount()
+  return #Adapter.Keys()
+end
+
 -- index.items[itemID] = { keys = {base first, then variants sorted}, base = "123"|nil }
 function Adapter.BuildIndex()
   local index = { items = {}, count = 0 }
-  for _, key in ipairs(Adapter.Keys()) do
+  for _, key in ipairs(Adapter.DisplayKeys()) do
     local id, variant = Adapter.ParseKey(key)
     local item = index.items[id]
     if not item then
@@ -232,6 +252,36 @@ function Adapter.GetSeries(key)
   if not extra then return own end
   if not own then return extra end
   return merge(own, extra)
+end
+
+-- GetSeries, with the community seed's days (Data/Seed.lua) added where the player has none. The player's own day always
+-- stands as it is; the price shown (last) is the one from the newest day, the player's own when both have the same newest
+-- day. The result says how many seed days it used in `seed`; a series that used none is GetSeries' own. Only the window reads
+-- this: the export and the long-term history use GetSeries.
+function Adapter.DisplaySeries(key)
+  local own = Adapter.GetSeries(key)
+  local seed = A.Seed and A.Seed.Active() and A.Seed.Series(key)
+  if not seed then return own end
+  if not own then
+    seed.seed = #seed.days
+    return seed
+  end
+  local have, days, used = {}, {}, 0
+  for _, d in ipairs(own.days) do
+    have[d.day] = true
+    days[#days + 1] = d
+  end
+  for _, d in ipairs(seed.days) do
+    if not have[d.day] then
+      days[#days + 1] = d
+      used = used + 1
+    end
+  end
+  if used == 0 then return own end
+  table.sort(days, function(x, y) return x.day < y.day end)
+  local last = own.last
+  if last == nil or lastDayOf(seed) > lastDayOf(own) then last = seed.last end
+  return { key = own.key, last = last, days = days, seed = used }
 end
 
 -- ---------------------------------------------------------------------------

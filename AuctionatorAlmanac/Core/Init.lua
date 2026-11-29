@@ -47,6 +47,7 @@ function A.NewDB()
       autoScan = true,         -- start Auctionator's scan when the Auction House opens
       siteExport = true,       -- write Auctionator's prices into the saved file at logout, for the Almanac website
       zygor = true,            -- also use the Auction House scan Zygor Guides saves, when it is installed (Data/Zygor.lua)
+      seed = true,             -- open the community seed folder while this character has few prices of its own (Data/Seed.lua)
       historyRange = 21,       -- default graph range in days (0 = everything available)
       ledgerKeepDays = 730,
       historyKeepDays = 365,
