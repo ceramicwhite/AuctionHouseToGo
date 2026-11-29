@@ -170,7 +170,7 @@ end
 -- ---------------------------------------------------------------------------
 -- One fixture
 -- ---------------------------------------------------------------------------
-local function build(name, count, days, withPersonal)
+local function build(name, count, days, withPersonal, withZygor)
   local rand = rng(20261125 + count)
   local A, env = Boot.boot({
     noReload = true,
@@ -194,6 +194,38 @@ local function build(name, count, days, withPersonal)
   for _ = 1, 40 do env.C_Timer.flush() end
 
   local meta = { realm = REALM, faction = "Horde", character = "Thrall-" .. REALM, today = TODAY, days = days }
+
+  -- a Zygor Guides scan (the optional second source, Data/Zygor.lua): some items Auctionator also has, so their days merge,
+  -- and some only Zygor has. Weapons and armor are in it too, which the addon leaves out.
+  if withZygor then
+    local scan, zids, overlap = {}, {}, 0
+    for _, id in ipairs(ids) do
+      local item = Boot.ITEMS[id]
+      if overlap < 8 and item and item.class ~= 2 and item.class ~= 4 then
+        overlap = overlap + 1
+        local last = realm[tostring(id)].m
+        scan[id] = { [math.max(1, math.floor(last * 0.9))] = 3, [math.max(2, math.floor(last * 0.95))] = 7, [last * 2] = 1 }
+        zids[#zids + 1] = id
+      end
+    end
+    for n = 1, 12 do
+      local id = 910000 + n
+      Boot.ITEMS[id] = { name = "Zygor Find " .. n, quality = 1, class = 7, sub = 0, sell = 0 }
+      scan[id] = { [1000 * n] = 2 + n % 3, [1000 * n + 150] = 5 }
+      zids[#zids + 1] = id
+    end
+    scan[ids[2]] = scan[ids[2]] or { [500] = 1 }
+    env.ZGV = {
+      db = { factionrealm = { LastScan = Fx.NOW - 1800, gold_scan_data = { today = 1, [1] = scan } } },
+      Gold = { Scan = { state = "SS_IDLE" } },
+    }
+    assert(A.Zygor.Sync({ now = true }) == "done", "the Zygor scan was not copied")
+    meta.zygorItems = A.Zygor.last.items
+    A.Controller.Reload()
+    env.C_Timer.flush()
+    A.Items.EnsureAll(zids)
+    for _ = 1, 40 do env.C_Timer.flush() end
+  end
 
   if withPersonal then
     local pick = function(n) return ids[(n * 37) % (#ids - 1) + 1] end
@@ -301,5 +333,5 @@ local function build(name, count, days, withPersonal)
   print(string.format("%s: %d priced items, export of %d, %d ledger entries", name, meta.pricedItems, meta.exportItems, meta.ledger or 0))
 end
 
-build("AuctionatorAlmanac", 600, 21, true)
+build("AuctionatorAlmanac", 600, 21, true, true)
 build("AuctionatorAlmanac.small", 25, 3, true)

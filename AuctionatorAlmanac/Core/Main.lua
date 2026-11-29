@@ -39,7 +39,9 @@ function Main.Setup()
   A.Bus.On("AH_CLOSED", function()
     -- give Auctionator a moment to finish saving the scan it just made
     A.After(1, function() A.Controller.CheckForNewData(true) end)
+    A.After(1, function() Main.SyncZygor() end)         -- and the optional Zygor scan, if one was made
   end)
+  A.Bus.On("WINDOW_SHOWN", function() Main.SyncZygor() end)
   A.Bus.On("WINDOW_SHOWN", function() A.Controller.CheckForNewData() end)
   A.Bus.On("WINDOW_SHOWN", function() A.Recents.Sync() end)     -- searches made in Auctionator since last time
 end
@@ -59,6 +61,20 @@ function Main.OnDataReloaded()
   if added > 0 or pruned > 0 then A.Bus.Fire("LEDGER_UPDATED") end
 end
 
+-- Copy a scan the optional Zygor Guides has made since the last copy (Data/Zygor.lua), and show it. Zygor may still be
+-- analyzing its scan when the Auction House closes, so it is asked again every few seconds for a minute. Does nothing,
+-- quickly, when Zygor is not installed or has nothing new.
+local ZYGOR_RETRY, ZYGOR_ATTEMPTS = 5, 12
+function Main.SyncZygor()
+  local attempts = 0
+  local function try()
+    attempts = attempts + 1
+    local status = A.Zygor.Sync({ onDone = function() A.Controller.CheckForNewData(true) end })
+    if status == "scanning" and attempts < ZYGOR_ATTEMPTS then A.After(ZYGOR_RETRY, try) end
+  end
+  try()
+end
+
 function Main.OnLogin()
   local attempts = 0
   local function wait()
@@ -66,6 +82,7 @@ function Main.OnLogin()
     if A.Adapter.IsReady() then
       Main.gaveUp = false
       A.Controller.Reload()
+      Main.SyncZygor()
     elseif attempts >= WAIT_ATTEMPTS then
       Main.gaveUp = true
       A.Print("Auctionator's saved prices are not available yet. Check that Auctionator is enabled; Almanac will try again when you open it.")
@@ -76,7 +93,7 @@ function Main.OnLogin()
   wait()
 end
 
--- what: ledger | inventory | history | items | discovery | searches
+-- what: ledger | inventory | history | items | discovery | searches | zygor
 function Main.Reset(what)
   if what == "ledger" then
     A.Ledger.Reset()
@@ -95,6 +112,10 @@ function Main.Reset(what)
     A.Controller.CheckForNewData(true)
   elseif what == "searches" then
     A.Recents.Clear()
+  elseif what == "zygor" then
+    A.Zygor.Reset()
+    A.Controller.CheckForNewData(true)
+    Main.SyncZygor()                      -- the scan Zygor holds now is copied again
   else
     return false
   end

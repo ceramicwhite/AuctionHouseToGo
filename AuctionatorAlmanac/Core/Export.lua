@@ -15,6 +15,7 @@ local Export = {}
 A.Export = Export
 
 Export.FORMAT = 1
+Export.MAX_PRICE, Export.MAX_QTY, Export.MAX_DAY = 100000000000, 10000000, 7305   -- the website's limits (docs/export-contract.md)
 Export.last = nil   -- what the most recent build found: { items, skipped, at } or { error }
 
 local function whole(v)
@@ -28,6 +29,30 @@ function Export.Pack(series)
     parts[i] = whole(d.day) .. "," .. whole(d.low) .. "," .. whole(d.high or d.low) .. "," .. (d.qty and whole(d.qty) or "")
   end
   return (series.last and whole(series.last) or "") .. "|" .. table.concat(parts, ";")
+end
+
+-- The inverse of Pack: "last|day,low,high,qty;..." -> { last, days }, or nil when the text is not one. Data/Zygor.lua keeps
+-- what it copied in this form.
+-- Text the website would refuse is refused here too (docs/export-contract.md: days ascending, low <= high, and the limits), so
+-- a damaged copy cannot reach the file.
+function Export.Unpack(text)
+  if type(text) ~= "string" then return nil end
+  local last, rest = text:match("^([^|]*)|(.*)$")
+  if not last then return nil end
+  last = tonumber(last)
+  if last and last > Export.MAX_PRICE then return nil end
+  local days, previous = {}, -1
+  for part in rest:gmatch("[^;]+") do
+    local day, low, high, qty = part:match("^(%d+),(%d+),(%d+),(%d*)$")
+    if not day then return nil end
+    day, low, high, qty = tonumber(day), tonumber(low), tonumber(high), tonumber(qty)
+    if day <= previous or day > Export.MAX_DAY or low > high or high > Export.MAX_PRICE or (qty and qty > Export.MAX_QTY) then
+      return nil
+    end
+    previous = day
+    days[#days + 1] = { day = day, low = low, high = high, qty = qty }
+  end
+  return { last = last, days = days }
 end
 
 local function addonVersion()
@@ -52,22 +77,20 @@ function Export.Build()
   if not data then return nil, "Auctionator's saved prices are not loaded" end
 
   local market, items, skipped = {}, 0, 0
-  for key, value in pairs(data) do
-    if type(value) == "table" and A.Adapter.ParseKey(key) then
-      local ok, series = pcall(A.Adapter.GetSeries, key)
-      if ok then
-        if series then
-          local packedOk, packed = pcall(Export.Pack, series)
-          if packedOk then
-            market[key] = packed
-            items = items + 1
-          else
-            skipped = skipped + 1
-          end
+  for _, key in ipairs(A.Adapter.Keys()) do      -- Auctionator's, and the optional Zygor scan's (Data/Zygor.lua)
+    local ok, series = pcall(A.Adapter.GetSeries, key)
+    if ok then
+      if series then
+        local packedOk, packed = pcall(Export.Pack, series)
+        if packedOk then
+          market[key] = packed
+          items = items + 1
+        else
+          skipped = skipped + 1
         end
-      else
-        skipped = skipped + 1
       end
+    else
+      skipped = skipped + 1
     end
   end
 
@@ -145,4 +168,9 @@ function Export.Describe()
   return lines
 end
 
-A.RegisterEvent("PLAYER_LOGOUT", function() Export.Write() end)
+-- The file is written as the game closes, with no later frames: the newest scan the optional Zygor scan (Data/Zygor.lua) has made is
+-- copied first, all at once, so the file carries it. An error there must not stop the file being written.
+A.RegisterEvent("PLAYER_LOGOUT", function()
+  if A.Zygor and A.Get("siteExport") ~= false then pcall(A.Zygor.Sync, { now = true }) end
+  Export.Write()
+end)

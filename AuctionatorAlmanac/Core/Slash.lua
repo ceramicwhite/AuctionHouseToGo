@@ -23,7 +23,7 @@ local HELP = {
   "/almanac refresh - re-read Auctionator's saved prices",
   "/almanac export - show what the next save will contain for the Almanac website",
   "/almanac debug - show which game features were found",
-  "/almanac reset <ledger|inventory|history|items|discovery|searches> confirm - erase stored data",
+  "/almanac reset <ledger|inventory|history|items|discovery|searches|zygor> confirm - erase stored data",
   "/almanac reset window - put the window back in the middle",
 }
 
@@ -34,6 +34,7 @@ local RESET_TEXT = {
   items = "the item name cache (it reloads by itself)",
   discovery = "what Almanac remembers about when items were first seen (the New finds list starts over)",
   searches = "the searches Almanac remembers (Auctionator's own list is not touched)",
+  zygor = "the prices Almanac copied from Zygor Guides scans (the scan Zygor holds now is copied again)",
 }
 
 function Slash.Handle(msg)
@@ -75,7 +76,7 @@ function Slash.Handle(msg)
         A.Print("This erases " .. RESET_TEXT[what] .. ". Type /almanac reset " .. what .. " confirm to go ahead.")
       end
     else
-      A.Print("Usage: /almanac reset <ledger|inventory|history|items|discovery|searches|window>")
+      A.Print("Usage: /almanac reset <ledger|inventory|history|items|discovery|searches|zygor|window>")
     end
   else
     for _, line in ipairs(HELP) do A.Print(line) end

@@ -75,6 +75,7 @@ function Debug.Lines()
   add("Auto-scan: " .. (A.Get("autoScan") == false and "off" or "on")
     .. (A.AutoScan.last and (" (last check: " .. A.AutoScan.last .. ")") or ""))
   add(A.Export.DebugLine())
+  add(A.Zygor.DebugLine())
   local scanFrame = A.AutoScan.Status()
   local scanName = scanFrame.mode == "full" and "full scan" or "browse scan"
   if scanFrame.state == "ok" then

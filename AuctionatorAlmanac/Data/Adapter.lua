@@ -73,25 +73,39 @@ function Adapter.ParseKey(key)
   return nil
 end
 
+-- Every price key there is data for, once each, in no order: Auctionator's, and any the optional Zygor scan (Data/Zygor.lua)
+-- has added. Nothing without Auctionator's database: Auctionator is the one required source.
+function Adapter.Keys()
+  local out, seen = {}, {}
+  local realm = Adapter.RealmData()
+  if not realm then return out end
+  for key, value in pairs(realm) do
+    if type(value) == "table" and Adapter.ParseKey(key) then
+      out[#out + 1] = key
+      seen[key] = true
+    end
+  end
+  if A.Zygor then
+    for _, key in ipairs(A.Zygor.Keys()) do
+      if not seen[key] and Adapter.ParseKey(key) then out[#out + 1] = key end
+    end
+  end
+  return out
+end
+
 -- index.items[itemID] = { keys = {base first, then variants sorted}, base = "123"|nil }
 function Adapter.BuildIndex()
   local index = { items = {}, count = 0 }
-  local realm = Adapter.RealmData()
-  if not realm then return index end
-  for key, value in pairs(realm) do
-    if type(value) == "table" then
-      local id, variant = Adapter.ParseKey(key)
-      if id then
-        local item = index.items[id]
-        if not item then
-          item = { keys = {}, base = nil }
-          index.items[id] = item
-          index.count = index.count + 1
-        end
-        item.keys[#item.keys + 1] = key
-        if not variant then item.base = key end
-      end
+  for _, key in ipairs(Adapter.Keys()) do
+    local id, variant = Adapter.ParseKey(key)
+    local item = index.items[id]
+    if not item then
+      item = { keys = {}, base = nil }
+      index.items[id] = item
+      index.count = index.count + 1
     end
+    item.keys[#item.keys + 1] = key
+    if not variant then item.base = key end
   end
   for _, item in pairs(index.items) do
     if #item.keys > 1 then
@@ -116,11 +130,11 @@ local function dayValue(t, day)
   return v
 end
 
--- { key, last, days = { {day, low, high, qty}... ascending } }
+-- { key, last, days = { {day, low, high, qty}... ascending } } from Auctionator's own tables.
 -- Auctionator only stores "l" on days where the low differs from "h", so the
 -- daily low is l[day] or h[day]. "a" is missing in databases from before
 -- December 2020.
-function Adapter.GetSeries(key)
+local function auctionatorSeries(key)
   local realm = Adapter.RealmData()
   local entry = realm and realm[key]
   if type(entry) ~= "table" then return nil end
@@ -148,6 +162,76 @@ function Adapter.GetSeries(key)
     out[i] = { day = day, low = low, high = high or low, qty = dayValue(entry.a, day) }
   end
   return { key = key, last = entry.m, days = out }
+end
+
+local function lastDayOf(series)
+  local d = series.days[#series.days]
+  return d and d.day or -1
+end
+
+-- When Auctionator's newest scan (browse or full) was made, or nil.
+function Adapter.OwnScanTime()
+  local a = auctionator()
+  local state = E().AUCTIONATOR_SAVEDVARS or (a and a.SavedState)
+  if type(state) ~= "table" then return nil end
+  local newest = math.max(tonumber(state.TimeOfLastBrowseScan) or 0, tonumber(state.TimeOfLastReplicateScan) or 0,
+    tonumber(state.TimeOfLastGetAllScan) or 0)
+  return newest > 0 and newest or nil
+end
+
+-- Auctionator's days and Zygor's for one key as one series. A day both have takes the lowest low, the highest high and the
+-- larger quantity, which is what a second scan on a day does to Auctionator's own record. The last price is the one with
+-- the later day; on the same day, the one from the scan that was made last. Auctionator keeps no time per item, only for
+-- its scans as a whole, so a browse scan that did not cover this item still counts as later than Zygor's scan of it: the
+-- tie can then go to the older price of the two. That needs a same-day tie and a partial scan, and costs hours, not days.
+local function merge(own, extra)
+  local byDay, order = {}, {}
+  for _, source in ipairs({ own, extra }) do
+    for _, d in ipairs(source.days) do
+      local m = byDay[d.day]
+      if not m then
+        byDay[d.day] = { day = d.day, low = d.low, high = d.high, qty = d.qty }
+        order[#order + 1] = d.day
+      else
+        m.low, m.high = math.min(m.low, d.low), math.max(m.high, d.high)
+        if d.qty and (not m.qty or d.qty > m.qty) then m.qty = d.qty end
+      end
+    end
+  end
+  table.sort(order)
+  local days = {}
+  for i, day in ipairs(order) do days[i] = byDay[day] end
+  local last = own.last
+  local ownDay, extraDay = lastDayOf(own), lastDayOf(extra)
+  if last == nil or extraDay > ownDay then
+    last = extra.last
+  elseif extraDay == ownDay then
+    local zygor = A.Zygor and A.Zygor.LastScan()          -- the same day: whichever scan was made last
+    if zygor and zygor > (Adapter.OwnScanTime() or 0) then last = extra.last end
+  end
+  return { key = own.key, last = last, days = days }
+end
+
+-- The newest day Auctionator itself has a price for the key (Zygor's days not counted), or nil.
+function Adapter.OwnLastDay(key)
+  local realm = Adapter.RealmData()
+  local entry = realm and realm[key]
+  if type(entry) ~= "table" or type(entry.h) ~= "table" then return nil end
+  local newest
+  for dayKey in pairs(entry.h) do
+    local day = tonumber(dayKey)
+    if day and (not newest or day > newest) then newest = day end
+  end
+  return newest
+end
+
+-- Auctionator's series for the key, with the optional Zygor scan's days merged in where it has any.
+function Adapter.GetSeries(key)
+  local own = auctionatorSeries(key)
+  local extra = A.Zygor and A.Zygor.Series(key)
+  if not extra then return own end
+  if not own then return extra end
+  return merge(own, extra)
 end
 
 -- ---------------------------------------------------------------------------
@@ -191,6 +275,12 @@ function Adapter.LastScan(newestDay)
     end
   elseif newestDay then
     result.time, result.kind = Adapter.DayToTime(newestDay), "data"
+  end
+  -- the optional Zygor scan (Data/Zygor.lua) counts when it is the newest
+  local zygor = A.Zygor and A.Zygor.LastScan()
+  if zygor then
+    result.zygor = zygor
+    if not result.time or zygor > result.time then result.time, result.kind = zygor, "zygor" end
   end
   return result
 end

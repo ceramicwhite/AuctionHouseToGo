@@ -46,6 +46,7 @@ function A.NewDB()
       tooltips = false,        -- price and ownership lines on item tooltips: opt-in
       autoScan = true,         -- start Auctionator's scan when the Auction House opens
       siteExport = true,       -- write Auctionator's prices into the saved file at logout, for the Almanac website
+      zygor = true,            -- also use the Auction House scan Zygor Guides saves, when it is installed (Data/Zygor.lua)
       historyRange = 21,       -- default graph range in days (0 = everything available)
       ledgerKeepDays = 730,
       historyKeepDays = 365,
@@ -62,6 +63,9 @@ function A.NewDB()
     discovery = { first = {} },   -- [itemID] = the first scan day Almanac saw it; floor = first day of data
     recents = { entries = {}, seq = 0, head = "" },   -- searches made here and in Auctionator, newest first by seq (see Data/Recents.lua)
     depth = { realms = {} },    -- [realm][Auctionator key] = "lowest unit price,count at it,count in all,day" (Data/Depth.lua)
+    zygor = { realms = {}, scans = {}, seen = {} },   -- copied from Zygor's scan (Data/Zygor.lua): realms[faction - realm][item key] =
+                                                      -- "last|day,low,high,qty;...", scans[...] = when the newest copied scan was
+                                                      -- made, seen[...] = the newest scan looked at (to tell scans apart)
   }
 end
 

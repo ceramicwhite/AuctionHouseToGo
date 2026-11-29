@@ -55,6 +55,7 @@ local function showTooltip(owner)
   local scan = A.Controller.LastScan()
   if scan.full then GameTooltip:AddDoubleLine("Last full scan", Fmt.DateTime(scan.full), 0.8, 0.8, 0.8, 1, 1, 1) end
   if scan.browse then GameTooltip:AddDoubleLine("Last browse scan", Fmt.DateTime(scan.browse), 0.8, 0.8, 0.8, 1, 1, 1) end
+  if scan.zygor then GameTooltip:AddDoubleLine("Last Zygor Guides scan", Fmt.DateTime(scan.zygor), 0.8, 0.8, 0.8, 1, 1, 1) end
   if A.Controller.newestDay then
     GameTooltip:AddDoubleLine("Newest price day", Fmt.Date(A.Adapter.DayToTime(A.Controller.newestDay)), 0.8, 0.8, 0.8, 1, 1, 1)
   end

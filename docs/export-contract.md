@@ -15,6 +15,7 @@ A player uploads one file, as it is, from `WTF\Account\<account>\SavedVariables\
 | `ledger.entries` | Sales, purchases, postings, expiries and cancellations | `Tracker/Ledger.lua` | The uploader's own sales and activity |
 | `chars`, `guilds`, `warband` | Where the player's items are, by place, with the time each place was last seen | `Tracker/Inventory.lua` | Inventory and "where do I keep it" |
 | `history.items`, `history.watched` | Almanac's own long-term daily copies of prices, and the watch list | `Tracker/History.lua` | Fills days the export no longer has; the watchlist |
+| `zygor` | Almanac's own copy of the optional Zygor Guides addon's last Auction House scan: per faction and realm, one packed price list per item (the same text as `export.market`), up to 21 days. Weapons and armor are never in it | `Data/Zygor.lua` | Nothing: the website ignores it. Its prices reach the website through `export.market`, merged with Auctionator's. About 3 MB for 7,000 items, in the saved file on top of `export` |
 | `discovery.first`, `discovery.floor` | The day each item was first seen, and the earliest day that can be trusted | `Data/Discovery.lua` | "New finds" |
 
 Everything else in `ALMANAC_DB` (settings, search history, UI state) is the addon's own business. It may change freely. The website ignores keys it does not know.
@@ -39,6 +40,7 @@ ALMANAC_DB.export = {
 - **Keys** are Auctionator's: `"123"` (plain item), `"g:123:200"` (gear at item level 200), `"gr:123:suffix"` (legacy suffix gear). Any other key is rejected by the site.
 - **Bounds the site enforces**: item id 1 to 99,999,999; price up to 100,000,000,000 copper; quantity up to 10,000,000; day 0 to 7305; `low <= high`; days ascending. A row outside them is dropped and counted, and never stored.
 - **Market naming**: WoW: Forever has no realms to pick from, so the website groups uploads by `realm` (the ruleset, such as "PvP") and `faction`.
+- **Where a price comes from is not recorded.** Almanac reads Auctionator's saved prices and, when the optional Zygor Guides addon is installed, the Auction House scan it saves (`Data/Zygor.lua`), merged day by day with Auctionator's the way two scans on one day merge in Auctionator itself (lowest low, highest high, larger quantity). Items only Zygor has seen are written under plain keys (`"123"`). Zygor stores no item level or suffix, so weapons and armor are never taken from it. All of it is the uploader's own scan, in the same `format = 1`; the website needs nothing new and cannot tell the sources apart.
 - A file from before addon 1.3.0 has no `export`. The website still takes the rest of it (sales, inventory, watch list) and stores no prices.
 
 The code is the final word on field shapes. The addon side is `AuctionatorAlmanac/Core/Export.lua` and the modules in the table. The website side is `src/lib/export/` (`normalize.ts`, `pack.ts`, `types.ts`) in the website repository.

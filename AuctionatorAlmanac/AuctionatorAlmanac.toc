@@ -4,6 +4,7 @@
 ## Author: jazzy
 ## Version: 1.7.0
 ## Dependencies: Auctionator
+## OptionalDeps: ZygorGuidesViewerForever
 ## SavedVariables: ALMANAC_DB
 ## IconTexture: Interface\AddOns\AuctionatorAlmanac\Media\logo.tga
 ## Category: Auctions
@@ -12,6 +13,7 @@
 Core\Init.lua
 Core\Format.lua
 Data\Adapter.lua
+Data\Zygor.lua
 Data\Stats.lua
 Data\Items.lua
 Data\Categories.lua

@@ -103,7 +103,7 @@ local function create()
   f:SetMovable(true)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
-  f:SetSize(WIDTH, 576)
+  f:SetSize(WIDTH, 654)
   f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
   Theme.Fill(f, C.window)
   Theme.Border(f, C.border, 2)
@@ -140,6 +140,25 @@ local function create()
     .. "Replaces clicking Full Scan.")
   y = y - 40
 
+  Settings_.zygorCheck = W.Checkbox(f, "Also use Zygor Guides' scan, if it is installed",
+    function() return A.Get("zygor") ~= false end,
+    function(v)
+      A.Set("zygor", v)
+      A.Main.SyncZygor()
+      A.Controller.CheckForNewData(true)
+    end, { width = inner })
+  Settings_.zygorCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
+  y = y - 24
+  Settings_.zygorNote = Theme.Text(f, "dim", "LEFT")
+  Settings_.zygorNote:SetWordWrap(true)
+  Settings_.zygorNote:SetJustifyV("TOP")
+  Settings_.zygorNote:SetHeight(44)
+  Settings_.zygorNote:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 20, y)
+  Settings_.zygorNote:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, y)
+  Settings_.zygorNote:SetText("Optional. Zygor's scan is added to your prices and the website file, and Almanac keeps its own copy of it "
+    .. "(/almanac reset zygor erases it). Weapons and armor are left out.")
+  y = y - 54
+
   y = section(f, y, "Website")
   Settings_.siteExportCheck = W.Checkbox(f, "Include prices in the saved file for the website",
     function() return A.Get("siteExport") ~= false end, function(v) A.Set("siteExport", v) end, { width = inner })
@@ -152,7 +171,7 @@ local function create()
   Settings_.siteExportNote:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 20, y)
   Settings_.siteExportNote:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, y)
   Settings_.siteExportNote:SetText("When you log out or /reload, Almanac copies Auctionator's prices into its saved file so you can "
-    .. "upload it to the Almanac website. Turn it off to keep the file small.")
+    .. "upload it to the Almanac website. Turn it off to leave the prices out of the file.")
   y = y - 40
 
   y = section(f, y, "Display")
@@ -207,6 +226,7 @@ function Settings_.Toggle()
     f:Hide()
   else
     Settings_.autoScanCheck:Refresh()
+    Settings_.zygorCheck:Refresh()
     Settings_.siteExportCheck:Refresh()
     Settings_.minimapCheck:Refresh()
     Settings_.tooltipCheck:Refresh()

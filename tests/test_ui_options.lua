@@ -27,6 +27,34 @@ test("the Options button opens a dialog that Escape closes", function()
   H.falsy(S.frame:IsShown(), "Options toggles")
 end)
 
+test("the Zygor option is on by default, says what it does, and copies and reloads when it changes", function()
+  local A, env = Boot.boot()
+  A.UI.Settings.Toggle()
+  local S = A.UI.Settings
+  H.truthy(S.zygorCheck, "there is an option for it")
+  H.truthy(S.zygorCheck.check:IsShown(), "on by default")
+  H.truthy(plain(S.zygorCheck.label:GetText()):find("Zygor", 1, true))
+  local note = plain(S.zygorNote:GetText()):lower()
+  H.truthy(note:find("optional", 1, true), "says it is optional")
+  H.truthy(note:find("weapons and armor", 1, true), "says what is left out")
+
+  local calls = {}
+  A.Main.SyncZygor = function() calls[#calls + 1] = "copy" end
+  A.Controller.CheckForNewData = function(force) calls[#calls + 1] = "reload " .. tostring(force) end
+  S.zygorCheck:Click()
+  H.eq(A.db.settings.zygor, false)
+  H.falsy(S.zygorCheck.check:IsShown())
+  H.eq(calls, { "copy", "reload true" }, "the copy is asked for and the list rebuilt, so what Zygor added goes away")
+  S.zygorCheck:Click()
+  H.eq(A.db.settings.zygor, true)
+  H.truthy(S.zygorCheck.check:IsShown())
+
+  A.db.settings.zygor = false                   -- changed elsewhere: reopening the dialog shows it
+  A.UI.Settings.Toggle()
+  A.UI.Settings.Toggle()
+  H.falsy(S.zygorCheck.check:IsShown())
+end)
+
 test("checkboxes reflect and change the saved settings", function()
   local A, env = Boot.boot()
   A.UI.Settings.Toggle()
@@ -171,7 +199,7 @@ test("the options dialog fits on screen and its controls do not overlap", functi
   A.UI.Settings.Toggle()
   local S = A.UI.Settings
   H.truthy(Stub.within(S.frame, env.UIParent))
-  local controls = { S.autoScanCheck, S.autoScanNote, S.siteExportCheck, S.siteExportNote, S.minimapCheck, S.tooltipCheck, S.rangeCycle, S.ledgerCycle, S.historyCycle,
+  local controls = { S.autoScanCheck, S.autoScanNote, S.zygorCheck, S.zygorNote, S.siteExportCheck, S.siteExportNote, S.minimapCheck, S.tooltipCheck, S.rangeCycle, S.ledgerCycle, S.historyCycle,
     S.resetButtons.ledger, S.resetButtons.inventory, S.resetButtons.history, S.resetButtons.items, S.resetButtons.discovery,
     S.resetButtons.searches, S.diagnosticsButton }
   for i, c in ipairs(controls) do

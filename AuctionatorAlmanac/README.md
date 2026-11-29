@@ -57,7 +57,7 @@ server's own limit on full scans both still apply), it goes through Auctionator'
 never changes Auctionator's settings. On by default; switch it off in Options. `/almanac debug` shows whether it found
 Auctionator's scan frame.
 
-**Website export:** when you log out or `/reload`, Almanac writes a compact copy of Auctionator's prices (plus who, where and when) into its own saved file, as `ALMANAC_DB.export`, so the one file `WTF\Account\<ACCOUNT>\SavedVariables\AuctionatorAlmanac.lua` can be uploaded to an Almanac website. Nothing is sent by the game. If Auctionator's data is not loaded at that moment the previous copy is kept. On by default; the checkbox in Options turns it off and removes the copy. `/almanac export` shows what the next save will contain.
+**Website export:** when you log out or `/reload`, Almanac writes a compact copy of Auctionator's prices, and those of the optional Zygor Guides scan (see below), plus who, where and when, into its own saved file, as `ALMANAC_DB.export`, so the one file `WTF\Account\<ACCOUNT>\SavedVariables\AuctionatorAlmanac.lua` can be uploaded to an Almanac website. Nothing is sent by the game. If Auctionator's data is not loaded at that moment the previous copy is kept. On by default; the checkbox in Options turns it off and removes the copy. `/almanac export` shows what the next save will contain.
 
 **Link** puts the item's link into chat. If no chat box is open it opens one with the link in it.
 **Watch** (or a row's star) adds the item to your Watchlist (it says so in chat) and keeps its price history beyond Auctionator's 21 days; watched items wear a filled star in every list.
@@ -93,9 +93,35 @@ individual auctions. Auctionator does not record sales or purchases, so Almanac 
 | Inventory | Snapshots when bags/bank/mail/auctions change | A character's bank and mail are as of its last visit; the tab says how old each snapshot is. |
 | Long price history | Daily copies of Auctionator's data for items you own, trade or watch, kept up to a year | Auctionator itself only keeps 21 days. |
 | New finds | The first scan day Almanac saw each item, remembered even after Auctionator forgets it | Needs scans on two different days before it can say anything is new. |
-| At lowest | Every scan hands each auction's price and size to `Auctionator.Database:ProcessScan`, which then saves each item with `SetPrice`. Almanac listens to both and, for each item saved from that scan, keeps how many were listed at the lowest price and in all, per realm | Auctionator itself saves only a total. Any other save of an item's price (a posting, a one-item search) makes its count unknown ("—") until the next scan. Before an item's first scan with Almanac 1.5, **On AH** is Auctionator's count for the day (the most it saw listed that day) and is shown dimmed. `/almanac debug` says whether Almanac is listening. |
+| At lowest | Every scan hands each auction's price and size to `Auctionator.Database:ProcessScan`, which then saves each item with `SetPrice`. Almanac listens to both and, for each item saved from that scan, keeps how many were listed at the lowest price and in all, per realm | Auctionator itself saves only a total. Any other save of an item's price (a posting, a one-item search) makes its count unknown ("—") until the next scan. Before an item's first scan with Almanac 1.5, **On AH** is Auctionator's count for the day (the most it saw listed that day) and is shown dimmed. `/almanac debug` says whether Almanac is listening. With the optional Zygor Guides scan (see below) the counts come from that scan instead. |
 
 Sales and purchases from before Almanac was installed cannot be recovered.
+
+## Zygor Guides (optional)
+
+If you also run Zygor Guides (Forever), Almanac reads the Auction House scan Zygor saves and uses it beside
+Auctionator's. Auctionator is still the one addon you need; without Zygor nothing changes.
+
+- Zygor's scan is added to the same price history: a day Auctionator also has takes the lowest price, the highest
+  price and the larger count of the two, the way two Auctionator scans on one day do, and the last price is the one from
+  the newer scan. Items only Zygor has seen appear too, and the file for the website carries them.
+- Zygor keeps one snapshot and no history, so Almanac copies each new scan into its own saved data and the history
+  builds up one day at a time, up to Auctionator's window. The copy happens at login, when the Auction House closes,
+  when you open Almanac, and at logout (when the website export is on).
+- It only copies a scan Zygor has finished. Not copied: a scan Zygor is still analyzing or has just failed or timed out,
+  a table that has not changed since the last copy (Zygor moves its scan time before it refills the table), one that is
+  far emptier than the last (Zygor was interrupted), anything Zygor imported from its own servers rather than scanned
+  by you, and a scan time that cannot be right.
+- **At lowest** and **On AH** come straight from the scan, since Zygor records every price and how many sit at it,
+  unless Auctionator saved a count for the item the same day or later.
+- **Weapons and armor are left out.** Zygor saves only an item id, with no item level or random suffix, so one id
+  would mix different items at their cheapest price. Everything else is used.
+- Zygor leaves out your own auctions and auctions with no buyout, so its lowest price is the lowest of other people's.
+- Size: Almanac's copy holds up to 21 days (Auctionator's window) of every item Zygor saw, about 3 MB for 7,000 items,
+  in the saved file on top of the block for the website, which carries the same prices again.
+- Turn it off under Options, or erase the copy with `/almanac reset zygor confirm`. Days already saved into the
+  long-term history of items you own, trade or watch, and the **At lowest** counts, stay until you erase those
+  (`/almanac reset history confirm`). Zygor's own data is only read, never written.
 
 ## If something is missing
 
@@ -112,7 +138,7 @@ Auctionator exposed and how much Almanac has stored. The Forever client's API se
 /almanac refresh              re-read Auctionator's saved prices
 /almanac export               what the next save will contain for the website
 /almanac debug                feature and data report
-/almanac reset <ledger|inventory|history|items|discovery|searches> confirm
+/almanac reset <ledger|inventory|history|items|discovery|searches|zygor> confirm
 /almanac reset window         put the window back in the middle
 ```
 

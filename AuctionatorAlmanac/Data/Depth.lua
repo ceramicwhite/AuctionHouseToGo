@@ -106,6 +106,20 @@ local function announce()
   end)
 end
 
+-- A count that did not come from Auctionator's saves: the optional Zygor scan (Data/Zygor.lua) knows the lowest price, how many
+-- sit at it and how many are listed, from the same snapshot. It is kept unless Almanac already holds a count for the key from a
+-- later day, or from the same day when this scan is not the newer one (`newer`: it was made after Auctionator's latest scan,
+-- the same rule that picks the last price). Returns whether it was kept.
+function Depth.Record(key, low, atLow, total, day, newer)
+  if not root or type(key) ~= "string" then return false end
+  local realm = currentRealm()
+  local _, _, _, have = Depth.Get(key, realm)
+  if have and (have > day or (have == day and not newer)) then return false end
+  set(realm, key, table.concat({ low, atLow, total, day }, ","))
+  announce()
+  return true
+end
+
 -- Auctionator is about to save `scan`: { [dbKey] = { {price, available}, ... } }. Its saves of these keys come next,
 -- over the following frames. A newer scan replaces an older one: Auctionator stops saving the older one when it starts.
 function Depth.OnScan(scan)

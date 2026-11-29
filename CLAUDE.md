@@ -6,6 +6,7 @@ A World of Warcraft addon for the WoW: Forever client: it browses Auctionator's 
 
 - `AuctionatorAlmanac/` is the addon (TOC, `Core/`, `Data/`, `Tracker/`, `UI/`, `Media/`). Its `README.md` is the CurseForge page.
 - `Auctionator/` is a reference copy of Auctionator, for reading only. It is git-ignored. Never edit it, and never read Auctionator's saved variables for writing: the addon's adapter (`Data/Adapter.lua`) only reads them.
+- `Data/Adapter.lua` is the only file that knows how Auctionator stores prices, and `Data/Zygor.lua` the only one that knows Zygor Guides' saved scan. Zygor is an optional second source: Auctionator stays the only required addon (the TOC lists Zygor under `OptionalDeps`), nothing may need Zygor, and a weapon or armor is never taken from it.
 - `tests/` runs the real addon in a plain Lua harness with a widget stub (`ui_stub.lua`, `boot_ui.lua`). `scripts/` has `package.sh` (the release zip), `make-fixture.lua` (see below), `make-top500.lua` (see below) and `build-media.sh`. `docs/` has specs, plans and research.
 
 ## Commands
