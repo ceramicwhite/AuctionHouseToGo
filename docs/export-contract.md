@@ -78,3 +78,37 @@ lua scripts/make-top500.lua ../AuctionatorAlmanacWeb
 ```
 
 The script reads only those two files and stops on any line it cannot read. When the website changes its list, run it here, run the tests, and release the addon; until then the addon shows the old list, which harms nothing. If the website changes how those files are written, change the script with it. Prices never travel this way: the addon prices the list from its own scans.
+
+## The seed goes the other way
+
+A new player has no price history, so the addon can start them with prices from the website: a recent slice of other players' uploads for the player's realm and faction. The website writes the file and the addon reads it, so this page owns the format (like the Top 500 list above, and unlike the saved file). The website's half is `docs/addon-contract.md` in its repository.
+
+**Delivery.** The addon's own zip does not carry any. A scheduled workflow in this repository (`.github/workflows/seed.yml`) asks the website for each market's seed every day, checks each with `scripts/check-seed.lua` (which runs the addon's own `Data/Seed.lua` and the export's `Unpack` over every price text), wraps it with `scripts/package-seed.sh` in a load-on-demand folder, and uploads the zips whose data changed to a rolling pre-release called `seed-data`. A player installs the zip for their realm and faction next to the addon. The website's address and token are repository secrets, never in a committed file.
+
+**The folder.** `AuctionatorAlmanacSeed/` holds `AuctionatorAlmanacSeed.toc` (the addon's `## Interface` line, `## LoadOnDemand: 1`, `## Dependencies: AuctionatorAlmanac`) and `Seed.lua`.
+
+**The file.** `Seed.lua` sets one global:
+
+```lua
+ALMANAC_SEED = {
+  format = 1,
+  generatedAt = <unix seconds>,   -- when the market's prices last changed, so an unchanged market gives an identical file
+  realm = "...", faction = "Horde" | "Alliance",
+  today = <Auctionator day of the newest price in it>,
+  market = { ["19019"] = "last|day,low,high,qty;day,low,high,qty", ... },
+  items = { [19019] = { name, quality, icon, class, subclass, invType, vendorPrice, minLevel, itemLevel }, ... },
+}
+```
+
+- Price texts are the export's own (`last|day,low,high,qty;...`, days ascending, the same bounds), plain item keys only (no `g:` or `gr:`), at most 21 days. `items` rows have the layout of `ALMANAC_DB.items`; `icon` is `nil` (the website does not have it).
+- Nothing about who uploaded, and nothing from a player's ledger, inventory or watch list.
+- An unknown `format`, a seed for another realm or faction, one more than 30 days old, or one with a market key that is not a plain item is refused whole by `Seed.Validate`; a damaged price text costs only its item.
+
+**What the addon does with it** (`Data/Seed.lua`, shown through `Data/Adapter.lua`'s `DisplayKeys` and `DisplaySeries` only):
+
+- It opens the folder at login (`Controller.Reload`, once a session) only while the player has fewer than `Seed.THIN` (2,000) price keys of their own, and only if the option is on. A player with enough data never has the seed in memory.
+- The player's own day always stands; the seed adds only days the player has none for; the price shown is from the newest day, the player's own on a tie.
+- **It never leaves the window.** `Adapter.Keys` and `Adapter.GetSeries` never include the seed, so the export (`export.market`), the long-term history (`History.Snapshot`) and "New finds" (`Discovery.Observe`) are built from the player's own scans only. A summary that used a seed day is marked `seed`, skipped by Discovery, and does not set the newest or oldest day of the player's data. Nothing of the seed is written to `ALMANAC_DB`. A test per path (`tests/test_seed_display.lua`) fails if one of them starts to read it.
+- Item names from the seed are shown only until the game answers, and are never saved.
+
+**Changing it.** Adding a field is free on both sides (each ignores what it does not know). A new `format` needs the website to write both until the addon that reads the new one is out; the addon refuses a format it does not know and shows the reason in `/almanac debug`.
