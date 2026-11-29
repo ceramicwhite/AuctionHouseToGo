@@ -270,18 +270,17 @@ function Controller.Reload()
       if s then
         Controller.pricedCount = Controller.pricedCount + 1
         Controller.summaries[id] = s
-        -- A summary that used a day of the community seed is the window's alone: it is not a scan the player made, so it
-        -- sets neither the newest nor the oldest day of their data and "New finds" skips it (Data/Discovery.lua).
+        -- A summary that used a day of the community seed is marked. The seed's days are not scans the player made, so only the
+        -- player's own days (ownFirstDay, ownLastDay) count for the first and last day of their data and for "New finds"
+        -- (Data/Discovery.lua); an item that is all seed has none.
+        local first, last = s.firstDay, s.lastDay
         if series.seed then
           s.seed = true
-        else
-          if s.lastDay and (not Controller.newestDay or s.lastDay > Controller.newestDay) then
-            Controller.newestDay = s.lastDay
-          end
-          if s.firstDay and (not Controller.oldestDay or s.firstDay < Controller.oldestDay) then
-            Controller.oldestDay = s.firstDay
-          end
+          s.ownFirstDay, s.ownLastDay = series.ownFirst, series.ownLast      -- nil when the seed is all there is
+          first, last = series.ownFirst, series.ownLast
         end
+        if last and (not Controller.newestDay or last > Controller.newestDay) then Controller.newestDay = last end
+        if first and (not Controller.oldestDay or first < Controller.oldestDay) then Controller.oldestDay = first end
       end
     end)
     if i <= #ids then

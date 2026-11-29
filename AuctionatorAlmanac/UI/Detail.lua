@@ -165,7 +165,10 @@ function Detail.ToggleWatch(id)
     A.History.Watch(id, false)
     A.Print("Stopped watching " .. link .. ".")
   else
-    A.History.Watch(id, true, { price = Ct.PriceOf(id), day = Ct.Today(), time = (time and time()) or nil })
+    local summary = Ct.Summary(id)
+    local price = Ct.PriceOf(id)
+    if summary and summary.seed then price = nil end      -- the community seed's price is not what the player saw; it is saved
+    A.History.Watch(id, true, { price = price, day = Ct.Today(), time = (time and time()) or nil })
     A.Print("Watching " .. link .. ". It is on the Watchlist on your Overview now, and Almanac keeps its "
       .. "price history past Auctionator's 21 days.")
   end

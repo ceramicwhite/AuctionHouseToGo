@@ -92,8 +92,8 @@ A new player has no price history, so the addon can start them with prices from 
 ```lua
 ALMANAC_SEED = {
   format = 1,
-  generatedAt = <unix seconds>,   -- when the market's prices last changed, so an unchanged market gives an identical file
-  realm = "...", faction = "Horde" | "Alliance",
+  generatedAt = <unix seconds>,   -- when the newest of its prices was seen: the time the uploader's addon wrote the file that held them
+  realm = "PvP", faction = "Horde" | "Alliance",   -- the market's name (below), not Auctionator's raw realm name
   today = <Auctionator day of the newest price in it>,
   market = { ["19019"] = "last|day,low,high,qty;day,low,high,qty", ... },
   items = { [19019] = { name, quality, icon, class, subclass, invType, vendorPrice, minLevel, itemLevel }, ... },
@@ -101,13 +101,17 @@ ALMANAC_SEED = {
 ```
 
 - Price texts are the export's own (`last|day,low,high,qty;...`, days ascending, the same bounds), plain item keys only (no `g:` or `gr:`), at most 21 days. `items` rows have the layout of `ALMANAC_DB.items`; `icon` is `nil` (the website does not have it).
+- `realm` is the market's **name**, the way the website names it: by its ruleset (PvE, PvP, RP, RP-PvP, Hardcore, Normal). Auctionator's raw realm name is "<ruleset> <faction>" on the current client ("PvP Horde", "HC Alliance") and ends with the ruleset on older ones ("CAMWOW US2 Realm 6 PvP"). The addon applies the website's rule to the player's raw name before comparing (`Seed.MarketName`, whole words, any case: strip a trailing Horde, Alliance or Neutral, then the first of RP-PvP, PvP, PvE, RP, HC (Hardcore), Normal found; a name with no ruleset keeps its name). The website's side is `src/lib/ruleset.ts`; both have tests for the same names, and the two must change together.
 - Nothing about who uploaded, and nothing from a player's ledger, inventory or watch list.
-- An unknown `format`, a seed for another realm or faction, one more than 30 days old, or one with a market key that is not a plain item is refused whole by `Seed.Validate`; a damaged price text costs only its item.
+- The file must be **data only**: it runs unsandboxed in the player's game. The job's check runs it with no globals (a read or write of any global but `ALMANAC_SEED` fails), under an instruction limit, and refuses a table that holds a function or loops. It also refuses more than 30,000 items, since Lua 5.1 (the game's) stops a file with more than 262,143 constants in one chunk.
+- Item names are other players' text. `Seed.Info` removes pipes (colour and link codes) and control characters and cuts a name to 120 characters.
+- An unknown `format`, a seed for another market or faction, one with a market key that is not a plain item, or one more than 30 days old is refused whole by `Seed.Validate`. Old is counted by the time the file's newest price was seen *and* by the day of that price (`today`), whichever is greater: a file made yesterday from a quiet market can hold month-old prices. Past 14 days the seed still loads, shown with its age. A damaged price text costs only its item.
 
 **What the addon does with it** (`Data/Seed.lua`, shown through `Data/Adapter.lua`'s `DisplayKeys` and `DisplaySeries` only):
 
 - It opens the folder at login (`Controller.Reload`, once a session) only while the player has fewer than `Seed.THIN` (2,000) price keys of their own, and only if the option is on. A player with enough data never has the seed in memory.
 - The player's own day always stands; the seed adds only days the player has none for; the price shown is from the newest day, the player's own on a tie.
+- A summary that used a seed day carries `ownFirstDay` and `ownLastDay` (nil for an item that is all seed). Those, not the seed's days, set the first and last day of the player's data and feed "New finds"; an item that is all seed is never a new find. Watching a seed-priced item saves no price. The tooltip and detail page say when a price is the community's.
 - **It never leaves the window.** `Adapter.Keys` and `Adapter.GetSeries` never include the seed, so the export (`export.market`), the long-term history (`History.Snapshot`) and "New finds" (`Discovery.Observe`) are built from the player's own scans only. A summary that used a seed day is marked `seed`, skipped by Discovery, and does not set the newest or oldest day of the player's data. Nothing of the seed is written to `ALMANAC_DB`. A test per path (`tests/test_seed_display.lua`) fails if one of them starts to read it.
 - Item names from the seed are shown only until the game answers, and are never saved.
 

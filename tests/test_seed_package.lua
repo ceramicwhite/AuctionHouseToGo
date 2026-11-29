@@ -123,3 +123,51 @@ test("package-seed keeps line breaks in a realm name out of the TOC", function()
   end
   H.eq(deps, 1, "only the real Dependencies line")
 end)
+
+local function writeText(dir, text)
+  local f = assert(io.open(dir .. "/Seed.lua", "w"))
+  f:write(text)
+  f:close()
+  return dir .. "/Seed.lua"
+end
+
+test("check-seed refuses a file that is more than data: a global read, a global set, a function, a loop that never ends", function()
+  local dir = tmp()
+  local good = "ALMANAC_SEED = " .. serialize(W.sample()) .. "\n"
+  local ok, out = check(writeText(dir, 'if SendChatMessage then SendChatMessage("hi", "SAY") end\n' .. good), "TestRealm", "Horde")
+  H.falsy(ok)
+  H.truthy(out:find("reads the global SendChatMessage", 1, true), out)
+
+  ok, out = check(writeText(dir, good .. "OTHER = 1\n"), "TestRealm", "Horde")
+  H.falsy(ok)
+  H.truthy(out:find("sets the global OTHER", 1, true), out)
+
+  local withFunction = W.sample()
+  withFunction.hook = function() end
+  ok, out = check(writeText(dir, "ALMANAC_SEED = " .. serialize(W.sample()):gsub("}$", ",hook=function() end}")), "TestRealm", "Horde")
+  H.falsy(ok)
+  H.truthy(out:find("not plain data", 1, true), out)
+
+  ok, out = check(writeText(dir, "while true do end\n" .. good), "TestRealm", "Horde")
+  H.falsy(ok)
+  H.truthy(out:find("too long", 1, true), out)
+end)
+
+test("check-seed refuses a seed whose newest price is old, more items than one file may hold, and item rows that are not rows", function()
+  local dir = tmp()
+  local ok, out = check(writeSeed(dir, W.sample({ today = 1005 - 40 })), "TestRealm", "Horde")
+  H.falsy(ok)
+  H.truthy(out:find("30 days", 1, true), out)
+
+  local many = W.sample()
+  for i = 1, 30001 do many.market[tostring(i)] = "1|1000,1,1," end
+  ok, out = check(writeSeed(dir, many), "TestRealm", "Horde")
+  H.falsy(ok)
+  H.truthy(out:find("more than the 30000", 1, true), out)
+
+  local bad = W.sample()
+  bad.items[880001] = { "Name", "high" }
+  ok, out = check(writeSeed(dir, bad), "TestRealm", "Horde")
+  H.falsy(ok)
+  H.truthy(out:find("not a number", 1, true), out)
+end)

@@ -30,7 +30,16 @@ while IFS= read -r market; do
   id="$(jq -r '.id' <<<"$market")"
   realm="$(jq -r '.realm' <<<"$market")"
   faction="$(jq -r '.faction' <<<"$market")"
-  slug="$(printf '%s-%s' "$realm" "$faction" | tr -c 'A-Za-z0-9\n' '-' | sed 's/--*/-/g; s/^-//; s/-$//')"
+  # What the site says goes into a file name and a URL, so it is checked first: a numeric id, a faction, a realm with something in it.
+  if ! [[ "$id" =~ ^[0-9]+$ ]] || { [ "$faction" != "Horde" ] && [ "$faction" != "Alliance" ]; } || [ -z "$realm" ]; then
+    echo "::warning::a market entry that is not a market was skipped"
+    continue
+  fi
+  slug="$(printf '%s-%s' "$realm" "$faction" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-//; s/-$//')"
+  if [ -e "$out/AuctionatorAlmanacSeed-$slug.zip" ]; then
+    echo "::warning::$realm $faction: another market already made $slug; skipped"
+    continue
+  fi
   file="$work/$id.lua"
   if ! fetch "$base/api/seed?market=$id" "$file"; then
     echo "::warning::$realm $faction: the seed could not be fetched"

@@ -17,7 +17,13 @@ if ! gh release view "$tag" >/dev/null 2>&1; then
   gh release create "$tag" --prerelease --latest=false --title "Community seed (updated daily)" \
     --notes "Starting prices for Auctionator Almanac. Pick the file for your realm and faction." >/dev/null
 fi
-if ! gh release download "$tag" -p seed-index.json -O "$work/prev.json" >/dev/null 2>&1; then echo '{"files":{}}' > "$work/prev.json"; fi
+# What was published last time. No index on the release is a first run; an index that cannot be read is not: carrying on would
+# switch the shrink guard off and rewrite the index without the other markets, so the run stops instead.
+if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx 'seed-index.json'; then
+  gh release download "$tag" -p seed-index.json -O "$work/prev.json" >/dev/null || { echo "::error::could not read the published seed index; nothing was changed" >&2; exit 1; }
+else
+  echo '{"files":{}}' > "$work/prev.json"
+fi
 cp "$work/prev.json" "$work/index.json"
 
 changed=0

@@ -280,8 +280,9 @@ function Adapter.DisplaySeries(key)
   if used == 0 then return own end
   table.sort(days, function(x, y) return x.day < y.day end)
   local last = own.last
-  if last == nil or lastDayOf(seed) > lastDayOf(own) then last = seed.last end
-  return { key = own.key, last = last, days = days, seed = used }
+  if lastDayOf(seed) > lastDayOf(own) then last = seed.last end
+  return { key = own.key, last = last, days = days, seed = used, ownFirst = own.days[1] and own.days[1].day,
+    ownLast = own.days[#own.days] and own.days[#own.days].day }
 end
 
 -- ---------------------------------------------------------------------------

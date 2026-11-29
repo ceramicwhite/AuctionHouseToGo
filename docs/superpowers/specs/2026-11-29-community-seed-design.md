@@ -161,7 +161,15 @@ Step 1 needs nothing from the site: with no seed folder the addon behaves as bef
 
 - The load happens in `Controller.Reload`, once a session, after Auctionator is ready and before the list is built, so every path that builds the list decides it (login, window opened late, a forced reload).
 - The seed's price texts are checked one at a time when an item is read, not all at login (that would cost a frame); the daily job checks every text before it publishes, so a published file is whole. A damaged text costs its item only.
-- `generatedAt` is when the market's prices last changed, so an unchanged market gives an identical file and the job can tell it needs no upload. The addon's age checks (14 and 30 days) therefore measure the age of the data.
+- `generatedAt` is when the newest of the seed's prices was seen (the maximum `seen_at` of the window's rows: the time the uploader's addon wrote the file). It depends only on the data, so an unchanged market gives an identical file and the job can tell it needs no upload, and an old file uploaded today does not make old prices look new. (My first version used the market's update time, which every upload moves; the review found it.) The addon also counts the age of the newest price day (`today`), and uses the larger of the two ages.
 - The job has no keep-alive step. GitHub does not say whether a release upload counts as repository activity, so the workflow header says what to do if it stops (re-enable it; any addon release or commit restarts the clock).
 - The folder is not in the addon's own zip at all (no stub): a missing folder is simply "no seed".
 - Version 1.9.0 in the TOC; the tag is the owner's to push.
+
+## Found in review and fixed before release
+
+- **The realm did not match.** The seed carries the website's market name ("PvP"), and Auctionator's raw realm is "PvP Horde". Compared as they were, every seed would have been refused. The addon now applies the website's naming rule (`Seed.MarketName`) before comparing, with tests for the same names on both sides.
+- Watching a seed-priced item saved the seed's price into `history.watched`, which the website reads. It now saves none. "New finds" listed seed-only items; it now skips them and uses the player's own first and last days for mixed ones, which also keeps those items counting toward the first and last day of the player's data.
+- The job's check ran the file with no sandbox. It now fails on any global read or write, an endless loop, a function in the table, more than 30,000 items, or an item row that is not a row. The job has a 15-minute limit and the checkout does not keep credentials.
+- Item names are shown without pipes or control characters, the tooltip says "(community)", the item cache asks the seed once per item, and the daily scripts check the site's market list (numeric id, a real faction, a plain file name, no duplicate name) and stop, changing nothing, when they cannot read the index they published before.
+- One seed per realm and faction on the site, whatever houses it keeps apart.

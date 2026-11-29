@@ -97,13 +97,14 @@ end
 -- What the community seed (Data/Seed.lua) says about an item the game has not named yet, in the same fields. It is shown
 -- until the game answers and is never saved, so a client in another language replaces it with its own name.
 local function seeded(id, v)
+  local p = provisional[id]
+  if p and p.icon == (v.icon or p.seedIcon) and p.class == (v.class or p.seedClass) then return p end
   local info = A.Seed and A.Seed.Active() and A.Seed.Info(id)
   if not info then return nil end
-  local p = provisional[id]
-  if not p or p.icon ~= v.icon or p.class ~= v.class then
+  do
     p = { id = id, name = info.name, lname = info.name:lower(), quality = info.quality, icon = v.icon or info.icon,
       class = v.class or info.class, sub = v.sub or info.sub, invType = v.invType or info.invType, sell = info.sell,
-      minLevel = info.minLevel, ilvl = info.ilvl, seed = true }
+      minLevel = info.minLevel, ilvl = info.ilvl, seed = true, seedIcon = info.icon, seedClass = info.class }
     provisional[id] = p
     if not names[id] then
       names[id] = p.lname

@@ -6,6 +6,8 @@ local test = H.test
 -- from a folder instead of the website) and a fake `gh` (which keeps a release in a folder), so what they decide is tested
 -- without a network or a GitHub account.
 
+local TODAY = math.floor((os.time() - 1577836800) / 86400)      -- Auctionator's day number, as the checks use it
+
 local function quote(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" end
 
 local function sh(command)
@@ -53,7 +55,7 @@ local function site(markets)
   local root = tmp()
   local list = {}
   for i, m in ipairs(markets) do
-    local seed = m.seed or W.sample({ generatedAt = os.time() - 3600, realm = m.realm, faction = m.faction })
+    local seed = m.seed or W.sample({ generatedAt = os.time() - 3600, today = TODAY, realm = m.realm, faction = m.faction })
     write(root .. "/site/api/seed/" .. i .. ".lua", "ALMANAC_SEED = " .. serialize(seed) .. "\n")
     list[#list + 1] = string.format('{"id":%d,"realm":"%s","faction":"%s","newestDay":1005,"items":3}', i, m.realm, m.faction)
   end
@@ -88,7 +90,7 @@ local function build(root, extra)
 end
 
 test("build-seeds zips each market that passes and warns about the one that does not", function()
-  local bad = W.sample({ generatedAt = os.time() - 3600, faction = "Alliance" })
+  local bad = W.sample({ generatedAt = os.time() - 3600, today = TODAY, faction = "Alliance" })
   bad.market["880002"] = "900|1005,900"
   local root = site({ { realm = "TestRealm", faction = "Horde" }, { realm = "TestRealm", faction = "Alliance", seed = bad } })
   local ok, out = build(root)
@@ -102,7 +104,7 @@ test("build-seeds zips each market that passes and warns about the one that does
 end)
 
 test("build-seeds fails when nothing passes, when the site is wrong, or when the token is missing", function()
-  local bad = W.sample({ generatedAt = os.time() - 3600 })
+  local bad = W.sample({ generatedAt = os.time() - 3600, today = TODAY })
   bad.faction = "Alliance"
   local root = site({ { realm = "TestRealm", faction = "Horde", seed = bad } })
   local ok, out = build(root)
@@ -119,10 +121,13 @@ local function fakeGh(root)
 state="$FAKE_RELEASE"; mkdir -p "$state/assets"
 echo "$*" >> "$state/calls.log"
 case "$1 $2" in
-  "release view") [ -f "$state/exists" ] || exit 1;;
+  "release view")
+    [ -f "$state/exists" ] || exit 1
+    case "$*" in *--json*) ls "$state/assets" 2>/dev/null;; esac;;
   "release create") touch "$state/exists";;
   "release download")
     out=""; while [ "$#" -gt 0 ]; do [ "$1" = "-O" ] && out="$2"; shift; done
+    [ -f "$state/fail-download" ] && exit 1
     [ -f "$state/assets/seed-index.json" ] || exit 1; cp "$state/assets/seed-index.json" "$out";;
   "release upload") shift 3; tag_done=0
     for a in "$@"; do case "$a" in --clobber) ;; *) cp "$a" "$state/assets/$(basename "$a")";; esac; done;;
@@ -169,4 +174,37 @@ test("publish-seeds will not replace a good seed with one that has under 70% of 
   H.truthy(ok, out)
   H.truthy(out:find("not replaced", 1, true), out)
   H.eq(read(root .. "/release/assets/AuctionatorAlmanacSeed-TestRealm-Horde.zip"), before)
+end)
+
+test("publish-seeds stops, and changes nothing, when it cannot read the index it published before", function()
+  local root = site({ { realm = "TestRealm", faction = "Horde" } })
+  H.truthy(build(root))
+  fakeGh(root)
+  H.truthy(publish(root))
+  write(root .. "/release/fail-download", "")
+  os.remove(root .. "/release/calls.log")
+  local before = read(root .. "/release/assets/seed-index.json")
+  local ok, out = publish(root)
+  H.falsy(ok, out)
+  H.truthy(out:find("could not read the published seed index", 1, true), out)
+  H.eq(read(root .. "/release/assets/seed-index.json"), before)
+  H.falsy((read(root .. "/release/calls.log") or ""):find("release upload", 1, true), "nothing uploaded")
+end)
+
+test("build-seeds skips entries that are not markets, and keeps a realm name with a line break from making a file name with one", function()
+  local list = {
+    { realm = "Odd\nrealm", faction = "Horde" },
+    { realm = "TestRealm", faction = "Alliance" },
+  }
+  local root = site(list)
+  -- the third and fourth entries are made by hand: a non-numeric id and a faction that is not one
+  write(root .. "/site/api/seed/markets.json", '{"markets":[{"id":1,"realm":"Odd\\nrealm","faction":"Horde"},{"id":2,"realm":"TestRealm","faction":"Alliance"},{"id":"../x","realm":"R","faction":"Horde"},{"id":4,"realm":"R","faction":"Both"}]}')
+  local ok, out = build(root)
+  H.truthy(ok, out)
+  local _, names = sh("ls " .. quote(root .. "/out"))
+  for line in names:gmatch("[^\n]+") do
+    if line:find("%.zip$") then H.truthy(line:find("^AuctionatorAlmanacSeed%-[%w%-]+%.zip$"), "a plain file name: " .. line) end
+  end
+  H.truthy(out:find("not a market was skipped", 1, true), out)
+  H.truthy(read(root .. "/out/AuctionatorAlmanacSeed-Odd-realm-Horde.zip"), "the odd realm still gets a plain file name: " .. names)
 end)

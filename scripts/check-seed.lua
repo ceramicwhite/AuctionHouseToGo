@@ -17,12 +17,35 @@ local function fail(why)
   os.exit(1)
 end
 
--- The seed file runs with nothing but a table to put ALMANAC_SEED in, as in the game.
-local env = {}
+-- The seed file is run unsandboxed in every player's game, so it must be data and nothing else. Here it runs with an environment
+-- that fails on any global it reads and any global it sets but ALMANAC_SEED, under an instruction limit, and the table it makes
+-- may hold only tables, strings, numbers and booleans.
+local env = setmetatable({}, {
+  __index = function(_, k) error("the seed reads the global " .. tostring(k) .. "; a seed is data only", 2) end,
+  __newindex = function(t, k, v)
+    if k ~= "ALMANAC_SEED" then error("the seed sets the global " .. tostring(k) .. "; a seed is data only", 2) end
+    rawset(t, k, v)
+  end,
+})
 local chunk, err = loadfile(path, "t", env)
 if not chunk then fail("it is not Lua: " .. tostring(err)) end
+debug.sethook(function() error("the seed runs for too long", 2) end, "", 50000000)
 local ok, ran = pcall(chunk)
+debug.sethook()
 if not ok then fail("it fails when run: " .. tostring(ran)) end
+
+local function dataOnly(v, depth, seen)
+  local t = type(v)
+  if t == "string" or t == "number" or t == "boolean" then return true end
+  if t ~= "table" or depth > 6 or seen[v] then return false end
+  seen[v] = true
+  for k, x in pairs(v) do
+    local kt = type(k)
+    if (kt ~= "string" and kt ~= "number") or not dataOnly(x, depth + 1, seen) then return false end
+  end
+  seen[v] = nil
+  return true
+end
 
 local A = { env = { time = function() return now or os.time() end } }
 A.RegisterEvent = function() end      -- Core/Export.lua listens for the game saving; nothing here does
@@ -31,11 +54,15 @@ for _, rel in ipairs({ "Core/Format.lua", "Core/Export.lua", "Data/Seed.lua" }) 
   f("AuctionatorAlmanac", A)
 end
 
-local seed = env.ALMANAC_SEED
-local day = type(seed) == "table" and seed.today or nil
-local valid, why = A.Seed.Validate(seed, realm, faction, day)
+local seed = rawget(env, "ALMANAC_SEED")
+if not dataOnly(seed, 0, {}) then fail("it holds something that is not plain data (a function, or a table that loops)") end
+local today = math.floor(((now or os.time()) - 1577836800) / 86400)      -- Auctionator's day number: days since 2020-01-01
+local valid, why = A.Seed.Validate(seed, realm, faction, today)
 if not valid then fail(why) end
 
+-- Lua 5.1, the game's, stops a file with more than 262,143 constants in one chunk; every item here brings a key, a price text and a
+-- name, and the numbers in its row. This leaves room to spare.
+local MAX_ITEMS = 30000
 local items = 0
 for key, text in pairs(valid.market) do
   local series = A.Export.Unpack(text)
@@ -43,8 +70,13 @@ for key, text in pairs(valid.market) do
   if #series.days > 21 then fail("item " .. tostring(key) .. " has more than 21 days") end
   items = items + 1
 end
+if items > MAX_ITEMS then fail("it has " .. items .. " items, more than the " .. MAX_ITEMS .. " one file may hold") end
 if items < minItems then fail("it has " .. items .. " items, fewer than the " .. minItems .. " required") end
-for id in pairs(valid.items or {}) do
+for id, row in pairs(valid.items or {}) do
   if type(id) ~= "number" or id < 1 then fail("an item row has the key " .. tostring(id)) end
+  if type(row) ~= "table" or type(row[1]) ~= "string" then fail("item " .. tostring(id) .. " has no name") end
+  for i = 2, 9 do
+    if row[i] ~= nil and type(row[i]) ~= "number" then fail("item " .. tostring(id) .. " has a field that is not a number") end
+  end
 end
 print(string.format("ok items=%d generatedAt=%d", items, valid.generatedAt))

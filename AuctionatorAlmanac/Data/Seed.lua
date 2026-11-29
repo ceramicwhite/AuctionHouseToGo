@@ -19,6 +19,7 @@ Seed.THIN = 2000            -- the seed is opened only while the player has fewe
 Seed.STALE_DAYS = 14        -- older than this is still used, with its age shown
 Seed.MAX_AGE_DAYS = 30      -- older than this is not used
 local MAX_ID, MAX_DAY = 99999999, 7305
+local MAX_NAME = 120
 local DAY = 86400
 
 local data              -- the validated seed table, or nil
@@ -27,7 +28,33 @@ local state, reason     -- what Load decided (see Load); nil until it has run
 
 local function now() return A.env.time and A.env.time() or 0 end
 
--- seed, or nil and why not. `realm` and `faction` are this player's market; `today` is Auctionator's day number now. The price
+-- The website names a market by its ruleset, not by the realm name Auctionator gives it, and a seed carries that name (src/lib/ruleset.ts
+-- there holds the same rule; docs/export-contract.md here says it too). On the current client Auctionator's market is
+-- "<ruleset> <faction>" ("PvP Horde", "HC Alliance"); on older ones the ruleset ends the realm name ("CAMWOW US2 Realm 6 PvP"). The
+-- ruleset is PvE, PvP, RP, RP-PvP, Hardcore or Normal; a name with none keeps its name, minus any faction. Whole words only, any case.
+local FACTION_WORDS = { "horde", "alliance", "neutral" }
+local RULESETS = {                       -- in this order: RP-PvP contains PvP and RP
+  { "rp[%s%-]*pvp", "RP-PvP" }, { "pvp", "PvP" }, { "pve", "PvE" }, { "rp", "RP" }, { "hc", "Hardcore" }, { "normal", "Normal" },
+}
+function Seed.MarketName(realm)
+  if type(realm) ~= "string" then return realm end
+  local name = realm
+  local lower = name:lower():gsub("%s+$", "")
+  for _, word in ipairs(FACTION_WORDS) do
+    if lower:sub(-#word) == word then
+      name = name:gsub("%s+$", ""):sub(1, #lower - #word):gsub("%s+$", "")
+      break
+    end
+  end
+  local l = name:lower()
+  for _, rule in ipairs(RULESETS) do
+    if l:find("%f[%w_]" .. rule[1] .. "%f[^%w_]") then return rule[2] end
+  end
+  return name == "" and realm or name
+end
+
+-- seed, or nil and why not. `realm` is this player's market name (MarketName of their realm) and `faction` their faction; `today` is
+-- Auctionator's day number now. The price
 -- texts themselves are checked when an item is read (Series), one at a time, so one damaged text costs one item and not a frame
 -- at login; the job that publishes seeds checks every text before it publishes one (scripts/check-seed.lua).
 function Seed.Validate(seed, realm, faction, today)
@@ -39,7 +66,8 @@ function Seed.Validate(seed, realm, faction, today)
   if type(made) ~= "number" or made <= 0 then return nil, "the seed has no generatedAt time" end
   local day = seed.today
   if type(day) ~= "number" or day < 0 or day > MAX_DAY or day % 1 ~= 0 then return nil, "the seed's today is not a day number" end
-  if now() > 0 and (now() - made) / DAY > Seed.MAX_AGE_DAYS then
+  -- Old by the time it was made, or by its newest price: a file made yesterday from a quiet market can hold month-old prices.
+  if (now() > 0 and (now() - made) / DAY > Seed.MAX_AGE_DAYS) or (today and today - day > Seed.MAX_AGE_DAYS) then
     return nil, "the seed is older than " .. Seed.MAX_AGE_DAYS .. " days"
   end
   if type(seed.market) ~= "table" then return nil, "the seed's market is not a table" end
@@ -78,7 +106,7 @@ function Seed.Load()
   if not loaded then return done("missing", why and tostring(why) or "MISSING") end
 
   local faction = env.UnitFactionGroup and env.UnitFactionGroup("player")
-  local seed, problem = Seed.Validate(table_, A.Adapter.Realm(), faction, A.Adapter.Today())
+  local seed, problem = Seed.Validate(table_, Seed.MarketName(A.Adapter.Realm()), faction, A.Adapter.Today())
   if not seed then return done("refused", problem) end
   data = seed
   count = 0
@@ -91,7 +119,7 @@ function Seed.Active() return data ~= nil end
 -- { generatedAt, today, items, realm, faction, ageDays, stale } or nil
 function Seed.Meta()
   if not data then return nil end
-  local age = math.max(0, (now() - data.generatedAt) / DAY)
+  local age = math.max(0, (now() - data.generatedAt) / DAY, A.Adapter.Today() - data.today)
   return {
     generatedAt = data.generatedAt, today = data.today, items = count, realm = data.realm, faction = data.faction,
     ageDays = age, stale = age > Seed.STALE_DAYS,
@@ -119,8 +147,11 @@ end
 function Seed.Info(id)
   local row = data and data.items and data.items[id]
   if type(row) ~= "table" or type(row[1]) ~= "string" then return nil end
+  -- The names are other players' text: no colour or link codes (they start with a pipe) and no control characters.
+  local name = row[1]:gsub("[%c|]", ""):sub(1, MAX_NAME)
+  if name == "" then return nil end
   return {
-    id = id, name = row[1], quality = row[2], icon = row[3], class = row[4], sub = row[5], invType = row[6],
+    id = id, name = name, quality = row[2], icon = row[3], class = row[4], sub = row[5], invType = row[6],
     sell = row[7], minLevel = row[8], ilvl = row[9],
   }
 end

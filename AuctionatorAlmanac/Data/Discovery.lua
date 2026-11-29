@@ -46,7 +46,8 @@ function Discovery.Observe(summaries, oldestDay)
   local first = store.first
   for id, s in pairs(summaries) do
     local day = s.firstDay
-    if day and not s.seed then      -- a day that came from the community seed is nobody's first sighting
+    if s.seed then day = s.ownFirstDay end      -- a day that came from the community seed is nobody's first sighting
+    if day then
       local have = first[id]
       if have == nil or day < have then first[id] = day end
     end
@@ -80,11 +81,13 @@ function Discovery.NewFinds(summaries, newestDay, opts)
   local total, fresh = {}, {}
   local candidates = {}
   for id, s in pairs(summaries) do
-    if s.lastDay and s.lastDay >= since then
+    local lastDay, firstDay = s.lastDay, s.firstDay
+    if s.seed then lastDay, firstDay = s.ownLastDay, s.ownFirstDay end     -- the player's own days only (see Controller)
+    if lastDay and lastDay >= since then
       local class = classOf(id) or "?"
       total[class] = (total[class] or 0) + 1
       result.seen = result.seen + 1
-      local first = store.first[id] or s.firstDay
+      local first = store.first[id] or firstDay
       if first and first > floor and first >= since and first <= newestDay then
         fresh[class] = (fresh[class] or 0) + 1
         candidates[#candidates + 1] = { id = id, s = s, first = first, class = class }

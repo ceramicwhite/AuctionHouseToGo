@@ -29,6 +29,7 @@ local function world(opts)
     return true
   end
   env.C_AddOns = { LoadAddOn = loader }
+  if opts.realm then env.Auctionator.State.CurrentRealm = opts.realm end
   local A = H.newA(FILES, env)
   A.db = A.InitDB({})
   for k, v in pairs(opts.settings or {}) do A.db.settings[k] = v end
@@ -142,6 +143,63 @@ test("a stale seed still loads and says so", function()
 end)
 
 -- ---------------------------------------------------------------------------
+-- Which market the player is in
+-- ---------------------------------------------------------------------------
+test("MarketName names a market the way the website does: by its ruleset, with the faction dropped", function()
+  local A = world()
+  local name = A.Seed.MarketName
+  -- the current client: Auctionator's market is "<ruleset> <faction>"
+  H.eq(name("PvP Horde"), "PvP")
+  H.eq(name("PvE Alliance"), "PvE")
+  H.eq(name("RPPvP Horde"), "RP-PvP")
+  H.eq(name("RP Alliance"), "RP")
+  H.eq(name("HC Horde"), "Hardcore")
+  H.eq(name("PvPHorde"), "PvP")
+  H.eq(name("RPPvPAlliance"), "RP-PvP")
+  H.eq(name("PvENeutral"), "PvE")
+  -- older clients end the realm name with the ruleset
+  H.eq(name("CAMWOW US2 Realm 6 PvP"), "PvP")
+  H.eq(name("CAMWOW US2 Realm 2 Normal"), "Normal")
+  H.eq(name("CAMWOW US2 Realm 4 rp-pvp"), "RP-PvP")
+  H.eq(name("realm 6 pve"), "PvE")
+  -- no ruleset: the name stays, minus any faction; whole words only
+  H.eq(name("Frostmourne Horde"), "Frostmourne")
+  H.eq(name("Horde"), "Horde")
+  H.eq(name("Normalton"), "Normalton")
+  H.eq(name("PvPlayers"), "PvPlayers")
+  H.eq(name("Fixtureland"), "Fixtureland")
+  H.eq(name("Hardcore"), "Hardcore", "a market name is its own name")
+  H.eq(name("RP-PvP"), "RP-PvP")
+  H.eq(name(""), "")
+end)
+
+test("a seed for the market's name is taken by a player whose realm is the raw Auctionator name", function()
+  local A = world({ thin = 7, realm = "PvP Horde", seed = sample({ realm = "PvP" }) })
+  H.eq(A.Seed.Load(), "loaded")
+  local B = world({ thin = 7, realm = "HC Horde", seed = sample({ realm = "Hardcore" }) })
+  H.eq(B.Seed.Load(), "loaded")
+  local C = world({ thin = 7, realm = "PvE Horde", seed = sample({ realm = "PvP" }) })
+  local state, why = C.Seed.Load()
+  H.eq(state, "refused")
+  H.truthy(why:find("realm", 1, true), why)
+end)
+
+-- ---------------------------------------------------------------------------
+-- How old it is
+-- ---------------------------------------------------------------------------
+test("the age of the prices counts the day of the newest price as well as the time the file was made", function()
+  local A = world()
+  -- made an hour ago, but its newest price is 31 days old: the file's date says nothing about its prices
+  local got, why = A.Seed.Validate(sample({ today = 1005 - 31 }), "TestRealm", "Horde", 1005)
+  H.falsy(got)
+  H.truthy(why:find("30 days", 1, true), why)
+  local B = world({ thin = 7, seed = sample({ today = 1005 - 15 }) })
+  H.eq(B.Seed.Load(), "loaded")
+  H.truthy(B.Seed.Meta().stale, "its newest price is 15 days old")
+  H.near(B.Seed.Meta().ageDays, 15, 0.01)
+end)
+
+-- ---------------------------------------------------------------------------
 -- Reading it
 -- ---------------------------------------------------------------------------
 test("Keys and Series give the days of the seed's own text", function()
@@ -180,6 +238,18 @@ test("Info maps the seed's item rows to the item cache's fields", function()
   H.eq(info.minLevel, 5)
   H.eq(info.ilvl, 10)
   H.eq(A.Seed.Info(880002), nil)
+end)
+
+test("an item name from the seed cannot carry colour or link codes or control characters", function()
+  local seed = sample()
+  seed.items[880002] = { "|cffff0000Red|r |Hitem:1:0|h[x]|h\nline", 1 }
+  seed.items[880003] = { "|||", 1 }
+  seed.items[880004] = { string.rep("x", 500), 1 }
+  local A = world({ thin = 7, seed = seed })
+  A.Seed.Load()
+  H.falsy(A.Seed.Info(880002).name:find("[%c|]"), "no pipes and no control characters")
+  H.eq(A.Seed.Info(880003), nil, "a name that is nothing after that is no name")
+  H.eq(#A.Seed.Info(880004).name, 120, "and a long one is cut")
 end)
 
 test("DebugLines say what happened in each case", function()

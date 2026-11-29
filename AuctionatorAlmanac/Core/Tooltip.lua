@@ -17,7 +17,7 @@ function Tooltip.LinesFor(id)
   if s then
     local when = ""
     if s.ageDays then when = s.ageDays <= 0 and "  (today)" or ("  (" .. s.ageDays .. "d ago)") end
-    lines[#lines + 1] = { left = "Almanac · lowest price", right = Fmt.Money(s.last) .. when }
+    lines[#lines + 1] = { left = "Almanac · lowest price" .. (s.seed and " (community)" or ""), right = Fmt.Money(s.last) .. when }
   end
 
   local owned = A.Inventory.Owned(id)

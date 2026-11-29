@@ -125,3 +125,71 @@ test("the seed is decided once, however often the data reloads", function()
   e.C_Timer.flush()
   H.eq(#calls, 1)
 end)
+
+-- ---------------------------------------------------------------------------
+-- Found in review: the other places the seed's prices could have been kept
+-- ---------------------------------------------------------------------------
+test("watching an item that has only the seed's price does not save that price", function()
+  local A = boot()
+  A.UI.Detail.ToggleWatch(880001)
+  H.truthy(A.History.IsWatched(880001))
+  H.eq(A.db.history.watched[880001].price, nil, "the seed's price is not the player's price at the time they watched")
+  A.UI.Detail.ToggleWatch(12359)
+  H.truthy(A.db.history.watched[12359].price, "an item the player has scanned keeps its price")
+end)
+
+test("New finds never lists an item that only the seed knows", function()
+  local A = boot()
+  A.Discovery.Observe(A.Controller.summaries, A.Controller.oldestDay)
+  local result = A.Discovery.NewFinds(A.Controller.summaries, A.Controller.newestDay, { window = 60 })
+  for _, row in ipairs(result.rows) do H.falsy(row.s.seed, "item " .. row.id .. " is the seed's") end
+  H.eq(result.seen, 5, "and it is not counted among the items seen: the five the player scanned")
+end)
+
+test("an item the player has scanned keeps its own first and last day when the seed adds earlier days", function()
+  local seed = Seed.sample()
+  seed.market["12359"] = "1|990,1,2,9;995,1,2,9"                  -- two days before the player's first (1000)
+  local A = boot({ seed = seed })
+  local s = A.Controller.Summary(12359)
+  H.truthy(s.seed, "the series used seed days")
+  H.eq(s.ownFirstDay, 1000)
+  H.eq(s.ownLastDay, 1005)
+  A.Discovery.Observe(A.Controller.summaries, A.Controller.oldestDay)
+  H.eq(A.db.discovery.first[12359], 1000, "first seen on the player's own first day, not the seed's")
+  H.eq(A.db.discovery.floor, 1000)
+  H.eq(A.Controller.newestDay, 1005)
+  H.eq(A.Controller.oldestDay, 1000, "the player's own items still set the first and last day of their data")
+end)
+
+test("a missing last price of the player's own is not filled in from an older seed day", function()
+  local seed = Seed.sample()
+  seed.market["77777"] = "50|1003,50,50,1"
+  local A, env = boot({ seed = seed, reload = false, thin = 8 })
+  env.Auctionator.Database.db["77777"] = { h = { ["1005"] = 100 }, l = {}, a = {} }     -- no price of its own saved as "last"
+  A.Controller.Reload()
+  env.C_Timer.flush()
+  local series = A.Adapter.DisplaySeries("77777")
+  H.eq(series.seed, 1)
+  H.truthy(series.last == nil or series.last == 100, "not the seed's 50, which is two days older")
+end)
+
+test("the item cache asks the seed once per item, however often the item is looked up", function()
+  local A, env = boot({ reload = false })
+  local calls = 0
+  local info = A.Seed.Info
+  A.Seed.Info = function(id)
+    if id == 880001 then calls = calls + 1 end
+    return info(id)
+  end
+  A.Controller.Reload()
+  env.C_Timer.flush()
+  for _ = 1, 10 do A.Items.Get(880001) end
+  H.eq(calls, 1)
+end)
+
+test("the tooltip says a price is the community's when it is", function()
+  local A = boot()
+  local lines = A.Tooltip.LinesFor(880001)
+  H.truthy(lines[1].left:find("community", 1, true), lines[1].left)
+  H.falsy(A.Tooltip.LinesFor(12359)[1].left:find("community", 1, true))
+end)

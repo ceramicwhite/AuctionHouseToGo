@@ -32,8 +32,11 @@ concurrency:
 jobs:
   seed:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install Lua, zip and jq
         run: sudo apt-get update && sudo apt-get install -y lua5.4 zip unzip jq
