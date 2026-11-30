@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install Auctionator Almanac into a WoW AddOns folder.
+# Install Auction House To Go into a WoW AddOns folder.
 #
 #   scripts/deploy.sh [--copy] [--force] [ADDONS_DIR]
 #
@@ -23,12 +23,12 @@ for arg in "$@"; do
   esac
 done
 
-src="$(cd "$(dirname "$0")/.." && pwd)/AuctionatorAlmanac"
-dest="$target/AuctionatorAlmanac"
+src="$(cd "$(dirname "$0")/.." && pwd)/AuctionHouseToGo"
+dest="$target/AuctionHouseToGo"
 
 [ -d "$src" ] || { echo "cannot find $src" >&2; exit 1; }
 [ -d "$target" ] || { echo "AddOns folder not found: $target" >&2; exit 1; }
-[ -d "$target/Auctionator" ] || echo "warning: $target/Auctionator is missing; Almanac needs Auctionator installed there" >&2
+[ -d "$target/Auctionator" ] || echo "warning: $target/Auctionator is missing; Auction House To Go needs Auctionator installed there" >&2
 
 if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$src" ] && [ "$mode" = link ]; then
   echo "already linked: $dest -> $src"

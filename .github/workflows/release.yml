@@ -30,10 +30,10 @@ jobs:
       - name: Check the tag is this version of the addon
         if: github.ref_type == 'tag'
         run: |
-          toc_version="$(sed -n 's/^## Version: *//p' AuctionatorAlmanac/AuctionatorAlmanac.toc | tr -d '\r')"
+          toc_version="$(sed -n 's/^## Version: *//p' AuctionHouseToGo/AuctionHouseToGo.toc | tr -d '\r')"
           tag_version="${GITHUB_REF_NAME#v}"
           if [ "${tag_version%%-*}" != "$toc_version" ]; then
-            echo "The tag $GITHUB_REF_NAME is version ${tag_version%%-*} but AuctionatorAlmanac.toc says Version $toc_version. Change ## Version in the TOC, or push the right tag." >&2
+            echo "The tag $GITHUB_REF_NAME is version ${tag_version%%-*} but AuctionHouseToGo.toc says Version $toc_version. Change ## Version in the TOC, or push the right tag." >&2
             exit 1
           fi
 
@@ -41,24 +41,24 @@ jobs:
         id: build
         run: |
           scripts/package.sh
-          version="$(sed -n 's/^## Version: *//p' AuctionatorAlmanac/AuctionatorAlmanac.toc | tr -d '\r')"
+          version="$(sed -n 's/^## Version: *//p' AuctionHouseToGo/AuctionHouseToGo.toc | tr -d '\r')"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "zip=dist/AuctionatorAlmanac-$version.zip" >> "$GITHUB_OUTPUT"
+          echo "zip=dist/AuctionHouseToGo-$version.zip" >> "$GITHUB_OUTPUT"
 
       - name: Check what is in the zip
         run: |
           zip_path="${{ steps.build.outputs.zip }}"
           top="$(unzip -Z1 "$zip_path" | cut -d/ -f1 | sort -u)"
-          if [ "$top" != "AuctionatorAlmanac" ]; then
-            echo "The zip must hold one AuctionatorAlmanac folder, and nothing beside it. It holds: $top" >&2
+          if [ "$top" != "AuctionHouseToGo" ]; then
+            echo "The zip must hold one AuctionHouseToGo folder, and nothing beside it. It holds: $top" >&2
             exit 1
           fi
-          unzip -Z1 "$zip_path" | grep -qx 'AuctionatorAlmanac/AuctionatorAlmanac.toc'
+          unzip -Z1 "$zip_path" | grep -qx 'AuctionHouseToGo/AuctionHouseToGo.toc'
 
       - name: Keep the zip with this run
         uses: actions/upload-artifact@v7
         with:
-          name: AuctionatorAlmanac-${{ steps.build.outputs.version }}
+          name: AuctionHouseToGo-${{ steps.build.outputs.version }}
           path: ${{ steps.build.outputs.zip }}
           if-no-files-found: error
           retention-days: 30
@@ -77,9 +77,9 @@ jobs:
             flags=()
             case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
             {
-              echo "**Install:** download \`AuctionatorAlmanac-$VERSION.zip\` below and unzip it into your game's AddOns folder (for WoW Forever that is \`World of Warcraft/_forever_/Interface/AddOns\`), so that you end up with \`Interface/AddOns/AuctionatorAlmanac/\`. It needs the Auctionator addon. In the game, type \`/almanac\`."
+              echo "**Install:** download \`AuctionHouseToGo-$VERSION.zip\` below and unzip it into your game's AddOns folder (for WoW Forever that is \`World of Warcraft/_forever_/Interface/AddOns\`), so that you end up with \`Interface/AddOns/AuctionHouseToGo/\`. It needs the Auctionator addon. In the game, type \`/ahtg\`."
               echo
-              echo "To put your prices on the Almanac website, log out or type \`/reload\`, then upload \`WTF/Account/<your account>/SavedVariables/AuctionatorAlmanac.lua\`."
+              echo "To put your prices on the website, log out or type \`/reload\`, then upload \`WTF/Account/<your account>/SavedVariables/AuctionHouseToGo.lua\`."
             } > release-notes.md
-            gh release create "$GITHUB_REF_NAME" "$ZIP" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Almanac $VERSION" --notes-file release-notes.md --generate-notes "${flags[@]}"
+            gh release create "$GITHUB_REF_NAME" "$ZIP" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Auction House To Go $VERSION" --notes-file release-notes.md --generate-notes "${flags[@]}"
           fi

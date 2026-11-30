@@ -27,7 +27,7 @@ local function setup(o)
     if option == "replicate_scan_3" then return s.replicate end
     return original(option)
   end
-  auctionator.Config.Set = function(...) s.sets[#s.sets + 1] = { ... } end     -- Almanac must never call this
+  auctionator.Config.Set = function(...) s.sets[#s.sets + 1] = { ... } end     -- Auction House To Go must never call this
   env.AuctionHouseFrame = { IsShown = function() return s.ah.shown end }
   function s.open() A.FireEvent("AUCTION_HOUSE_SHOW") end
   function s.close() s.ah.shown = false; A.FireEvent("AUCTION_HOUSE_CLOSED") end
@@ -193,7 +193,7 @@ end)
 -- ---------------------------------------------------------------------------
 -- Safety
 -- ---------------------------------------------------------------------------
-test("Almanac never writes to Auctionator's settings", function()
+test("Auction House To Go never writes to Auctionator's settings", function()
   local s = setup({ replicate = true })
   s.open(); s.env.C_Timer.flush()
   s.A.Set("autoScan", false)
@@ -202,7 +202,7 @@ test("Almanac never writes to Auctionator's settings", function()
   H.eq(s.env.Auctionator.Config.Options.AUTOSCAN, nil, "and it never touches Auctionator's own autoscan option")
 end)
 
-test("a failing scan call or a broken frame does not break Almanac", function()
+test("a failing scan call or a broken frame does not break Auction House To Go", function()
   local s = setup({ replicate = true })
   function s.full:InitiateScan() error("boom") end
   s.open()

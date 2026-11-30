@@ -1,0 +1,5 @@
+<Bindings>
+  <Binding name="AHTG_TOGGLE" header="AUCTIONHOUSETOGO" category="ADDONS">
+    AuctionHouseToGo_Toggle()
+  </Binding>
+</Bindings>

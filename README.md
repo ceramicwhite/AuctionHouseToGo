@@ -1,4 +1,4 @@
-# Auctionator Almanac
+# Auction House To Go
 
 **Browse Auctionator's prices anywhere in the world.** Search every item Auctionator has priced, see its price history, and see what you sold, bought and own, without standing at the Auction House.
 
@@ -6,9 +6,9 @@ Requires the **Auctionator** addon. Made for **WoW Forever**.
 
 ## What it does
 
-Auctionator only shows its data when you are at the Auction House. Almanac opens a window **anywhere** (in a city, on a flight path, in a dungeon) where you can browse everything from your last scan as if you were standing at the counter. It also keeps the history Auctionator does not: what you sold, what you bought, and where every item you own is kept.
+Auctionator only shows its data when you are at the Auction House. Auction House To Go opens a window **anywhere** (in a city, on a flight path, in a dungeon) where you can browse everything from your last scan as if you were standing at the counter. It also keeps the history Auctionator does not: what you sold, what you bought, and where every item you own is kept.
 
-Almanac never changes Auctionator's data. It only reads it.
+Auction House To Go never changes Auctionator's data. It only reads it.
 
 ## Features
 
@@ -16,17 +16,17 @@ Almanac never changes Auctionator's data. It only reads it.
 The switch in the middle of the title bar flips between them. **Overview** is the page the window opens on: your Watchlist and the other tables across the whole window. **Top 500** is the list of the items that matter most on the auction house (below). **Search** is the item list with the Auction House's categories. On any page, clicking an item opens its details in a panel on the right, and **Close** gives the room back. Each page remembers the item you had open on it.
 
 ### Top 500
-The same 500 items as the Almanac website's Top 500 page: the gear people raid in, the recipes behind it, and the consumables and reagents everyone burns through. Each is priced from this house's scans, with its kind, price, how many are **At lowest** and **On AH**, the 7-day change, how many you own and how fresh the price is. **Every column header sorts**: click once for the natural order (dearest first for prices, most first for counts), again to reverse it. Search the list, show one kind at a time (consumables, reagents, BoE epics, BoE rares, recipes, pets), and hover an item for what it is and why it is on the list. The list ships with the addon; prices are only ever your own scans.
+The same 500 items as the website's Top 500 page: the gear people raid in, the recipes behind it, and the consumables and reagents everyone burns through. Each is priced from this house's scans, with its kind, price, how many are **At lowest** and **On AH**, the 7-day change, how many you own and how fresh the price is. **Every column header sorts**: click once for the natural order (dearest first for prices, most first for counts), again to reverse it. Search the list, show one kind at a time (consumables, reagents, BoE epics, BoE rares, recipes, pets), and hover an item for what it is and why it is on the list. The list ships with the addon; prices are only ever your own scans.
 
 ### Watch anything with one click
 Every item in every list has a **star** left of its icon. Click it and the item is on your Watchlist (the star fills in); click again to take it off. The Watch button on an item's details does the same.
 
 ### Search like you are at the Auction House
 - Search by name or item ID. Matches appear as you type.
-- **It remembers your searches and completes them for you.** Press Enter in the search box, open a result, or pick one from the **v** menu inside the box, and the search is saved. The menu lists your newest twelve, **merged with the recent searches you made in Auctionator**, so a search from its Shopping tab turns up here too. Typing completes from that list (and from the terms in your Auctionator shopping lists), the way Auctionator's own search box does: the completion is highlighted, so keep typing to ignore it, Backspace to remove it, Enter to accept it, Escape to drop it. Options > *Erase search history* clears what Almanac saved; Auctionator's own list is never touched.
+- **It remembers your searches and completes them for you.** Press Enter in the search box, open a result, or pick one from the **v** menu inside the box, and the search is saved. The menu lists your newest twelve, **merged with the recent searches you made in Auctionator**, so a search from its Shopping tab turns up here too. Typing completes from that list (and from the terms in your Auctionator shopping lists), the way Auctionator's own search box does: the completion is highlighted, so keep typing to ignore it, Backspace to remove it, Enter to accept it, Escape to drop it. Options > *Erase search history* clears what Auction House To Go saved; Auctionator's own list is never touched.
 - The same category tree as the Auction House, with empty categories hidden.
 - Filter by quality, how recently the price was seen, price range, whether the price moved, and "owned only".
-- See how many are **On AH** (listed in the latest scan) and how many of those sit **At lowest** (at the lowest price). A big number at the lowest price means that price will hold; one or two means it is about to move. Auctionator does not save the count at the lowest price, so Almanac counts it while Auctionator saves each scan; until an item's first scan with Almanac it shows "—", and On AH shows Auctionator's count for the day, dimmed.
+- See how many are **On AH** (listed in the latest scan) and how many of those sit **At lowest** (at the lowest price). A big number at the lowest price means that price will hold; one or two means it is about to move. Auctionator does not save the count at the lowest price, so Auction House To Go counts it while Auctionator saves each scan; until an item's first scan with Auction House To Go it shows "—", and On AH shows Auctionator's count for the day, dimmed.
 - Click any column header to sort. Right-click or shift-click an item to link it in chat.
 
 ### Details for every item
@@ -48,7 +48,7 @@ The Overview page shows seven tables, **Watchlist first**. **Click any heading t
 - **Shopping lists:** your Auctionator shopping lists with current prices.
 
 ### Confidence: telling real moves from noise
-A price that jumped is only interesting if the jump is real. Almanac scores every mover from 0 to 100 on:
+A price that jumped is only interesting if the jump is real. Auction House To Go scores every mover from 0 to 100 on:
 
 - **Depth:** how many listings the price rests on. One listing can set any price.
 - **Signal:** the move compared with how much that item normally swings in a day.
@@ -67,59 +67,59 @@ New finds has its own confidence: if most of a whole category looks new at once,
 - **Inventory** for every character, recorded as you open bags, bank and mail.
 - **Long-term price history** up to a year for items you own, trade or watch. Auctionator itself keeps about 21 days.
 
-Sales and purchases from before you installed Almanac cannot be recovered.
+Sales and purchases from before you installed Auction House To Go cannot be recovered.
 
 ### Comfortable to use
 - Resize from the bottom-right corner. Everything inside re-lays-out, and the size and position are remembered.
 - Drag the divider beside an item's details to resize them, or hide the list beside them with the button on the divider to give the details the whole window.
 - Minimap button, key binding, and optional price and ownership lines on item tooltips (off until you turn them on in Options).
 - Starts Auctionator's scan for you when the Auction House opens, so there is no Full Scan button to click. On by default; turn it off in Options.
-- Saves a copy of Auctionator's prices into its own file when you log out or `/reload`, so you can upload one file to the Almanac website. On by default; turn it off in Options.
+- Saves a copy of Auctionator's prices into its own file when you log out or `/reload`, so you can upload one file to the website. On by default; turn it off in Options.
 - Every erase button in Options asks for confirmation and says exactly what will be lost.
 - Built to stay smooth with a full realm's worth of prices.
 
 ## Getting started
-1. Install **Auctionator**, and **Auctionator Almanac** from the [latest release](https://github.com/ceramicwhite/AuctionatorAlmanac/releases/latest): download the zip and unzip it into `World of Warcraft/_forever_/Interface/AddOns`.
-2. Visit the Auction House. Almanac asks Auctionator to run its scan for you, no more often than Auctionator's auto-scan interval (15 minutes by default). Prefer to click Full Scan yourself? Turn this off in Options.
-3. Type `/almanac`, click the minimap button, or set a key binding (Options > Key Bindings > AddOns).
+1. Install **Auctionator**, and **Auction House To Go** from the [latest release](https://github.com/ceramicwhite/AuctionHouseToGo/releases/latest): download the zip and unzip it into `World of Warcraft/_forever_/Interface/AddOns`.
+2. Visit the Auction House. Auction House To Go asks Auctionator to run its scan for you, no more often than Auctionator's auto-scan interval (15 minutes by default). Prefer to click Full Scan yourself? Turn this off in Options.
+3. Type `/ahtg`, click the minimap button, or set a key binding (Options > Key Bindings > AddOns).
 
-Almanac never reads the Auction House itself. It shows your last Auctionator scan, and the strip at the top tells you how old it is. The New finds list needs scans on two different days before it can tell what is new.
+Auction House To Go never reads the Auction House itself. It shows your last Auctionator scan, and the strip at the top tells you how old it is. The New finds list needs scans on two different days before it can tell what is new.
 
 ## Releasing
-Pushing a tag such as `v1.3.0` (the same version as `## Version` in `AuctionatorAlmanac.toc`) runs `.github/workflows/release.yml`: it runs the tests, builds the zip with `scripts/package.sh` and publishes a GitHub release with `AuctionatorAlmanac-<version>.zip` attached. A tag with a dash in it, such as `v1.4.0-beta.1`, is published as a pre-release. Run the workflow by hand from the Actions tab to get the zip as a build artifact without publishing anything. `.github/workflows/ci.yml` runs the tests on every push to `master` and every pull request.
+Pushing a tag such as `v1.3.0` (the same version as `## Version` in `AuctionHouseToGo.toc`) runs `.github/workflows/release.yml`: it runs the tests, builds the zip with `scripts/package.sh` and publishes a GitHub release with `AuctionHouseToGo-<version>.zip` attached. A tag with a dash in it, such as `v1.4.0-beta.1`, is published as a pre-release. Run the workflow by hand from the Actions tab to get the zip as a build artifact without publishing anything. `.github/workflows/ci.yml` runs the tests on every push to `master` and every pull request.
 
 ## Commands
-- `/almanac` opens or closes the window (`/alm` works too)
-- `/almanac search <text>` opens it with a search
-- `/almanac options` opens the options
-- `/almanac refresh` re-reads Auctionator's saved prices
-- `/almanac export` shows what the next save will contain for the Almanac website
-- `/almanac debug` lists which game features were found
-- `/almanac reset <ledger|inventory|history|items|discovery|searches> confirm` erases stored data
-- `/almanac reset window` puts the window back in the middle
+- `/ahtg` opens or closes the window (`/auctionhousetogo` works too)
+- `/ahtg search <text>` opens it with a search
+- `/ahtg options` opens the options
+- `/ahtg refresh` re-reads Auctionator's saved prices
+- `/ahtg export` shows what the next save will contain for the website
+- `/ahtg debug` lists which game features were found
+- `/ahtg reset <ledger|inventory|history|items|discovery|searches> confirm` erases stored data
+- `/ahtg reset window` puts the window back in the middle
 
 ## Questions
 
 **Does this replace Auctionator?**
-No. Almanac needs Auctionator and shows its data. You still scan, post and buy with Auctionator.
+No. Auction House To Go needs Auctionator and shows its data. You still scan, post and buy with Auctionator.
 
 **What is the "website" option?**
-When you log out or `/reload`, Almanac copies Auctionator's prices into its own saved file (`WTF\Account\<your account>\SavedVariables\AuctionatorAlmanac.lua`) so that one file can be uploaded to an Almanac website. Nothing is sent anywhere by the game. The copy makes the file larger; untick "Include prices in the saved file for the website" in Options if you do not use a website.
+When you log out or `/reload`, Auction House To Go copies Auctionator's prices into its own saved file (`WTF\Account\<your account>\SavedVariables\AuctionHouseToGo.lua`) so that one file can be uploaded to a website. Nothing is sent anywhere by the game. The copy makes the file larger; untick "Include prices in the saved file for the website" in Options if you do not use a website.
 
 **A scan started when I opened the Auction House. Why?**
-Almanac asked Auctionator to run its normal scan, the same one the Full Scan button runs, and only because one was due. Untick "Scan automatically when the Auction House opens" in Options to stop it. Almanac never changes Auctionator's own settings.
+Auction House To Go asked Auctionator to run its normal scan, the same one the Full Scan button runs, and only because one was due. Untick "Scan automatically when the Auction House opens" in Options to stop it. Auction House To Go never changes Auctionator's own settings.
 
-**I scanned on another character. Will Almanac see it?**
+**I scanned on another character. Will Auction House To Go see it?**
 Yes, on the same realm or connected realms and the same game account. That character has to log out or reload first, because the game only saves addon data then.
 
 **Why is there no history from before I installed it?**
-Auctionator does not record your sales or purchases, so Almanac can only record them from the day it is installed.
+Auctionator does not record your sales or purchases, so Auction House To Go can only record them from the day it is installed.
 
 **Is my data sent anywhere?**
 No. Everything is stored on your computer in the addon's saved variables.
 
 **Something looks wrong or says MISSING.**
-The Forever client is still changing. Almanac checks every game feature before using it and quietly does without one that is missing. Type `/almanac debug` to see which, and include that output when you report a problem.
+The Forever client is still changing. Auction House To Go checks every game feature before using it and quietly does without one that is missing. Type `/ahtg debug` to see which, and include that output when you report a problem.
 
 ## Credits
-Almanac reads the prices that [Auctionator](https://www.curseforge.com/wow/addons/auctionator) (by plusmouse and Borjamacare) saves. It is an independent companion addon and is not affiliated with them.
+Auction House To Go reads the prices that [Auctionator](https://www.curseforge.com/wow/addons/auctionator) (by plusmouse and Borjamacare) saves. It is an independent companion addon and is not affiliated with them.

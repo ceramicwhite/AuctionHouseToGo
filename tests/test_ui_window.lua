@@ -36,11 +36,11 @@ end)
 test("Get creates one named frame that Escape closes, hidden at first", function()
   local A, env = boot()
   local win = A.UI.Window.Get()
-  H.eq(win:GetName(), "AuctionatorAlmanacFrame")
+  H.eq(win:GetName(), "AuctionHouseToGoFrame")
   H.eq(A.UI.Window.Get(), win, "created once")
   H.falsy(win:IsShown())
   local found = false
-  for _, name in ipairs(env.UISpecialFrames) do if name == "AuctionatorAlmanacFrame" then found = true end end
+  for _, name in ipairs(env.UISpecialFrames) do if name == "AuctionHouseToGoFrame" then found = true end end
   H.truthy(found, "registered for Escape")
 end)
 

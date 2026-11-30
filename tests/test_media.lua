@@ -126,11 +126,11 @@ end)
 
 test("the TOC icon points at a file that ships in the addon", function()
   local path
-  for line in io.lines(H.addonDir .. "/AuctionatorAlmanac.toc") do
+  for line in io.lines(H.addonDir .. "/AuctionHouseToGo.toc") do
     path = path or line:match("^## IconTexture:%s*(.-)%s*\r?$")
   end
   H.truthy(path, "the TOC names an icon")
-  local rel = path:match("^Interface\\AddOns\\AuctionatorAlmanac\\(.+)$")
+  local rel = path:match("^Interface\\AddOns\\AuctionHouseToGo\\(.+)$")
   H.truthy(rel, "inside the addon's own folder, not a stock game icon: " .. path)
   H.truthy(readAll(H.addonDir .. "/" .. rel:gsub("\\", "/")), "file exists: " .. rel)
 end)
@@ -152,12 +152,12 @@ test("every media file the code refers to exists", function()
   H.truthy(checked >= 1, "the code uses at least one media file")
 end)
 
-test("the minimap button wears the Almanac icon, not a stock game coin", function()
+test("the minimap button wears the Auction House To Go icon, not a stock game coin", function()
   local A = Boot.boot()
   local icon = A.UI.Minimap.icon
   H.truthy(icon, "the button keeps its icon")
   local path = icon:GetTexture()
-  H.eq(path, "Interface\\AddOns\\AuctionatorAlmanac\\Media\\minimap.tga")
+  H.eq(path, "Interface\\AddOns\\AuctionHouseToGo\\Media\\minimap.tga")
   H.falsy(path:find("Interface\\Icons", 1, true))
 end)
 

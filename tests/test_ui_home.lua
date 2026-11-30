@@ -440,7 +440,7 @@ test("recent activity opens as the full list of everything, with a search", func
   Stub.fire(panel.searchBox.edit, "OnTextChanged", true)
   H.eq(#panel.table.list.data, 1)
   H.eq(panel.table.list.data[1].kind, "cancelled")
-  -- an entry whose item Almanac could not identify does not break clicking
+  -- an entry whose item Auction House To Go could not identify does not break clicking
   local row = panel.table.list.rows[1]
   H.nothrows(function() Stub.fire(row, "OnClick", "LeftButton") end)
   H.eq(A.Controller.state.selected, nil)

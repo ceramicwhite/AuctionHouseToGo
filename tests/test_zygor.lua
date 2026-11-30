@@ -123,9 +123,9 @@ test("Read finds nothing without Zygor, a scan time, or any prices", function()
 end)
 
 -- ---------------------------------------------------------------------------
--- Syncing a scan into Almanac's own store
+-- Syncing a scan into Auction House To Go's own store
 -- ---------------------------------------------------------------------------
-test("Sync copies a scan into Almanac's own store as one price day per item", function()
+test("Sync copies a scan into Auction House To Go's own store as one price day per item", function()
   local A = load()
   local status, stats = sync(A)
   H.eq(status, "done")
@@ -371,7 +371,7 @@ end)
 -- ---------------------------------------------------------------------------
 -- How many were listed at the lowest price
 -- ---------------------------------------------------------------------------
-test("Depth.Record keeps a count unless Almanac has one from a later day, or the same day and this scan is not the newer", function()
+test("Depth.Record keeps a count unless Auction House To Go has one from a later day, or the same day and this scan is not the newer", function()
   local A = load()
   H.truthy(A.Depth.Record("500", 1800, 3, 13, 1004))
   H.eq({ A.Depth.Get("500") }, { 1800, 3, 13, 1004 })
@@ -407,7 +407,7 @@ test("a Zygor scan gives the count at the lowest price, which Auctionator's save
   H.eq(A.Depth.Get("2011"), nil, "no count for what was left out")
 end)
 
-test("a count Almanac heard from Auctionator the same day is not replaced by an older Zygor scan's", function()
+test("a count Auction House To Go heard from Auctionator the same day is not replaced by an older Zygor scan's", function()
   local A, env = load()
   env.AUCTIONATOR_SAVEDVARS.TimeOfLastBrowseScan = Fx.NOW       -- Auctionator scanned just now, after Zygor (an hour ago)
   A.Depth.OnScan({ ["3797"] = { { price = 1900, available = 2 }, { price = 2500, available = 7 } } })
@@ -867,7 +867,7 @@ test("diagnostics say what Zygor contributed", function()
   H.truthy(plain(table.concat(B.Debug.Lines(), "\n")):find("Zygor Guides: not installed", 1, true))
 end)
 
-test("/almanac reset zygor erases what was copied and copies the scan Zygor holds again", function()
+test("/ahtg reset zygor erases what was copied and copies the scan Zygor holds again", function()
   local A, env = bootZ()
   A.Main.OnLogin()
   env.C_Timer.flush()
@@ -883,7 +883,7 @@ test("/almanac reset zygor erases what was copied and copies the scan Zygor hold
 end)
 
 test("Zygor is optional: Auctionator is still the only required addon", function()
-  local toc = io.open(H.addonDir .. "/AuctionatorAlmanac.toc"):read("*a")
+  local toc = io.open(H.addonDir .. "/AuctionHouseToGo.toc"):read("*a")
   H.eq(toc:match("## Dependencies:%s*([^\r\n]+)"), "Auctionator")
   H.truthy(toc:match("## OptionalDeps:[^\r\n]*ZygorGuidesViewerForever"), "loads after Zygor when it is there")
   local files = Boot.tocFiles()
@@ -939,7 +939,7 @@ test("the status strip's tooltip lists the Zygor scan", function()
   H.truthy(text:find("Last browse scan", 1, true), "Auctionator's own lines are still there")
 end)
 
-test("the report says what Zygor's own table holds, what the last check answered, and what Almanac has copied", function()
+test("the report says what Zygor's own table holds, what the last check answered, and what Auction House To Go has copied", function()
   local A, env = bootZ()
   A.Main.OnLogin()
   env.C_Timer.flush()
@@ -947,7 +947,7 @@ test("the report says what Zygor's own table holds, what the last check answered
   H.truthy(text:find("Zygor's own table: scan time", 1, true), text)
   H.truthy(text:find("12 items, scan state SS_IDLE", 1, true), "what Zygor holds and what it is doing")
   H.truthy(text:find("Last check: done at", 1, true), "what the last check answered")
-  H.truthy(text:find("Almanac's copy for Horde - TestRealm: 9 items", 1, true), "what Almanac has copied, and for which faction")
+  H.truthy(text:find("Auction House To Go's copy for Horde - TestRealm: 9 items", 1, true), "what Auction House To Go has copied, and for which faction")
 
   env.ZGV.db.factionrealm.LastScan = Fx.NOW - 60             -- a newer time over the very same table
   H.eq((A.Zygor.Sync({})), "unchanged")

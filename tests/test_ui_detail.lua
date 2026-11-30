@@ -52,7 +52,7 @@ test("the stats row shows price, average, change, range, how many are listed and
   H.eq(plain(s.vendor.value:GetText()), "4s")
   Boot.scan(A, env, { ["12359"] = { { price = 11240, available = 5 }, { price = 11900, available = 35 } } })
   env.C_Timer.flush()
-  H.eq(plain(s.quantity.value:GetText()), "40 / 5", "after a scan Almanac saw")
+  H.eq(plain(s.quantity.value:GetText()), "40 / 5", "after a scan Auction House To Go saw")
 end)
 
 test("missing data is labelled, not shown as zero", function()

@@ -1,29 +1,29 @@
 # The saved file: what the addon writes and the website reads
 
-The addon and the Almanac website are two repositories with one thing in common: the player's saved file. This page is the contract between them. **The addon writes it, so the addon repository owns this page.** The website's half (what it accepts, what it does when it does not) is `docs/addon-contract.md` in the website repository (checked out beside this one as `../AuctionatorAlmanacWeb`).
+The addon and the website are two repositories with one thing in common: the player's saved file. This page is the contract between them. **The addon writes it, so the addon repository owns this page.** The website's half (what it accepts, what it does when it does not) is `docs/addon-contract.md` in the website repository (checked out beside this one as `../AuctionatorAlmanacWeb`).
 
 If you are a session working on either repository and you are about to change anything described here, read "Changing it" first.
 
 ## What travels
 
-A player uploads one file, as it is, from `WTF\Account\<account>\SavedVariables\AuctionatorAlmanac.lua`. It holds one global, `ALMANAC_DB`, written by the game in its usual saved-variables shape. The website never runs the Lua: it reads the file with its own table parser, so only plain data counts (strings, numbers, booleans, tables).
+A player uploads one file, as it is, from `WTF\Account\<account>\SavedVariables\AuctionHouseToGo.lua`. It holds one global, `AHTG_DB`, written by the game in its usual saved-variables shape. (Versions of the addon from before it was renamed wrote the same data under an older global and file name. The website still accepts those uploads; the addon never writes them.) The website never runs the Lua: it reads the file with its own table parser, so only plain data counts (strings, numbers, booleans, tables).
 
-| Key in `ALMANAC_DB` | What it is | Written by | Used by the website for |
+| Key in `AHTG_DB` | What it is | Written by | Used by the website for |
 |---|---|---|---|
-| `export` | The prices block, below | `AuctionatorAlmanac/Core/Export.lua` (at logout and `/reload`) | The market: price history per item |
+| `export` | The prices block, below | `AuctionHouseToGo/Core/Export.lua` (at logout and `/reload`) | The market: price history per item |
 | `items` | Item facts the game told us, one positional row per item: name, quality, icon, class, subclass, inventory type, vendor price, minimum level, item level | `Data/Items.lua` | Names, types and levels on item pages and lists |
 | `ledger.entries` | Sales, purchases, postings, expiries and cancellations | `Tracker/Ledger.lua` | The uploader's own sales and activity |
 | `chars`, `guilds`, `warband` | Where the player's items are, by place, with the time each place was last seen | `Tracker/Inventory.lua` | Inventory and "where do I keep it" |
-| `history.items`, `history.watched` | Almanac's own long-term daily copies of prices, and the watch list | `Tracker/History.lua` | Fills days the export no longer has; the watchlist |
-| `zygor` | Almanac's own copy of the optional Zygor Guides addon's last Auction House scan: per faction and realm, one packed price list per item (the same text as `export.market`), up to 21 days. Weapons and armor are never in it | `Data/Zygor.lua` | Nothing: the website ignores it. Its prices reach the website through `export.market`, merged with Auctionator's. About 3 MB for 7,000 items, in the saved file on top of `export` |
+| `history.items`, `history.watched` | Auction House To Go's own long-term daily copies of prices, and the watch list | `Tracker/History.lua` | Fills days the export no longer has; the watchlist |
+| `zygor` | Auction House To Go's own copy of the optional Zygor Guides addon's last Auction House scan: per faction and realm, one packed price list per item (the same text as `export.market`), up to 21 days. Weapons and armor are never in it | `Data/Zygor.lua` | Nothing: the website ignores it. Its prices reach the website through `export.market`, merged with Auctionator's. About 3 MB for 7,000 items, in the saved file on top of `export` |
 | `discovery.first`, `discovery.floor` | The day each item was first seen, and the earliest day that can be trusted | `Data/Discovery.lua` | "New finds" |
 
-Everything else in `ALMANAC_DB` (settings, search history, UI state) is the addon's own business. It may change freely. The website ignores keys it does not know.
+Everything else in `AHTG_DB` (settings, search history, UI state) is the addon's own business. It may change freely. The website ignores keys it does not know.
 
-## The prices block, `ALMANAC_DB.export`
+## The prices block, `AHTG_DB.export`
 
 ```lua
-ALMANAC_DB.export = {
+AHTG_DB.export = {
   format = 1,                    -- integer; see "Versions"
   generatedAt = <unix seconds>,
   addon = "1.4.0",               -- informational
@@ -40,10 +40,10 @@ ALMANAC_DB.export = {
 - **Keys** are Auctionator's: `"123"` (plain item), `"g:123:200"` (gear at item level 200), `"gr:123:suffix"` (legacy suffix gear). Any other key is rejected by the site.
 - **Bounds the site enforces**: item id 1 to 99,999,999; price up to 100,000,000,000 copper; quantity up to 10,000,000; day 0 to 7305; `low <= high`; days ascending. A row outside them is dropped and counted, and never stored.
 - **Market naming**: WoW: Forever has no realms to pick from, so the website groups uploads by `realm` (the ruleset, such as "PvP") and `faction`.
-- **Where a price comes from is not recorded.** Almanac reads Auctionator's saved prices and, when the optional Zygor Guides addon is installed, the Auction House scan it saves (`Data/Zygor.lua`), merged day by day with Auctionator's the way two scans on one day merge in Auctionator itself (lowest low, highest high, larger quantity). Items only Zygor has seen are written under plain keys (`"123"`). Zygor stores no item level or suffix, so weapons and armor are never taken from it. All of it is the uploader's own scan, in the same `format = 1`; the website needs nothing new and cannot tell the sources apart.
+- **Where a price comes from is not recorded.** Auction House To Go reads Auctionator's saved prices and, when the optional Zygor Guides addon is installed, the Auction House scan it saves (`Data/Zygor.lua`), merged day by day with Auctionator's the way two scans on one day merge in Auctionator itself (lowest low, highest high, larger quantity). Items only Zygor has seen are written under plain keys (`"123"`). Zygor stores no item level or suffix, so weapons and armor are never taken from it. All of it is the uploader's own scan, in the same `format = 1`; the website needs nothing new and cannot tell the sources apart.
 - A file from before addon 1.3.0 has no `export`. The website still takes the rest of it (sales, inventory, watch list) and stores no prices.
 
-The code is the final word on field shapes. The addon side is `AuctionatorAlmanac/Core/Export.lua` and the modules in the table. The website side is `src/lib/export/` (`normalize.ts`, `pack.ts`, `types.ts`) in the website repository.
+The code is the final word on field shapes. The addon side is `AuctionHouseToGo/Core/Export.lua` and the modules in the table. The website side is `src/lib/export/` (`normalize.ts`, `pack.ts`, `types.ts`) in the website repository.
 
 ## Versions
 
@@ -67,11 +67,11 @@ The website's tests read saved files that the addon's own test harness writes, s
 lua scripts/make-fixture.lua ../AuctionatorAlmanacWeb/tests/fixtures
 ```
 
-It boots the real addon with a generated market, records sales, purchases, inventory and a watch list through the addon's own modules, lets it write its export block, and writes `AuctionatorAlmanac.lua` and `AuctionatorAlmanac.small.lua` (with `.meta.json` files holding the counts). The output is seeded and reproducible. Then run the website's tests (`npx vitest run tests/export tests/ingest tests/upload`). A failure there means the change was not additive.
+It boots the real addon with a generated market, records sales, purchases, inventory and a watch list through the addon's own modules, lets it write its export block, and writes `AuctionHouseToGo.lua` and `AuctionHouseToGo.small.lua` (with `.meta.json` files holding the counts). The output is seeded and reproducible. Then run the website's tests (`npx vitest run tests/export tests/ingest tests/upload`). A failure there means the change was not additive.
 
 ## The Top 500 list goes the other way
 
-The addon's Top 500 page shows the same items as the website's. The list lives in the website (`src/lib/top/data.ts`, with the notes in `src/lib/top/notes.ts`) and the addon carries a copy, `AuctionatorAlmanac/Data/Top500.lua`, written from it by:
+The addon's Top 500 page shows the same items as the website's. The list lives in the website (`src/lib/top/data.ts`, with the notes in `src/lib/top/notes.ts`) and the addon carries a copy, `AuctionHouseToGo/Data/Top500.lua`, written from it by:
 
 ```sh
 lua scripts/make-top500.lua ../AuctionatorAlmanacWeb

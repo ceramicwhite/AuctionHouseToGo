@@ -1,4 +1,4 @@
-# Overview / Search pages, market depth columns, watch stars (Almanac 1.5.0)
+# Overview / Search pages, market depth columns, watch stars (Auction House To Go 1.5.0)
 
 **Goal:** Give the Watchlist and the overview the room they deserve. The title bar gets a two-button toggle,
 Overview | Search. Overview is a full-width page (Watchlist first) and is what the window opens on. Search is the
@@ -12,7 +12,7 @@ item row gets a star left of its icon that adds the item to the Watchlist with o
   day. It never saves how many were listed **at** the lowest price.
 - Every scan (full scan, browse scan, classic search results) passes its per-auction `{price, available}` lists to
   `Auctionator.Database:ProcessScan`, which then saves each key with `Database:SetPrice(key, lowest, listed)`.
-  Almanac hooks both (on `Auctionator.DatabaseMixin`, which every Database object copies, and on a Database that
+  Auction House To Go hooks both (on `Auctionator.DatabaseMixin`, which every Database object copies, and on a Database that
   already exists). A `SetPrice` for a key of the scan in progress, matching that scan's auctions, records the lowest
   unit price, how many were listed at it, the total and the day; any other `SetPrice` (posting, one-item search)
   forgets the key's count. So a record always belongs to the save that set Auctionator's current price.
@@ -30,7 +30,7 @@ item row gets a star left of its icon that adds the item to the Watchlist with o
 | Overview | overview (full width) \| detail panel only while an item is selected |
 | Search | search row on top; categories \| item table \| detail panel only while an item is selected |
 
-- The window opens on Overview every time it is shown; `/almanac search <text>` and the search row open Search.
+- The window opens on Overview every time it is shown; `/ahtg search <text>` and the search row open Search.
 - Each page remembers its own selected item; switching pages swaps the detail panel to that page's item.
 - The divider (drag to resize, button to hide the list side) exists only while the detail panel is open.
 - Detail panel's leave button becomes "Close" (it closes the pane; the list behind never left).
@@ -58,7 +58,7 @@ item row gets a star left of its icon that adds the item to the Watchlist with o
   `Data/Search.lua` (sort keys), `Core/Overview.lua` (order, columns, width gating), `UI/Window.lua` (toggle,
   pages, layout), `UI/Home.lua` (own panel, stars, dynamic cells), `UI/Detail.lua` (Close, stats, `ToggleWatch(id)`),
   `UI/Results.lua` (star, columns), `UI/Widgets.lua` (`W.Star`), `Core/Slash.lua`, `Core/Debug.lua`, TOC 1.5.0,
-  README.md and AuctionatorAlmanac/README.md.
+  README.md and AuctionHouseToGo/README.md.
 
 ## Verification
 

@@ -151,7 +151,7 @@ end)
 -- ---------------------------------------------------------------------------
 -- Telling the player
 -- ---------------------------------------------------------------------------
-test("/almanac export says what the next save will contain", function()
+test("/ahtg export says what the next save will contain", function()
   local out, print = printer()
   local A = boot({ print = print })
   A.Slash.Handle("export")
@@ -161,7 +161,7 @@ test("/almanac export says what the next save will contain", function()
   H.truthy(text:lower():find("/reload", 1, true) or text:lower():find("log out", 1, true), text)
 end)
 
-test("/almanac export says when it is off and when there is nothing to export", function()
+test("/ahtg export says when it is off and when there is nothing to export", function()
   local out, print = printer()
   local A, env = boot({ print = print })
   A.Set("siteExport", false)
@@ -174,7 +174,7 @@ test("/almanac export says when it is off and when there is nothing to export", 
   H.truthy(table.concat(out, "\n"):lower():find("not loaded", 1, true) or table.concat(out, "\n"):lower():find("not ready", 1, true))
 end)
 
-test("/almanac debug includes a website export line", function()
+test("/ahtg debug includes a website export line", function()
   local A = boot()
   A.Export.Write()
   local text = table.concat(A.Debug.Lines(), "\n")

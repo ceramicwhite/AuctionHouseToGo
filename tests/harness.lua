@@ -3,7 +3,7 @@ local H = { passes = 0, failures = {} }
 
 local here = (debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")) or "."
 H.root = here .. "/.."
-H.addonDir = H.root .. "/AuctionatorAlmanac"
+H.addonDir = H.root .. "/AuctionHouseToGo"
 
 local function deepEq(a, b, seen)
   if a == b then return true end
@@ -75,7 +75,7 @@ function H.newA(files, env)
   for _, rel in ipairs(files or {}) do
     local f, err = loadfile(H.addonDir .. "/" .. rel)
     if not f then error("load " .. rel .. ": " .. tostring(err), 2) end
-    f("AuctionatorAlmanac", A)
+    f("AuctionHouseToGo", A)
   end
   return A
 end
@@ -101,7 +101,7 @@ function H.newUI(files, env, A)
   for _, rel in ipairs(files) do
     local f, err = loadfile(H.addonDir .. "/" .. rel, "t", env)
     if not f then error("load " .. rel .. ": " .. tostring(err), 2) end
-    f("AuctionatorAlmanac", A)
+    f("AuctionHouseToGo", A)
   end
   local leaks = {}
   for k in pairs(env) do

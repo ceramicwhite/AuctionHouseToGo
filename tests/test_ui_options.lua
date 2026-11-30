@@ -19,9 +19,9 @@ test("the Options button opens a dialog that Escape closes", function()
   win.optionsButton:Click()
   local S = A.UI.Settings
   H.truthy(S.frame:IsShown())
-  H.eq(S.frame:GetName(), "AuctionatorAlmanacOptions")
+  H.eq(S.frame:GetName(), "AuctionHouseToGoOptions")
   local found = false
-  for _, n in ipairs(env.UISpecialFrames) do if n == "AuctionatorAlmanacOptions" then found = true end end
+  for _, n in ipairs(env.UISpecialFrames) do if n == "AuctionHouseToGoOptions" then found = true end end
   H.truthy(found)
   win.optionsButton:Click()
   H.falsy(S.frame:IsShown(), "Options toggles")

@@ -1,10 +1,10 @@
-# Auctionator Almanac (the addon)
+# Auction House To Go (the addon)
 
-A World of Warcraft addon for the WoW: Forever client: it browses Auctionator's saved prices from anywhere, remembers your sales and your searches, and writes the file the Almanac website ingests. Plain Lua, no libraries. Public repository: `ceramicwhite/AuctionatorAlmanac`, branch `master`.
+A World of Warcraft addon for the WoW: Forever client: it browses Auctionator's saved prices from anywhere, remembers your sales and your searches, and writes the file the website ingests. Plain Lua, no libraries. Public repository: `ceramicwhite/AuctionHouseToGo`, branch `master`.
 
 ## Layout
 
-- `AuctionatorAlmanac/` is the addon (TOC, `Core/`, `Data/`, `Tracker/`, `UI/`, `Media/`). Its `README.md` is the CurseForge page.
+- `AuctionHouseToGo/` is the addon (TOC, `Core/`, `Data/`, `Tracker/`, `UI/`, `Media/`). Its `README.md` is the CurseForge page.
 - `Auctionator/` is a reference copy of Auctionator, for reading only. It is git-ignored. Never edit it, and never read Auctionator's saved variables for writing: the addon's adapter (`Data/Adapter.lua`) only reads them.
 - `Data/Adapter.lua` is the only file that knows how Auctionator stores prices, and `Data/Zygor.lua` the only one that knows Zygor Guides' saved scan. Zygor is an optional second source: Auctionator stays the only required addon (the TOC lists Zygor under `OptionalDeps`), nothing may need Zygor, and a weapon or armor is never taken from it.
 - `tests/` runs the real addon in a plain Lua harness with a widget stub (`ui_stub.lua`, `boot_ui.lua`). `scripts/` has `package.sh` (the release zip), `make-fixture.lua` (see below), `make-top500.lua` (see below) and `build-media.sh`. `docs/` has specs, plans and research.
@@ -12,8 +12,8 @@ A World of Warcraft addon for the WoW: Forever client: it browses Auctionator's 
 ## Commands
 
 - `lua tests/run.lua`: all tests. CI uses Lua 5.4. Run them before every commit.
-- `scripts/package.sh`: builds `dist/AuctionatorAlmanac-<version>.zip`.
-- Release: bump `## Version` in `AuctionatorAlmanac.toc` (and the `addon = "x.y.z"` comment in `Core/Export.lua`), commit, then push a tag `vX.Y.Z` that equals it. `.github/workflows/release.yml` runs the tests and publishes the GitHub release.
+- `scripts/package.sh`: builds `dist/AuctionHouseToGo-<version>.zip`.
+- Release: bump `## Version` in `AuctionHouseToGo.toc` (and the `addon = "x.y.z"` comment in `Core/Export.lua`), commit, then push a tag `vX.Y.Z` that equals it. `.github/workflows/release.yml` runs the tests and publishes the GitHub release.
 
 ## How we work here
 
@@ -24,7 +24,7 @@ A World of Warcraft addon for the WoW: Forever client: it browses Auctionator's 
 
 ## The website next door
 
-The Almanac website (`../AuctionatorAlmanacWeb`, a separate private repository, Next.js and Postgres) ingests the file this addon saves. The two share exactly one thing, and it is written down in **`docs/export-contract.md`**. Read it before touching `Core/Export.lua`, the saved-variables layout (`ALMANAC_DB`), or anything the table in that page lists.
+The website (`../AuctionatorAlmanacWeb`, a separate private repository, Next.js and Postgres) ingests the file this addon saves. The two share exactly one thing, and it is written down in **`docs/export-contract.md`**. Read it before touching `Core/Export.lua`, the saved-variables layout (`AHTG_DB`), or anything the table in that page lists.
 
 - A change that only **adds** to the file needs no website change first. A change that renames, removes or reinterprets something the website reads, or raises `format`, needs the website deployed first. See "Changing it" in the contract.
 - When the saved file changes, regenerate the website's fixtures: `lua scripts/make-fixture.lua ../AuctionatorAlmanacWeb/tests/fixtures`, and run the website's tests. Do not edit the website repository's files from an addon session except those generated fixtures. Its own session owns the rest.
