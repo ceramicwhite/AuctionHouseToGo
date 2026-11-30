@@ -103,7 +103,7 @@ local function create()
   f:SetMovable(true)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
-  f:SetSize(WIDTH, 732)
+  f:SetSize(WIDTH, 654)
   f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
   Theme.Fill(f, C.window)
   Theme.Border(f, C.border, 2)
@@ -157,20 +157,6 @@ local function create()
   Settings_.zygorNote:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, y)
   Settings_.zygorNote:SetText("Optional. Zygor's scan is added to your prices and the website file, and Almanac keeps its own copy of it "
     .. "(/almanac reset zygor erases it). Weapons and armor are left out.")
-  y = y - 54
-
-  Settings_.seedCheck = W.Checkbox(f, "Use community prices to start",
-    function() return A.Get("seed") ~= false end, function(v) A.Set("seed", v) end, { width = inner })
-  Settings_.seedCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
-  y = y - 24
-  Settings_.seedNote = Theme.Text(f, "dim", "LEFT")
-  Settings_.seedNote:SetWordWrap(true)
-  Settings_.seedNote:SetJustifyV("TOP")
-  Settings_.seedNote:SetHeight(44)
-  Settings_.seedNote:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 20, y)
-  Settings_.seedNote:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, y)
-  Settings_.seedNote:SetText("Optional. With a seed file installed for your realm and faction, its prices fill in what you have not scanned "
-    .. "yet, until you have your own. Never written to the website file. Applies the next time you log in.")
   y = y - 54
 
   y = section(f, y, "Website")
@@ -241,7 +227,6 @@ function Settings_.Toggle()
   else
     Settings_.autoScanCheck:Refresh()
     Settings_.zygorCheck:Refresh()
-    Settings_.seedCheck:Refresh()
     Settings_.siteExportCheck:Refresh()
     Settings_.minimapCheck:Refresh()
     Settings_.tooltipCheck:Refresh()

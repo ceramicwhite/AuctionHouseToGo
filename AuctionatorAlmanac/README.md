@@ -123,22 +123,6 @@ Auctionator's. Auctionator is still the one addon you need; without Zygor nothin
   long-term history of items you own, trade or watch, and the **At lowest** counts, stay until you erase those
   (`/almanac reset history confirm`). Zygor's own data is only read, never written.
 
-## Starting prices (optional)
-
-A new player has no price history until they have scanned the Auction House. The Almanac website keeps the prices of
-many players' scans, and a starting file puts a recent copy of them for your realm and faction into the addon.
-
-- Download the zip for your realm and faction from the **seed-data** release on this project's GitHub releases page
-  (updated daily) and unzip it into your `Interface\AddOns` folder, next to `AuctionatorAlmanac`. Log in, and type
-  `/almanac debug` to see that it was found.
-- It is used only while you have few prices of your own (fewer than 2,000). Once your own scans cover that, the file is
-  not loaded at all and takes no memory. Your own price for a day always wins over the file's, and the window says when
-  the newest prices are the file's.
-- Nothing in it is written to your saved file, your website upload, your price history or "New finds". It holds only
-  market prices, nothing about the players who uploaded them. Item names from it are shown until the game gives its own.
-- A file more than 30 days old is ignored. Turn the feature off under Options (it applies the next time you log in).
-- You do not need it to use Almanac, and nothing here needs the website.
-
 ## If something is missing
 
 Run `/almanac debug`. It lists every game feature Almanac relies on and says `ok` or `MISSING`, plus what

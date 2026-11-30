@@ -21,7 +21,6 @@ local pending, failed = {}, {}
 local pumpScheduled, notifyScheduled = false, false
 local tracked = {}
 local rows
-local provisional = {}   -- [id] = the community seed's view of an item the game has not named yet (see seeded below)
 
 local INV = {
   INVTYPE_HEAD = 1, INVTYPE_NECK = 2, INVTYPE_SHOULDER = 3, INVTYPE_BODY = 4, INVTYPE_CHEST = 5,
@@ -62,7 +61,7 @@ end
 
 function Items.Init(db)
   rows = db.items
-  views, names, byName, provisional = {}, {}, {}, {}
+  views, names, byName = {}, {}, {}
   queue, qhead, qtail, queued = {}, 1, 0, {}
   pending, failed, tracked = {}, {}, {}
   pumpScheduled, notifyScheduled = false, false
@@ -77,12 +76,11 @@ function Items.Reset()
   if rows then
     for id in pairs(rows) do rows[id] = nil end
   end
-  views, names, byName, provisional = {}, {}, {}, {}
+  views, names, byName = {}, {}, {}
   failed, pending = {}, {}
 end
 
--- The cached view for `id`, as the item cache holds it (the one the loader fills in), or nil.
-local function cached(id)
+function Items.Get(id)
   local v = views[id]
   if v then return v end
   local row = rows and rows[id]
@@ -92,32 +90,6 @@ local function cached(id)
     return v
   end
   return nil
-end
-
--- What the community seed (Data/Seed.lua) says about an item the game has not named yet, in the same fields. It is shown
--- until the game answers and is never saved, so a client in another language replaces it with its own name.
-local function seeded(id, v)
-  local p = provisional[id]
-  if p and p.icon == (v.icon or p.seedIcon) and p.class == (v.class or p.seedClass) then return p end
-  local info = A.Seed and A.Seed.Active() and A.Seed.Info(id)
-  if not info then return nil end
-  do
-    p = { id = id, name = info.name, lname = info.name:lower(), quality = info.quality, icon = v.icon or info.icon,
-      class = v.class or info.class, sub = v.sub or info.sub, invType = v.invType or info.invType, sell = info.sell,
-      minLevel = info.minLevel, ilvl = info.ilvl, seed = true, seedIcon = info.icon, seedClass = info.class }
-    provisional[id] = p
-    if not names[id] then
-      names[id] = p.lname
-      indexName(p.lname, id)
-    end
-  end
-  return p
-end
-
-function Items.Get(id)
-  local v = cached(id)
-  if v and not v.name and A.Seed then return seeded(id, v) or v end
-  return v
 end
 
 function Items.Name(id)
@@ -227,7 +199,7 @@ end
 -- Returns the cached view for `id`, creating it from instant info and queueing
 -- the name load if needed. Never blocks and never errors without an item API.
 function Items.Ensure(id)
-  local v = cached(id)
+  local v = Items.Get(id)
   if not v then
     v = { id = id }
     views[id] = v

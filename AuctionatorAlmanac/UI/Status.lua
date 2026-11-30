@@ -25,20 +25,14 @@ function Status.Text()
   end
   local parts = {}
   local scan = C.LastScan()
-  local seed = A.Seed and A.Seed.Meta()      -- the community seed (Data/Seed.lua), when this character uses one
   if scan.time then
     local age = nowSeconds() - scan.time
     local label = Theme.Colorize(Fmt.Ago(age), AGE_COLOR[Fmt.Freshness(age)]) .. " ago"
     if scan.kind and scan.kind ~= "data" then label = label .. " (" .. scan.kind .. ")" end
     if scan.kind == "data" then label = label .. " (newest price data)" end
     parts[#parts + 1] = "Last scan  " .. label
-  elseif not seed then
+  else
     parts[#parts + 1] = Theme.Colorize("No scan recorded yet", Theme.hex.amber)
-  end
-  -- Shown while it is what the newest prices come from; a scan of the player's own that is newer needs no mention.
-  if seed and (not scan.time or seed.generatedAt > scan.time) then
-    local age = nowSeconds() - seed.generatedAt
-    parts[#parts + 1] = "Community seed  made " .. Theme.Colorize(Fmt.Ago(age), AGE_COLOR[Fmt.Freshness(age)]) .. " ago"
   end
   parts[#parts + 1] = Fmt.Count(C.pricedCount) .. " items priced"
   local realm = C.Realm()
@@ -62,11 +56,6 @@ local function showTooltip(owner)
   if scan.full then GameTooltip:AddDoubleLine("Last full scan", Fmt.DateTime(scan.full), 0.8, 0.8, 0.8, 1, 1, 1) end
   if scan.browse then GameTooltip:AddDoubleLine("Last browse scan", Fmt.DateTime(scan.browse), 0.8, 0.8, 0.8, 1, 1, 1) end
   if scan.zygor then GameTooltip:AddDoubleLine("Last Zygor Guides scan", Fmt.DateTime(scan.zygor), 0.8, 0.8, 0.8, 1, 1, 1) end
-  local seed = A.Seed and A.Seed.Meta()
-  if seed then
-    GameTooltip:AddDoubleLine("Community seed made", Fmt.DateTime(seed.generatedAt), 0.8, 0.8, 0.8, 1, 1, 1)
-    GameTooltip:AddDoubleLine("Community seed items", Fmt.Count(seed.items), 0.8, 0.8, 0.8, 1, 1, 1)
-  end
   if A.Controller.newestDay then
     GameTooltip:AddDoubleLine("Newest price day", Fmt.Date(A.Adapter.DayToTime(A.Controller.newestDay)), 0.8, 0.8, 0.8, 1, 1, 1)
   end

@@ -41,14 +41,6 @@ function Detail.Subtitle(info)
   return table.concat(parts, "  ·  ")
 end
 
--- "Community seed, Nov 29" when the prices shown for the item include days from the seed (Data/Seed.lua), else nil.
-function Detail.SeedNote(id)
-  local s = A.Controller.Summary(id)
-  local meta = s and s.seed and A.Seed and A.Seed.Meta()
-  if not meta then return nil end
-  return Theme.Colorize("Community seed, " .. Fmt.Date(meta.generatedAt), Theme.hex.amber)
-end
-
 local function setStat(iv, key, text)
   iv.stat[key].value:SetText(text)
 end
@@ -165,10 +157,7 @@ function Detail.ToggleWatch(id)
     A.History.Watch(id, false)
     A.Print("Stopped watching " .. link .. ".")
   else
-    local summary = Ct.Summary(id)
-    local price = Ct.PriceOf(id)
-    if summary and summary.seed then price = nil end      -- the community seed's price is not what the player saw; it is saved
-    A.History.Watch(id, true, { price = price, day = Ct.Today(), time = (time and time()) or nil })
+    A.History.Watch(id, true, { price = Ct.PriceOf(id), day = Ct.Today(), time = (time and time()) or nil })
     A.Print("Watching " .. link .. ". It is on the Watchlist on your Overview now, and Almanac keeps its "
       .. "price history past Auctionator's 21 days.")
   end
@@ -218,9 +207,7 @@ local function fillHeaderAndStats(iv, id)
   else
     iv.name:SetText(Theme.Colorize("Item " .. id, Theme.hex.dim))
   end
-  local subtitle, seedNote = Detail.Subtitle(info), Detail.SeedNote(id)
-  if seedNote then subtitle = (subtitle ~= "" and (subtitle .. "  ·  ") or "") .. seedNote end
-  iv.subtitle:SetText(subtitle)
+  iv.subtitle:SetText(Detail.Subtitle(info))
 
   local s = A.Controller.Summary(id)
   if not s then

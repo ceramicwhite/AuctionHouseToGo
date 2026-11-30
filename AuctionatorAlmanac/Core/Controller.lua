@@ -83,7 +83,7 @@ end
 local function liveSeries(id)
   local item = index and index.items[id]
   if not item then return nil end
-  return A.Adapter.DisplaySeries(item.base or item.keys[1])      -- with the community seed's days where the player has none
+  return A.Adapter.GetSeries(item.base or item.keys[1])
 end
 
 -- { live, ext, merged }: Auctionator's current window, Almanac's longer history, and both combined.
@@ -245,7 +245,6 @@ function Controller.Reload()
     return
   end
 
-  if A.Seed then A.Seed.Load() end      -- decided before the list is built, once a session (Data/Seed.lua)
   index = A.Adapter.BuildIndex()
   Controller.ids = sortedIDs(index.items)
   Controller.ready = true
@@ -265,22 +264,16 @@ function Controller.Reload()
     local first = (i == 1)
     i = A.RunBudgeted(i, #ids, CHUNK, BUDGET_MS, function(k)
       local id = ids[k]
-      local series = liveSeries(id)
-      local s = A.Stats.Summarize(series, today)
+      local s = A.Stats.Summarize(liveSeries(id), today)
       if s then
         Controller.pricedCount = Controller.pricedCount + 1
         Controller.summaries[id] = s
-        -- A summary that used a day of the community seed is marked. The seed's days are not scans the player made, so only the
-        -- player's own days (ownFirstDay, ownLastDay) count for the first and last day of their data and for "New finds"
-        -- (Data/Discovery.lua); an item that is all seed has none.
-        local first, last = s.firstDay, s.lastDay
-        if series.seed then
-          s.seed = true
-          s.ownFirstDay, s.ownLastDay = series.ownFirst, series.ownLast      -- nil when the seed is all there is
-          first, last = series.ownFirst, series.ownLast
+        if s.lastDay and (not Controller.newestDay or s.lastDay > Controller.newestDay) then
+          Controller.newestDay = s.lastDay
         end
-        if last and (not Controller.newestDay or last > Controller.newestDay) then Controller.newestDay = last end
-        if first and (not Controller.oldestDay or first < Controller.oldestDay) then Controller.oldestDay = first end
+        if s.firstDay and (not Controller.oldestDay or s.firstDay < Controller.oldestDay) then
+          Controller.oldestDay = s.firstDay
+        end
       end
     end)
     if i <= #ids then
