@@ -13,7 +13,7 @@ A World of Warcraft addon for the WoW: Forever client: it browses Auctionator's 
 
 - `lua tests/run.lua`: all tests. CI uses Lua 5.4. Run them before every commit.
 - `scripts/package.sh`: builds `dist/AuctionHouseToGo-<version>.zip`.
-- Release: bump `## Version` in `AuctionHouseToGo.toc` (and the `addon = "x.y.z"` comment in `Core/Export.lua`), commit, then push a tag `vX.Y.Z` that equals it. `.github/workflows/release.yml` runs the tests and publishes the GitHub release.
+- Release: bump `## Version` in `AuctionHouseToGo.toc` (and the `addon = "x.y.z"` comment in `Core/Export.lua`), add a `## x.y.z` entry to `AuctionHouseToGo/CHANGELOG.md` (a test asks for it; it is the changelog CurseForge shows, so it never names the website), commit, then push a tag `vX.Y.Z` that equals it. `.github/workflows/release.yml` runs the tests and publishes the GitHub release. CurseForge's packager, fired by a webhook on the same tag push, builds its own zip from `.pkgmeta` (a tag with `beta` or `alpha` in it is filed as that).
 
 ## How we work here
 

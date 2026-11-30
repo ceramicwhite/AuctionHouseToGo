@@ -1,0 +1,21 @@
+# How CurseForge's packager builds the zip from a tagged commit (tests/test_packaging.lua keeps this honest).
+# The addon lives in the AuctionHouseToGo/ folder of this repository, so: name the zip's folder, move the nested addon
+# folder up into it, and leave out everything else at the root. Dotfiles (.github, .gitignore, ...) the packager skips itself.
+package-as: AuctionHouseToGo
+
+move-folders:
+  AuctionHouseToGo/AuctionHouseToGo: AuctionHouseToGo
+
+# The changelog on the CurseForge file page is written by hand, not built from commit messages.
+manual-changelog:
+  filename: AuctionHouseToGo/CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - branding
+  - docs
+  - scripts
+  - tests
+  - CLAUDE.md
+  - LICENSE
+  - README.md
