@@ -2,7 +2,7 @@
 ## Title: Auction House To Go
 ## Notes: Browse Auctionator's saved prices anywhere: search, price history, your sales and purchases, and where you own an item.
 ## Author: jazzy
-## Version: 2.0.0
+## Version: 2.0.1
 ## Dependencies: Auctionator
 ## OptionalDeps: ZygorGuidesViewerForever
 ## SavedVariables: AHTG_DB
