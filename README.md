@@ -4,6 +4,8 @@
 
 Requires the **Auctionator** addon. Made for **WoW Forever**.
 
+![The Overview page: your Watchlist, the biggest movers and the items priced below their average on the left, and the open item's price history on the right.](docs/screenshots/overview.png)
+
 ## What it does
 
 Auctionator only shows its data when you are at the Auction House. Auction House To Go opens a window **anywhere** (in a city, on a flight path, in a dungeon) where you can browse everything from your last scan as if you were standing at the counter. It also keeps the history Auctionator does not: what you sold, what you bought, and where every item you own is kept.
@@ -18,6 +20,8 @@ The switch in the middle of the title bar flips between them. **Overview** is th
 ### Top 500
 The same 500 items as the website's Top 500 page: the gear people raid in, the recipes behind it, and the consumables and reagents everyone burns through. Each is priced from this house's scans, with its kind, price, how many are **At lowest** and **On AH**, the 7-day change, how many you own and how fresh the price is. **Every column header sorts**: click once for the natural order (dearest first for prices, most first for counts), again to reverse it. Search the list, show one kind at a time (consumables, reagents, BoE epics, BoE rares, recipes, pets), and hover an item for what it is and why it is on the list. The list ships with the addon; prices are only ever your own scans.
 
+![The Top 500 page: each item with its kind, price, how many are at the lowest price and on the Auction House, the 7-day change, how many you own and how fresh the price is.](docs/screenshots/top-500.png)
+
 ### Watch anything with one click
 Every item in every list has a **star** left of its icon. Click it and the item is on your Watchlist (the star fills in); click again to take it off. The Watch button on an item's details does the same.
 
@@ -28,6 +32,8 @@ Every item in every list has a **star** left of its icon. Click it and the item 
 - Filter by quality, how recently the price was seen, price range, whether the price moved, and "owned only".
 - See how many are **On AH** (listed in the latest scan) and how many of those sit **At lowest** (at the lowest price). A big number at the lowest price means that price will hold; one or two means it is about to move. Auctionator does not save the count at the lowest price, so Auction House To Go counts it while Auctionator saves each scan; until an item's first scan with Auction House To Go it shows "—", and On AH shows Auctionator's count for the day, dimmed.
 - Click any column header to sort. Right-click or shift-click an item to link it in chat.
+
+![The Search page: a search for "recipe: great", the category tree on the left, the matching items in the middle, and the Recipe: Great Rage Potion's details and price history on the right.](docs/screenshots/search.png)
 
 ### Details for every item
 - **Price History:** a graph of the daily lowest price with the day's low-to-high band and the quantity on offer. Hover for exact numbers. Your own sales, purchases and postings appear as markers. Ranges: 7 days, 21 days, 90 days, or everything.
@@ -69,6 +75,14 @@ New finds has its own confidence: if most of a whole category looks new at once,
 
 Sales and purchases from before you installed Auction House To Go cannot be recovered.
 
+### Works with Zygor Guides (optional)
+If you also run Zygor Guides (Forever), Auction House To Go reads the Auction House scan Zygor saves and uses it beside Auctionator's. Auctionator is still the one addon you need; without Zygor nothing changes.
+- Zygor's prices join the same history. Where both have a day, the lowest price, the highest price and the larger count win. Items only Zygor has seen appear too.
+- Zygor keeps one snapshot and no history, so each new scan is copied into the addon's own saved data, and the history builds up one day at a time.
+- **At lowest** and **On AH** take their counts from Zygor's scan.
+- **Weapons and armor are left out.** Zygor does not save the item level or random suffix that tell two of them apart.
+- Turn it off in Options, or erase the copy with `/ahtg reset zygor confirm`. Zygor's own data is only read, never written.
+
 ### Comfortable to use
 - Resize from the bottom-right corner. Everything inside re-lays-out, and the size and position are remembered.
 - Drag the divider beside an item's details to resize them, or hide the list beside them with the button on the divider to give the details the whole window.
@@ -76,6 +90,7 @@ Sales and purchases from before you installed Auction House To Go cannot be reco
 - Starts Auctionator's scan for you when the Auction House opens, so there is no Full Scan button to click. On by default; turn it off in Options.
 - Saves a copy of Auctionator's prices into its own file when you log out or `/reload`, so you can upload one file to the website. On by default; turn it off in Options.
 - Every erase button in Options asks for confirmation and says exactly what will be lost.
+- A diagnostics window you can copy from (`/ahtg debug`) shows which game features were found, for bug reports.
 - Built to stay smooth with a full realm's worth of prices.
 
 ## Getting started
@@ -86,7 +101,7 @@ Sales and purchases from before you installed Auction House To Go cannot be reco
 Auction House To Go never reads the Auction House itself. It shows your last Auctionator scan, and the strip at the top tells you how old it is. The New finds list needs scans on two different days before it can tell what is new.
 
 ## Releasing
-Pushing a tag such as `v1.3.0` (the same version as `## Version` in `AuctionHouseToGo.toc`) runs `.github/workflows/release.yml`: it runs the tests, builds the zip with `scripts/package.sh` and publishes a GitHub release with `AuctionHouseToGo-<version>.zip` attached. A tag with a dash in it, such as `v1.4.0-beta.1`, is published as a pre-release. Run the workflow by hand from the Actions tab to get the zip as a build artifact without publishing anything. `.github/workflows/ci.yml` runs the tests on every push to `master` and every pull request.
+Pushing a tag such as `v2.0.0` (the same version as `## Version` in `AuctionHouseToGo.toc`) runs `.github/workflows/release.yml`: it runs the tests, builds the zip with `scripts/package.sh` and publishes a GitHub release with `AuctionHouseToGo-<version>.zip` attached. A tag with a dash in it, such as `v2.1.0-beta.1`, is published as a pre-release. Run the workflow by hand from the Actions tab to get the zip as a build artifact without publishing anything. `.github/workflows/ci.yml` runs the tests on every push to `master` and every pull request.
 
 ## Commands
 - `/ahtg` opens or closes the window (`/auctionhousetogo` works too)
@@ -94,8 +109,8 @@ Pushing a tag such as `v1.3.0` (the same version as `## Version` in `AuctionHous
 - `/ahtg options` opens the options
 - `/ahtg refresh` re-reads Auctionator's saved prices
 - `/ahtg export` shows what the next save will contain for the website
-- `/ahtg debug` lists which game features were found
-- `/ahtg reset <ledger|inventory|history|items|discovery|searches> confirm` erases stored data
+- `/ahtg debug` opens a report of which game features were found, in a window you can copy from
+- `/ahtg reset <ledger|inventory|history|items|discovery|searches|zygor> confirm` erases stored data
 - `/ahtg reset window` puts the window back in the middle
 
 ## Questions
@@ -119,7 +134,7 @@ Auctionator does not record your sales or purchases, so Auction House To Go can 
 No. Everything is stored on your computer in the addon's saved variables.
 
 **Something looks wrong or says MISSING.**
-The Forever client is still changing. Auction House To Go checks every game feature before using it and quietly does without one that is missing. Type `/ahtg debug` to see which, and include that output when you report a problem.
+The Forever client is still changing. Auction House To Go checks every game feature before using it and quietly does without one that is missing. Type `/ahtg debug` to see which, and paste the report when you report a problem.
 
 ## Credits
 Auction House To Go reads the prices that [Auctionator](https://www.curseforge.com/wow/addons/auctionator) (by plusmouse and Borjamacare) saves. It is an independent companion addon and is not affiliated with them.
