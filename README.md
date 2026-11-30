@@ -131,5 +131,8 @@ No. Everything is stored on your computer in the addon's saved variables.
 **Something looks wrong or says MISSING.**
 The Forever client is still changing. Auction House To Go checks every game feature before using it and quietly does without one that is missing. Type `/ahtg debug` to see which, and paste the report when you report a problem.
 
+## License
+Released under the [MIT license](https://github.com/ceramicwhite/AuctionHouseToGo/blob/master/LICENSE): use it, change it and share it freely.
+
 ## Credits
 Auction House To Go reads the prices that [Auctionator](https://www.curseforge.com/wow/addons/auctionator) (by plusmouse and Borjamacare) saves. It is an independent companion addon and is not affiliated with them.

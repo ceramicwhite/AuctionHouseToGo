@@ -9,6 +9,7 @@
 ## IconTexture: Interface\AddOns\AuctionHouseToGo\Media\logo.tga
 ## Category: Auctions
 ## X-Category: Auction/Economy
+## X-License: MIT
 
 Core\Init.lua
 Core\Format.lua
