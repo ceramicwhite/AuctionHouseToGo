@@ -159,6 +159,7 @@ test("/ahtg export says what the next save will contain", function()
   H.truthy(text:find("6 items", 1, true), text)
   H.truthy(text:find("TestRealm", 1, true), text)
   H.truthy(text:lower():find("/reload", 1, true) or text:lower():find("log out", 1, true), text)
+  H.truthy(text:find("AuctionHouseToGo.lua", 1, true), "it names the file")
 end)
 
 test("/ahtg export says when it is off and when there is nothing to export", function()
@@ -174,18 +175,18 @@ test("/ahtg export says when it is off and when there is nothing to export", fun
   H.truthy(table.concat(out, "\n"):lower():find("not loaded", 1, true) or table.concat(out, "\n"):lower():find("not ready", 1, true))
 end)
 
-test("/ahtg debug includes a website export line", function()
+test("/ahtg debug includes a saved-file copy line", function()
   local A = boot()
   A.Export.Write()
   local text = table.concat(A.Debug.Lines(), "\n")
-  H.truthy(text:find("Website export: on", 1, true), text)
+  H.truthy(text:find("Saved-file copy: on", 1, true), text)
   H.truthy(text:find("6 items", 1, true), text)
 end)
 
 -- ---------------------------------------------------------------------------
 -- The option
 -- ---------------------------------------------------------------------------
-test("the Options window has a website checkbox, on by default, that changes the setting", function()
+test("the Options window has a saved-file checkbox, on by default, that changes the setting", function()
   local A = boot()
   A.UI.Settings.Toggle()
   local S = A.UI.Settings
@@ -197,5 +198,5 @@ test("the Options window has a website checkbox, on by default, that changes the
   H.eq(A.db.settings.siteExport, false)
   H.eq(fired, "siteExport=false")
   H.falsy(S.siteExportCheck.check:IsShown())
-  H.truthy(plain(S.siteExportNote:GetText()):lower():find("website", 1, true))
+  H.truthy(plain(S.siteExportNote:GetText()):lower():find("saved file", 1, true))
 end)

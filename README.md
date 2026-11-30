@@ -18,7 +18,7 @@ Auction House To Go never changes Auctionator's data. It only reads it.
 The switch in the middle of the title bar flips between them. **Overview** is the page the window opens on: your Watchlist and the other tables across the whole window. **Top 500** is the list of the items that matter most on the auction house (below). **Search** is the item list with the Auction House's categories. On any page, clicking an item opens its details in a panel on the right, and **Close** gives the room back. Each page remembers the item you had open on it.
 
 ### Top 500
-The same 500 items as the website's Top 500 page: the gear people raid in, the recipes behind it, and the consumables and reagents everyone burns through. Each is priced from this house's scans, with its kind, price, how many are **At lowest** and **On AH**, the 7-day change, how many you own and how fresh the price is. **Every column header sorts**: click once for the natural order (dearest first for prices, most first for counts), again to reverse it. Search the list, show one kind at a time (consumables, reagents, BoE epics, BoE rares, recipes, pets), and hover an item for what it is and why it is on the list. The list ships with the addon; prices are only ever your own scans.
+The 500 items that matter most on the auction house: the gear people raid in, the recipes behind it, and the consumables and reagents everyone burns through. Each is priced from this house's scans, with its kind, price, how many are **At lowest** and **On AH**, the 7-day change, how many you own and how fresh the price is. **Every column header sorts**: click once for the natural order (dearest first for prices, most first for counts), again to reverse it. Search the list, show one kind at a time (consumables, reagents, BoE epics, BoE rares, recipes, pets), and hover an item for what it is and why it is on the list. The list ships with the addon; prices are only ever your own scans.
 
 ![The Top 500 page: each item with its kind, price, how many are at the lowest price and on the Auction House, the 7-day change, how many you own and how fresh the price is.](docs/screenshots/top-500.png)
 
@@ -88,7 +88,6 @@ If you also run Zygor Guides (Forever), Auction House To Go reads the Auction Ho
 - Drag the divider beside an item's details to resize them, or hide the list beside them with the button on the divider to give the details the whole window.
 - Minimap button, key binding, and optional price and ownership lines on item tooltips (off until you turn them on in Options).
 - Starts Auctionator's scan for you when the Auction House opens, so there is no Full Scan button to click. On by default; turn it off in Options.
-- Saves a copy of Auctionator's prices into its own file when you log out or `/reload`, so you can upload one file to the website. On by default; turn it off in Options.
 - Every erase button in Options asks for confirmation and says exactly what will be lost.
 - A diagnostics window you can copy from (`/ahtg debug`) shows which game features were found, for bug reports.
 - Built to stay smooth with a full realm's worth of prices.
@@ -108,7 +107,6 @@ Pushing a tag such as `v2.0.0` (the same version as `## Version` in `AuctionHous
 - `/ahtg search <text>` opens it with a search
 - `/ahtg options` opens the options
 - `/ahtg refresh` re-reads Auctionator's saved prices
-- `/ahtg export` shows what the next save will contain for the website
 - `/ahtg debug` opens a report of which game features were found, in a window you can copy from
 - `/ahtg reset <ledger|inventory|history|items|discovery|searches|zygor> confirm` erases stored data
 - `/ahtg reset window` puts the window back in the middle
@@ -117,9 +115,6 @@ Pushing a tag such as `v2.0.0` (the same version as `## Version` in `AuctionHous
 
 **Does this replace Auctionator?**
 No. Auction House To Go needs Auctionator and shows its data. You still scan, post and buy with Auctionator.
-
-**What is the "website" option?**
-When you log out or `/reload`, Auction House To Go copies Auctionator's prices into its own saved file (`WTF\Account\<your account>\SavedVariables\AuctionHouseToGo.lua`) so that one file can be uploaded to a website. Nothing is sent anywhere by the game. The copy makes the file larger; untick "Include prices in the saved file for the website" in Options if you do not use a website.
 
 **A scan started when I opened the Auction House. Why?**
 Auction House To Go asked Auctionator to run its normal scan, the same one the Full Scan button runs, and only because one was due. Untick "Scan automatically when the Auction House opens" in Options to stop it. Auction House To Go never changes Auctionator's own settings.

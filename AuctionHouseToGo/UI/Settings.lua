@@ -155,12 +155,12 @@ local function create()
   Settings_.zygorNote:SetHeight(44)
   Settings_.zygorNote:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 20, y)
   Settings_.zygorNote:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, y)
-  Settings_.zygorNote:SetText("Optional. Zygor's scan is added to your prices and the website file, and Auction House To Go keeps its own copy of it "
+  Settings_.zygorNote:SetText("Optional. Zygor's scan is added to your prices, and Auction House To Go keeps its own copy of it "
     .. "(/ahtg reset zygor erases it). Weapons and armor are left out.")
   y = y - 54
 
-  y = section(f, y, "Website")
-  Settings_.siteExportCheck = W.Checkbox(f, "Include prices in the saved file for the website",
+  y = section(f, y, "Saved file")
+  Settings_.siteExportCheck = W.Checkbox(f, "Include a copy of Auctionator's prices in the saved file",
     function() return A.Get("siteExport") ~= false end, function(v) A.Set("siteExport", v) end, { width = inner })
   Settings_.siteExportCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
   y = y - 24
@@ -170,8 +170,8 @@ local function create()
   Settings_.siteExportNote:SetHeight(30)
   Settings_.siteExportNote:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 20, y)
   Settings_.siteExportNote:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, y)
-  Settings_.siteExportNote:SetText("When you log out or /reload, Auction House To Go copies Auctionator's prices into its saved file so you can "
-    .. "upload it to the website. Turn it off to leave the prices out of the file.")
+  Settings_.siteExportNote:SetText("When you log out or /reload, Auction House To Go copies Auctionator's prices into its saved file. "
+    .. "Turn it off to leave the prices out of the file.")
   y = y - 40
 
   y = section(f, y, "Display")

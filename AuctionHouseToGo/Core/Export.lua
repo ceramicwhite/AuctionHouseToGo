@@ -136,29 +136,29 @@ end
 
 -- One line for /ahtg debug.
 function Export.DebugLine()
-  if A.Get("siteExport") == false then return "Website export: off" end
+  if A.Get("siteExport") == false then return "Saved-file copy: off" end
   local saved = A.db and A.db.export
   local last = Export.last
   if last and last.items then
-    return string.format("Website export: on (%d items built this session%s)", last.items,
+    return string.format("Saved-file copy: on (%d items built this session%s)", last.items,
       last.skipped > 0 and (", " .. last.skipped .. " skipped") or "")
   end
-  if last and last.error then return "Website export: on, but the last build failed: " .. last.error end
-  if saved then return "Website export: on (the saved file has one from " .. when(saved.generatedAt) .. ")" end
-  return "Website export: on (nothing built yet; it is written when you log out or /reload)"
+  if last and last.error then return "Saved-file copy: on, but the last build failed: " .. last.error end
+  if saved then return "Saved-file copy: on (the saved file has one from " .. when(saved.generatedAt) .. ")" end
+  return "Saved-file copy: on (nothing built yet; it is written when you log out or /reload)"
 end
 
 -- Lines for /ahtg export: what the next save will contain.
 function Export.Describe()
   if A.Get("siteExport") == false then
-    return { "Website export is off. Turn it on in Options to include prices in the saved file." }
+    return { "The saved-file copy is off. Turn it on in Options to include prices in the saved file." }
   end
   local lines = {}
   local ok, block, reason = pcall(Export.Build)
   if ok and block then
     lines[1] = string.format("The next save (log out or /reload) will include %d items from %s%s.", Export.last.items,
       tostring(block.realm), block.faction and (" (" .. block.faction .. ")") or "")
-    lines[2] = "Then upload WTF\\Account\\<your account>\\SavedVariables\\AuctionHouseToGo.lua on the website."
+    lines[2] = "The file is WTF\\Account\\<your account>\\SavedVariables\\AuctionHouseToGo.lua."
   else
     local why = ok and reason or tostring(block)
     local saved = A.db and A.db.export

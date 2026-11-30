@@ -21,7 +21,7 @@ local HELP = {
   "/ahtg search <text> - open it with a search",
   "/ahtg options - open the options",
   "/ahtg refresh - re-read Auctionator's saved prices",
-  "/ahtg export - show what the next save will contain for the website",
+  "/ahtg export - show what the next save will contain",
   "/ahtg debug - show which game features were found, in a window you can copy from",
   "/ahtg reset <ledger|inventory|history|items|discovery|searches|zygor> confirm - erase stored data",
   "/ahtg reset window - put the window back in the middle",

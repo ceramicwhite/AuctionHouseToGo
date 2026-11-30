@@ -26,7 +26,7 @@ Or copy the `AuctionHouseToGo` folder into `.../_classic_beta_/Interface/AddOns/
 
 Open it with `/ahtg`, the minimap button, or a key binding (Options > Key Bindings > AddOns).
 
-The **Overview | Top 500 | Search** switch in the middle of the title bar picks the page. The window opens on **Overview** (`/ahtg search <text>` opens on Search). **Top 500** is the 500 items that matter most on the WoW Forever auction house (the same list as the website's), priced from your own scans: sort it by any column, high to low or low to high, search it, or show one kind at a time. On any page, picking an item opens its detail panel on the right; **Close** takes it away again, and each page remembers the item that was open on it.
+The **Overview | Top 500 | Search** switch in the middle of the title bar picks the page. The window opens on **Overview** (`/ahtg search <text>` opens on Search). **Top 500** is the 500 items that matter most on the WoW Forever auction house, priced from your own scans: sort it by any column, high to low or low to high, search it, or show one kind at a time. On any page, picking an item opens its detail panel on the right; **Close** takes it away again, and each page remembers the item that was open on it.
 
 Every item row, on every page and in every full list, has a **star** left of its icon: click it to watch the item (the star fills in, and the item goes on the Watchlist), click again to stop.
 
@@ -56,8 +56,6 @@ not have to click it. It only asks when Auctionator says a scan is due (its auto
 server's own limit on full scans both still apply), it goes through Auctionator's own scan so you see its normal progress, and it
 never changes Auctionator's settings. On by default; switch it off in Options. `/ahtg debug` shows whether it found
 Auctionator's scan frame.
-
-**Website export:** when you log out or `/reload`, Auction House To Go writes a compact copy of Auctionator's prices, and those of the optional Zygor Guides scan (see below), plus who, where and when, into its own saved file, as `AHTG_DB.export`, so the one file `WTF\Account\<ACCOUNT>\SavedVariables\AuctionHouseToGo.lua` can be uploaded to a website. Nothing is sent by the game. If Auctionator's data is not loaded at that moment the previous copy is kept. On by default; the checkbox in Options turns it off and removes the copy. `/ahtg export` shows what the next save will contain.
 
 **Link** puts the item's link into chat. If no chat box is open it opens one with the link in it.
 **Watch** (or a row's star) adds the item to your Watchlist (it says so in chat) and keeps its price history beyond Auctionator's 21 days; watched items wear a filled star in every list.
@@ -104,10 +102,10 @@ Auctionator's. Auctionator is still the one addon you need; without Zygor nothin
 
 - Zygor's scan is added to the same price history: a day Auctionator also has takes the lowest price, the highest
   price and the larger count of the two, the way two Auctionator scans on one day do, and the last price is the one from
-  the newer scan. Items only Zygor has seen appear too, and the file for the website carries them.
+  the newer scan. Items only Zygor has seen appear too.
 - Zygor keeps one snapshot and no history, so Auction House To Go copies each new scan into its own saved data and the history
   builds up one day at a time, up to Auctionator's window. The copy happens at login, when the Auction House closes,
-  when you open Auction House To Go, and at logout (when the website export is on).
+  and when you open Auction House To Go.
 - It only copies a scan Zygor has finished. Not copied: a scan Zygor is still analyzing or has just failed or timed out,
   a table that has not changed since the last copy (Zygor moves its scan time before it refills the table), one that is
   far emptier than the last (Zygor was interrupted), anything Zygor imported from its own servers rather than scanned
@@ -118,7 +116,7 @@ Auctionator's. Auctionator is still the one addon you need; without Zygor nothin
   would mix different items at their cheapest price. Everything else is used.
 - Zygor leaves out your own auctions and auctions with no buyout, so its lowest price is the lowest of other people's.
 - Size: Auction House To Go's copy holds up to 21 days (Auctionator's window) of every item Zygor saw, about 3 MB for 7,000 items,
-  in the saved file on top of the block for the website, which carries the same prices again.
+  in the saved file.
 - Turn it off under Options, or erase the copy with `/ahtg reset zygor confirm`. Days already saved into the
   long-term history of items you own, trade or watch, and the **At lowest** counts, stay until you erase those
   (`/ahtg reset history confirm`). Zygor's own data is only read, never written.
@@ -136,7 +134,6 @@ Auctionator exposed and how much Auction House To Go has stored. The Forever cli
 /ahtg search <text>        open it with a search
 /ahtg options              open the options
 /ahtg refresh              re-read Auctionator's saved prices
-/ahtg export               what the next save will contain for the website
 /ahtg debug                feature and data report, in a window you can copy from (Ctrl+C)
 /ahtg reset <ledger|inventory|history|items|discovery|searches|zygor> confirm
 /ahtg reset window         put the window back in the middle
@@ -144,7 +141,7 @@ Auctionator exposed and how much Auction House To Go has stored. The Forever cli
 
 The erase buttons in Options each open a confirmation window that says what will be lost.
 
-The export block is documented in the website project's design (`format = 1`: `realm`, `faction`, `character`, `today`, and `market[key] = "last|day,low,high,qty;..."`). Saved data lives in `AHTG_DB`. Auctionator's data is only ever read, never written.
+Saved data lives in `AHTG_DB`. Auctionator's data is only ever read, never written.
 
 ## Development
 

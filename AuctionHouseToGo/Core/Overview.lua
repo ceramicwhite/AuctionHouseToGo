@@ -723,7 +723,7 @@ end
 
 add({
   key = "top500", title = "Top 500", page = "top",
-  hint = "The website's Top 500: the items that matter most on the auction house. Click a column to sort, again to reverse.",
+  hint = "The Top 500: the items that matter most on the auction house. Click a column to sort, again to reverse.",
   empty = "Nothing on the list is of that kind.",
   sort = { "price", false },
   columns = {
