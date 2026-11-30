@@ -34,7 +34,11 @@ function Home.Lines()
   local lines = {}
   local function add(line) lines[#lines + 1] = line end
 
-  add({ kind = "text", text = "Click an item for its price history, or its star to watch it. Click a heading to open its full list." })
+  if A.Controller.NoPrices() then
+    add({ kind = "text", text = A.Controller.NO_PRICES })
+  else
+    add({ kind = "text", text = "Click an item for its price history, or its star to watch it. Click a heading to open its full list." })
+  end
   for _, def in ipairs(O.Sections()) do
     local rows, total = O.Compact(def.key)
     add({ kind = "title", key = def.key, text = def.title, total = total })

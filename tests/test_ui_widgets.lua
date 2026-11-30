@@ -354,15 +354,35 @@ test("Escape counts as cancel, and closes only the question, not the windows beh
   for _, name in ipairs(env.UISpecialFrames) do
     H.truthy(name ~= dlg:GetName(), "not in the list that Escape closes all at once")
   end
-  local propagate = {}
-  dlg.SetPropagateKeyboardInput = function(_, value) propagate[#propagate + 1] = value end
+  H.eq(dlg.__propagate, true, "keys reach the game while it is open")
   Stub.fire(dlg, "OnKeyDown", "A")
   H.truthy(dlg:IsShown(), "other keys do nothing")
-  H.eq(propagate[#propagate], true, "and still reach the game")
+  H.eq(dlg.__propagate, true, "and still reach the game")
   Stub.fire(dlg, "OnKeyDown", "ESCAPE")
   H.falsy(dlg:IsShown())
-  H.eq(propagate[#propagate], false, "the Escape key is used up here")
+  H.eq(dlg.__propagate, false, "the Escape key is used up here")
   H.eq(ran, 0)
+  H.eq(cancelled, 1)
+  W.Confirm({ message = "y", onConfirm = function() end })
+  H.eq(dlg.__propagate, true, "the next question lets keys through again")
+end)
+
+test("in combat the question never changes what keys do, which the game would refuse, and Escape still answers no", function()
+  local A, env = boot()
+  local W = A.UI.Widgets
+  local cancelled = 0
+  W.Confirm({ message = "x", onConfirm = function() end })
+  W.confirmFrame.cancelButton:Click()
+  env.InCombatLockdown = function() return true end
+  local dlg = W.confirmFrame
+  local calls = 0
+  local real = dlg.SetPropagateKeyboardInput
+  dlg.SetPropagateKeyboardInput = function(self, value) calls = calls + 1; real(self, value) end
+  W.Confirm({ message = "x", onConfirm = function() end, onCancel = function() cancelled = cancelled + 1 end })
+  Stub.fire(dlg, "OnKeyDown", "W")
+  Stub.fire(dlg, "OnKeyDown", "ESCAPE")
+  H.eq(calls, 0)
+  H.falsy(dlg:IsShown())
   H.eq(cancelled, 1)
 end)
 

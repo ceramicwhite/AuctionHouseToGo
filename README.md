@@ -88,6 +88,7 @@ If you also run Zygor Guides (Forever), Auction House To Go reads the Auction Ho
 - Drag the divider beside an item's details to resize them, or hide the list beside them with the button on the divider to give the details the whole window.
 - Minimap button, key binding, and optional price and ownership lines on item tooltips (off until you turn them on in Options).
 - Starts Auctionator's scan for you when the Auction House opens, so there is no Full Scan button to click. On by default; turn it off in Options.
+- If no scan starts and your prices are more than a day old, Auction House To Go offers to scan when you open the Auction House, with a **Scan Now** button. Dismiss it and it waits until your next login.
 - Every erase button in Options asks for confirmation and says exactly what will be lost.
 - A diagnostics window you can copy from (`/ahtg debug`) shows which game features were found, for bug reports.
 - Built to stay smooth with a full realm's worth of prices.
@@ -97,7 +98,7 @@ If you also run Zygor Guides (Forever), Auction House To Go reads the Auction Ho
 2. Visit the Auction House. Auction House To Go asks Auctionator to run its scan for you, no more often than Auctionator's auto-scan interval (15 minutes by default). Prefer to click Full Scan yourself? Turn this off in Options.
 3. Type `/ahtg`, click the minimap button, or set a key binding (Options > Key Bindings > AddOns).
 
-Auction House To Go never reads the Auction House itself. It shows your last Auctionator scan, and the strip at the top tells you how old it is. The New finds list needs scans on two different days before it can tell what is new.
+Auction House To Go never reads the Auction House itself. It shows your last Auctionator scan, and the strip at the top tells you how old it is. Until Auctionator has scanned once there is nothing to show, and Auction House To Go says so at login. The New finds list needs scans on two different days before it can tell what is new.
 
 ## Releasing
 Pushing a tag such as `v2.0.0` (the same version as `## Version` in `AuctionHouseToGo.toc`) runs `.github/workflows/release.yml`: it runs the tests, builds the zip with `scripts/package.sh` and publishes a GitHub release with `AuctionHouseToGo-<version>.zip` attached. A tag with a dash in it, such as `v2.1.0-beta.1`, is published as a pre-release. Run the workflow by hand from the Actions tab to get the zip as a build artifact without publishing anything. `.github/workflows/ci.yml` runs the tests on every push to `master` and every pull request.

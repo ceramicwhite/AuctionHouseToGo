@@ -804,6 +804,18 @@ test("at login the addon reads Zygor's scan and its items are priced", function(
   H.eq({ onAH, atLowest, fromScan }, { 13, 3, true }, "the count at the lowest price comes with it")
 end)
 
+test("logging in with only a Zygor scan, not yet copied, does not say there are no prices", function()
+  local A, env = bootZ()
+  local realm = env.AUCTIONATOR_PRICE_DATABASE.TestRealm
+  for k in pairs(realm) do realm[k] = nil end
+  local lines = {}
+  env.print = function(msg) lines[#lines + 1] = tostring(msg) end
+  A.Main.OnLogin()
+  env.C_Timer.flush()
+  H.falsy(table.concat(lines, "\n"):find("no prices", 1, true), table.concat(lines, "\n"))
+  H.eq(A.Controller.PriceOf(3797), 1800, "Zygor's scan priced it")
+end)
+
 test("closing the Auction House after a Zygor scan brings its prices in", function()
   local A, env = bootZ()
   A.Main.OnLogin()

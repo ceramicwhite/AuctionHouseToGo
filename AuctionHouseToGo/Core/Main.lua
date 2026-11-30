@@ -82,6 +82,9 @@ function Main.OnLogin()
     if A.Adapter.IsReady() then
       Main.gaveUp = false
       A.Controller.Reload()
+      -- a Zygor scan not copied yet (the first login with it) brings prices in a moment
+      local zygorScan = A.Zygor.Enabled() and A.Zygor.Read()
+      if A.Controller.NoPrices() and not zygorScan then A.Print(A.Controller.NO_PRICES) end
       Main.SyncZygor()
     elseif attempts >= WAIT_ATTEMPTS then
       Main.gaveUp = true

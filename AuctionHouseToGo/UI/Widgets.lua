@@ -404,6 +404,9 @@ end
 -- ---------------------------------------------------------------------------
 local POPUP_ROW_H = 20
 
+-- Changing what a frame does with keys is refused in combat, so it is touched only when that is allowed.
+local function canChangeKeys() return not (InCombatLockdown and InCombatLockdown()) end
+
 function W.PopupList(anchor, opts)
   opts = opts or {}
   local maxRows = opts.maxRows or 12
@@ -416,8 +419,7 @@ function W.PopupList(anchor, opts)
   catcher:EnableMouse(true)
   catcher:SetScript("OnMouseDown", function() popup:Close() end)
   -- Keys pass through to the game, except Escape, which closes the list and goes no further (so it does not also close the window).
-  -- Changing what a frame does with keys is refused in combat, so it is touched only when that is allowed, and never per keypress.
-  local function canChangeKeys() return not (InCombatLockdown and InCombatLockdown()) end
+  -- canChangeKeys: what a frame does with keys is touched only when that is allowed, and never per keypress.
   catcher:EnableKeyboard(true)
   catcher:SetPropagateKeyboardInput(true)
   catcher:SetScript("OnKeyDown", function(self, key)
@@ -571,15 +573,14 @@ local function buildConfirm()
   end)
 
   -- Escape answers "no" without also closing every other window, which is what
-  -- UISpecialFrames would do. A keyboard-enabled frame sees the key first.
+  -- UISpecialFrames would do. A keyboard-enabled frame sees the key first. Other keys
+  -- reach the game (W.Confirm lets them through when it shows); keys are never changed
+  -- per keypress or in combat (canChangeKeys), where the game refuses it.
   f:EnableKeyboard(true)
   f:SetScript("OnKeyDown", function(self, key)
-    if key == "ESCAPE" then
-      self:SetPropagateKeyboardInput(false)
-      self:Hide()
-    else
-      self:SetPropagateKeyboardInput(true)
-    end
+    if key ~= "ESCAPE" then return end
+    if canChangeKeys() then self:SetPropagateKeyboardInput(false) end
+    self:Hide()
   end)
 
   f:Hide()
@@ -597,6 +598,7 @@ function W.Confirm(opts)
   f.confirmButton.fillColor = (opts.danger == false) and f.cancelButton.fillColor or C.active
   paintButton(f.confirmButton)
   f.pending = opts
+  if canChangeKeys() then f:SetPropagateKeyboardInput(true) end      -- undo an Escape from last time
   f:Show()
   return f
 end

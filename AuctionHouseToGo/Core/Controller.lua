@@ -35,6 +35,11 @@ local orderCache = {}     -- [sortKey .. direction] = all ids in that order
 -- ---------------------------------------------------------------------------
 -- Accessors
 -- ---------------------------------------------------------------------------
+-- Auctionator's data loaded but holds no prices for this realm: it has not scanned the Auction House here yet.
+function Controller.NoPrices() return Controller.ready and #Controller.ids == 0 end
+Controller.NO_PRICES = "Auctionator has not scanned the Auction House on this realm yet, so there are no prices to show. "
+  .. "Visit an auctioneer to run its first scan."
+
 function Controller.Info(id) return A.Items.Get(id) end
 function Controller.Summary(id) return Controller.summaries[id] end
 function Controller.Owned(id) return A.Inventory.Totals()[id] or 0 end

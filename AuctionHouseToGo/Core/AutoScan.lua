@@ -8,6 +8,9 @@ local ADDON, A = ...
 -- due: Auctionator's autoscan interval (15 minutes by default) and the server's own limit on
 -- full scans both still apply. Nothing of Auctionator's is changed: its settings are never
 -- written, so Auctionator's own "autoscan" option keeps meaning what the player set it to.
+--
+-- When no scan started (auto-scan off, or Auctionator would not) and the newest prices are more than a day old, it asks
+-- instead: a window with Scan Now, which presses the Full Scan button, and Dismiss, which quiets it until the next login.
 local AutoScan = {}
 A.AutoScan = AutoScan
 
@@ -16,8 +19,36 @@ AutoScan.DELAY = 3         -- seconds after opening. Auctionator builds its fram
 AutoScan.RETRY = 1         -- Auctionator may not have built its frames yet: look again this often...
 AutoScan.ATTEMPTS = 8      -- ...this many times, then give up for this visit
 AutoScan.last = nil        -- what the most recent check found, for /ahtg debug
+AutoScan.STALE = 24 * 3600 -- prices older than this (seconds) are worth a reminder to scan
+AutoScan.dismissed = false -- the player dismissed the reminder this session
 
 local generation = 0
+local openedAt = 0         -- when the Auction House last opened
+local reminder             -- the reminder's options while it is on screen
+
+local function now()
+  local t = A.env.time
+  return t and t() or 0
+end
+
+local function inCombat()
+  local f = A.env.InCombatLockdown
+  return f and f() and true or false
+end
+
+-- How old this realm's prices are, in seconds, or nil when it has none. Auctionator keeps one time per kind of scan for
+-- the whole account, so a scan on another realm would make this one look fresh: this realm's newest price day caps it.
+-- That day's prices may be from as late as its end, so the end is used, and a scan yesterday evening is not a day old.
+local function priceAge()
+  local C = A.Controller
+  if C.NoPrices() then return nil end
+  local t = C.LastScan().time
+  if C.newestDay then
+    local dayEnd = A.Adapter.DayToTime(C.newestDay + 1)
+    if not t or t > dayEnd then t = dayEnd end
+  end
+  return t and now() - t
+end
 
 -- The scan frame Auctionator's Full Scan button would use: the full (replicate) scan frame when
 -- Auctionator is set to that, otherwise the browse scan frame. Returns frame|nil, "full"|"browse"|nil.
@@ -61,6 +92,47 @@ function AutoScan.TryStart()
   return "started"
 end
 
+-- What the Full Scan button does, on request (Scan Now): it does not wait for Auctionator's auto-scan interval, which
+-- only the automatic scan keeps to. Auctionator still turns down a full scan the server would (once per 15 minutes),
+-- and says so. Returns "started", or why not: "no auctionator", "not built", "unsupported" or "failed".
+function AutoScan.ScanNow()
+  local status = AutoScan.Status()
+  if status.state ~= "ok" then return status.state end
+  local frame = AutoScan.Frame()
+  if not pcall(frame.InitiateScan, frame) then return "failed" end
+  return "started"
+end
+
+-- After the auto-scan has had its turn (`result`): unless a scan started, offer one when this realm's prices are more
+-- than a day old, or there are none.
+function AutoScan.Remind(result)
+  if result == "started" or AutoScan.dismissed or not A.Controller.ready then return end
+  if inCombat() then return end                            -- not a window to answer mid-fight
+  local dlg = A.UI.Widgets.confirmFrame
+  if dlg and dlg:IsShown() then return end                 -- never replace a question already on screen
+  local scan = A.Controller.LastScan().time
+  if scan and scan >= openedAt then return end             -- a scan started this visit (Auctionator's own auto-scan too)
+  local age = priceAge()
+  if age and age < AutoScan.STALE then return end
+  reminder = {
+    title = "Scan the Auction House",
+    message = age and ("The prices in Auction House To Go are from a scan " .. A.Format.Ago(age) .. " ago. "
+        .. "Scan now to bring them up to date.")
+      or ("Auctionator has not scanned the Auction House on this realm yet, so Auction House To Go has no prices to show. "
+        .. "Scan now to get them."),
+    confirmLabel = "Scan Now",
+    cancelLabel = "Dismiss",
+    danger = false,
+    onConfirm = function()
+      if AutoScan.ScanNow() ~= "started" then
+        A.Print("Auctionator's scan could not be started from here. Press Full Scan on Auctionator's tab of the Auction House.")
+      end
+    end,
+    onCancel = function() AutoScan.dismissed = true end,   -- Dismiss, or Escape
+  }
+  A.UI.Widgets.Confirm(reminder)
+end
+
 local function auctionHouseOpen()
   local frame = A.env.AuctionHouseFrame
   if frame == nil then return true end
@@ -69,26 +141,37 @@ local function auctionHouseOpen()
 end
 
 -- The Auction House has just opened. Several events announce this, so each call replaces the
--- last: only the newest pending check runs, which keeps it to one scan per visit.
+-- last: only the newest pending check runs, which keeps it to one scan (or one reminder) per visit.
 function AutoScan.OnOpened()
-  if A.Get("autoScan") == false then return end
   generation = generation + 1
+  openedAt = now()
   local mine = generation
   local function attempt(n)
     if mine ~= generation then return end
-    if A.Get("autoScan") == false then return end      -- switched off while waiting
     if not auctionHouseOpen() then return end          -- closed again, nothing to scan
-    local result = AutoScan.TryStart()
-    AutoScan.last = result
-    if result == "waiting" and n < AutoScan.ATTEMPTS then
-      A.After(AutoScan.RETRY, function() attempt(n + 1) end)
+    local result = "off"
+    if A.Get("autoScan") ~= false then                 -- read each time: it may be switched off while waiting
+      result = AutoScan.TryStart()
+      AutoScan.last = result
+      if result == "waiting" and n < AutoScan.ATTEMPTS then
+        A.After(AutoScan.RETRY, function() attempt(n + 1) end)
+        return
+      end
     end
+    AutoScan.Remind(result)
   end
   A.After(AutoScan.DELAY, function() attempt(1) end)
 end
 
 function AutoScan.OnClosed()
   generation = generation + 1      -- cancels any check still waiting
+  -- no Scan Now for an Auction House that is gone; this is not a Dismiss, so the next visit asks again
+  local dlg = A.UI.Widgets.confirmFrame
+  if reminder and dlg and dlg.pending == reminder then
+    dlg.pending = nil
+    dlg:Hide()
+  end
+  reminder = nil
 end
 
 function AutoScan.Start()
