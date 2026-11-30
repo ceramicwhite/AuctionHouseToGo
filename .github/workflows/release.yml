@@ -78,8 +78,6 @@ jobs:
             case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
             {
               echo "**Install:** download \`AuctionHouseToGo-$VERSION.zip\` below and unzip it into your game's AddOns folder (for WoW Forever that is \`World of Warcraft/_forever_/Interface/AddOns\`), so that you end up with \`Interface/AddOns/AuctionHouseToGo/\`. It needs the Auctionator addon. In the game, type \`/ahtg\`."
-              echo
-              echo "To put your prices on the website, log out or type \`/reload\`, then upload \`WTF/Account/<your account>/SavedVariables/AuctionHouseToGo.lua\`."
             } > release-notes.md
             gh release create "$GITHUB_REF_NAME" "$ZIP" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Auction House To Go $VERSION" --notes-file release-notes.md --generate-notes "${flags[@]}"
           fi

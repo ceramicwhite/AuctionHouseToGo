@@ -43,11 +43,14 @@ local function withoutComments(src)
   return table.concat(out)
 end
 
-local function words(text, where, found)
+local function words(text, where, found, needles)
+  needles = needles or { "website", "upload" }
   local line = 1
   for row in (text .. "\n"):gmatch("([^\n]*)\n") do
     local low = row:lower()
-    if low:find("website", 1, true) or low:find("upload", 1, true) then
+    local hit = false
+    for _, needle in ipairs(needles) do hit = hit or low:find(needle, 1, true) ~= nil end
+    if hit then
       found[#found + 1] = where .. ":" .. line .. ": " .. row:gsub("^%s+", ""):sub(1, 110)
     end
     line = line + 1
@@ -73,4 +76,11 @@ test("the pages that describe the addon do not mention the website", function()
     words(readAll(H.root .. "/" .. rel), rel, found)
   end
   H.eq(table.concat(found, "\n"), "", "page text that names the website")
+end)
+
+-- The release workflow writes the notes every release page starts with. "upload" is GitHub's own word there.
+test("the release notes the workflow writes do not mention the website", function()
+  local found = {}
+  words(readAll(H.root .. "/.github/workflows/release.yml"), ".github/workflows/release.yml", found, { "website" })
+  H.eq(table.concat(found, "\n"), "", "workflow text that names the website")
 end)
