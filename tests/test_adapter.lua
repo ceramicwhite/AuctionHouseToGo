@@ -180,12 +180,29 @@ test("Realm name comes from Auctionator state", function()
   H.eq(load({ Auctionator = false, GetRealmName = function() return "Fallback" end }).Realm(), "Fallback")
 end)
 
--- With no Auctionator the name is worked out the way Auctionator works it out (Source_ModernAH/Variables/Main.lua), so the
--- prices of a player who installs or removes Auctionator stay in the same market, and the saved-file copy names the same one.
-test("without Auctionator the realm is the ruleset where names are unique (WoW: Forever), as Auctionator names it", function()
+-- With no Auctionator the name is worked out the way Auctionator works it out, so the prices of a player who installs or removes
+-- Auctionator stay in the same market, and the saved-file copy names the same one.
+test("without Auctionator, on Forever and Classic the realm is the realm's name and the faction, as in Auctionator's legacy source", function()
+  local function world(faction)
+    return load({
+      Auctionator = false,
+      WOW_PROJECT_ID = 19, WOW_PROJECT_MAINLINE = 1,            -- not retail
+      GetRealmName = function() return "PvP" end,
+      UnitFactionGroup = function() return faction end,
+      -- (the retail names are not what this client gets)
+      RegionalUniqueNamesEnabled = function() return true end,
+      GetNormalizedRealmName = function() return "Other" end,
+    })
+  end
+  H.eq(world("Horde").Realm(), "PvP Horde", "what a debug report from the Forever client shows Auctionator calling it")
+  H.eq(world("Alliance").Realm(), "PvP Alliance")
+end)
+
+test("without Auctionator on retail the realm is the ruleset where names are unique, as in Auctionator's modern source", function()
   local function world(active)
     return load({
       Auctionator = false,
+      WOW_PROJECT_ID = 1, WOW_PROJECT_MAINLINE = 1,
       GetRealmName = function() return "Some Unique Name" end,
       RegionalUniqueNamesEnabled = function() return true end,
       Enum = { GameRule = { PvPRuleset = 1, RPRuleset = 2, HardcoreRuleset = 3 } },
@@ -198,10 +215,11 @@ test("without Auctionator the realm is the ruleset where names are unique (WoW: 
   H.eq(world(99).Realm(), "PvE", "no special ruleset")
 end)
 
-test("without Auctionator, connected realms share the first of them in sorted order, as in Auctionator", function()
+test("without Auctionator on retail, connected realms share the first of them in sorted order", function()
   local function world(connected)
     return load({
       Auctionator = false,
+      WOW_PROJECT_ID = 1, WOW_PROJECT_MAINLINE = 1,
       GetRealmName = function() return "Spaced Realm" end,
       GetNormalizedRealmName = function() return "SpacedRealm" end,
       GetAutoCompleteRealms = function() return connected end,
@@ -215,17 +233,16 @@ test("without Auctionator, connected realms share the first of them in sorted or
   H.eq(connected, { "Zed", "Alpha" }, "the game's list is not reordered")
 end)
 
-test("the realm is worked out once, and not from a name the game has not loaded yet", function()
-  local calls, ready = 0, false
+test("the realm is worked out once the game can say it, and remembered after that", function()
+  local calls, faction = 0, nil
   local Ad = load({
     Auctionator = false,
-    GetRealmName = function() return "Early" end,
-    GetNormalizedRealmName = function() calls = calls + 1; return ready and "Settled" or nil end,
-    GetAutoCompleteRealms = function() return {} end,
+    GetRealmName = function() calls = calls + 1; return "PvP" end,
+    UnitFactionGroup = function() return faction end,
   })
-  H.eq(Ad.Realm(), "Early", "before the normalized name exists, the plain one")
-  ready = true
-  H.eq(Ad.Realm(), "Settled")
+  H.eq(Ad.Realm(), "PvP", "before the game has a faction, the plain name")
+  faction = "Horde"
+  H.eq(Ad.Realm(), "PvP Horde")
   local before = calls
   Ad.Realm(); Ad.Realm()
   H.eq(calls, before, "then it is remembered: the Adapter asks for it once per item")

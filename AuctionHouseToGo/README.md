@@ -59,10 +59,11 @@ server's own limit on full scans both still apply), it goes through Auctionator'
 never changes Auctionator's settings. On by default; switch it off in Options. `/ahtg debug` shows whether it found
 Auctionator's scan frame.
 
-**Scan reminder:** if no scan starts when the Auction House opens (auto-scan is off, or Auctionator says not yet) and
-the newest prices are more than a day old, a window offers **Scan Now**, which presses Full Scan for you, or
-**Dismiss**, which leaves you alone until your next login. Before Auctionator's first scan on a realm there are no
-prices at all: Auction House To Go says so in chat at login and at the top of the Overview. The reminder can be switched off in Options.
+**Scan reminder (off by default; turn on "Ask me to scan when the prices are more than a day old" in Options or on the Auction House To Go
+tab):** if no scan starts when the Auction House opens (auto-scan is off, or the scanner says not yet) and the newest prices are
+more than a day old, a window offers **Scan Now**, which starts a scan for you, or **Dismiss**, which leaves you alone until your
+next login. Before the first scan on a realm there are no prices at all: Auction House To Go says so in chat at login and at the
+top of the Overview, whether or not the reminder is on.
 
 **Link** puts the item's link into chat. If no chat box is open it opens one with the link in it.
 **Watch** (or a row's star) adds the item to your Watchlist (it says so in chat) and keeps its price history beyond Auctionator's 21 days; watched items wear a filled star in every list.

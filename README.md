@@ -96,7 +96,7 @@ If you also run Zygor Guides (Forever), Auction House To Go reads the Auction Ho
 - Drag the divider beside an item's details to resize them, or hide the list beside them with the button on the divider to give the details the whole window.
 - Minimap button, key binding, and optional price and ownership lines on item tooltips (off until you turn them on in Options).
 - Starts a scan for you when the Auction House opens (Auctionator's, or its own without Auctionator), so there is no Full Scan button to click. On by default; turn it off in Options.
-- If no scan starts and your prices are more than a day old, Auction House To Go offers to scan when you open the Auction House, with a **Scan Now** button. Dismiss it and it waits until your next login, or turn the reminder off in Options.
+- Optional, and off until you turn it on in Options: if no scan starts and your prices are more than a day old, Auction House To Go offers to scan when you open the Auction House, with a **Scan Now** button. Dismiss it and it waits until your next login.
 - Every erase button in Options asks for confirmation and says exactly what will be lost.
 - A diagnostics window you can copy from (`/ahtg debug`) shows which game features were found, for bug reports.
 - Built to stay smooth with a full realm's worth of prices.

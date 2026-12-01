@@ -2,7 +2,7 @@ local ADDON, A = ...
 
 A.name = ADDON
 A.env = A.env or _G
-A.DB_VERSION = 2
+A.DB_VERSION = 3
 
 -- ---------------------------------------------------------------------------
 -- Internal pub/sub. Listeners are isolated: one failing listener never stops
@@ -46,7 +46,7 @@ function A.NewDB()
       tooltips = false,        -- price and ownership lines on item tooltips: opt-in
       autoScan = true,         -- scan when the Auction House opens (Auctionator's scan, or this addon's own without Auctionator)
       scanTab = true,          -- a tab on the Auction House with the scan button and the scan's details (UI/ScanTab.lua)
-      scanReminder = true,     -- ask for a scan when this realm's prices are more than a day old (Core/AutoScan.lua)
+      scanReminder = false,    -- ask for a scan when this realm's prices are more than a day old (Core/AutoScan.lua): opt-in
       scanInterval = 15,       -- minutes: this addon's own auto-scan waits at least this long after the last scan
       scanKeepDays = 21,       -- days of price history this addon's own scans keep (Auctionator keeps its own window)
       siteExport = true,       -- write Auctionator's prices into the saved file at logout, for the website
@@ -98,6 +98,12 @@ A.migrations = {}
 -- "on" there cannot be told from a choice; it is reset once, and the player's choice sticks after.
 A.migrations[2] = function(db)
   if type(db.settings) == "table" then db.settings.tooltips = false end
+end
+
+-- 3: the scan reminder became opt-in. Builds from before this wrote its default (on) into the saved file, so an "on" there cannot be
+-- told from a choice; it is reset once, and the player's choice sticks after.
+A.migrations[3] = function(db)
+  if type(db.settings) == "table" then db.settings.scanReminder = false end
 end
 
 function A.InitDB(saved)

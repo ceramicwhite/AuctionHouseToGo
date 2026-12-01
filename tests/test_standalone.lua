@@ -41,6 +41,7 @@ local function setup(o)
     },
   })
   s.A, s.env = A, env
+  A.Set("scanReminder", true)                         -- (off until the player turns it on)
   env.AuctionHouseFrame = { IsShown = function() return s.shown end }
   -- runs the timers a frame or a few seconds away, and not the minute a scan waits for the game's answer (the fake timer
   -- would run that at once, as if the game never answered)
@@ -240,7 +241,7 @@ test("the scan is in the saved file's prices block and in the addon's own saved 
   A.FireEvent("PLAYER_LOGOUT")
   H.truthy(A.db.export, "the saved-file copy was built without Auctionator")
   H.eq(A.db.export.market["12359"], "11000|1005,11000,11000,25")
-  H.truthy(A.db.scan.realms["Horde - TestRealm"]["12359"])
+  H.truthy(A.db.scan.realms["Horde - TestRealm Horde"]["12359"])
   H.eq(A.db.scan.requestedAt, Fx.NOW)
 end)
 
@@ -282,7 +283,7 @@ end)
 -- ---------------------------------------------------------------------------
 test("with Auctionator installed, login trims the prices an earlier own scan left", function()
   local s = setup({ auctionator = true })
-  s.A.db.scan = { realms = { ["Horde - TestRealm"] = { ["777"] = "50|900,50,50,1" } }, scans = {}, runs = {} }
+  s.A.db.scan = { realms = { ["Horde - TestRealm"] = { ["777"] = "50|900,50,50,1" } }, scans = {}, runs = {} }   -- (with Auctionator the realm is its)
   H.truthy(s.A.ScanStore.Series("777"))
   s.A.Main.OnLogin()
   s.env.C_Timer.flush()

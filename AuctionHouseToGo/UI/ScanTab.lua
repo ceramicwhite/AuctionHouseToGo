@@ -205,7 +205,7 @@ local function onScan()
     if A.AutoScan.Backend() == "own" then
       ScanTab.SetHint(nil)                    -- its own progress shows in the bar
     else
-      ScanTab.SetHint("Pressed Auctionator's Full Scan. Its progress, or when it can scan next, shows on its tabs and in chat.")
+      ScanTab.SetHint("Asked Auctionator to scan. Its progress, or when it can scan next, shows on its tabs and in chat.")
     end
   else
     ScanTab.SetHint(A.AutoScan.Explain(result, left))

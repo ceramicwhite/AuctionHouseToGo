@@ -59,7 +59,7 @@ test("a scan is kept as one price list per key, under this faction and realm", f
   H.eq(keys, { "12359", "g:19019:200" })
   H.eq(A.ScanStore.LastScan(), Fx.NOW)
   H.eq(A.ScanStore.Count(), 2)
-  H.truthy(A.db.scan.realms["Horde - TestRealm"], "one bucket for each faction and realm, as Zygor's copy has")
+  H.truthy(A.db.scan.realms["Horde - TestRealm Horde"], "one bucket for each faction and realm, as Zygor's copy has")
 end)
 
 test("reading never creates anything in the saved table", function()
@@ -257,7 +257,7 @@ test("without Auctionator the Adapter is ready at once and reads the store", fun
   H.truthy(idx.items[12359] and idx.items[19019], "the index has both items")
   H.eq(A.Adapter.GetSeries("12359").last, 11000)
   H.eq(A.Adapter.GetSeries("g:19019:200").days[1].day, 1005)
-  H.eq(A.Adapter.Realm(), "TestRealm", "the game's own realm name")
+  H.eq(A.Adapter.Realm(), "TestRealm Horde", "the realm name and the faction, as Auctionator names it on Forever")
   H.eq(A.Adapter.OwnScanTime(), nil, "Auctionator made no scan")
 end)
 
@@ -315,8 +315,8 @@ end)
 
 test("Zygor's copy and this addon's scan fold into one series, the later scan setting the last price", function()
   local A = load()
-  A.db.zygor = { realms = { ["Horde - TestRealm"] = { ["12359"] = "9100|1004,9000,9000,5;1005,9100,9100,6" } },
-    scans = { ["Horde - TestRealm"] = Fx.NOW - 3600 }, seen = {} }
+  A.db.zygor = { realms = { ["Horde - TestRealm Horde"] = { ["12359"] = "9100|1004,9000,9000,5;1005,9100,9100,6" } },
+    scans = { ["Horde - TestRealm Horde"] = Fx.NOW - 3600 }, seen = {} }
   save(A, { ["12359"] = { 9500, 1, 8 } }, Fx.NOW - 60)
   local s = A.Adapter.GetSeries("12359")
   H.eq(s.days[#s.days], { day = 1005, low = 9100, high = 9500, qty = 8 })
@@ -332,5 +332,5 @@ test("the saved-file copy is built from this addon's scan when Auctionator is no
   local block = A.Export.Build()
   H.truthy(block, "a block, not 'Auctionator's saved prices are not loaded'")
   H.eq(block.market["12359"], "11000|1005,11000,11000,40")
-  H.eq(block.realm, "TestRealm")
+  H.eq(block.realm, "TestRealm Horde")
 end)

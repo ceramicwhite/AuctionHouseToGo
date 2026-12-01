@@ -72,6 +72,8 @@ function Debug.Lines()
     add("Auctionator: not installed (optional: Auction House To Go makes its own scan)")
   end
   add("Realm: " .. tostring(A.Adapter.Realm()))
+  add("  the game's own names: realm " .. tostring(A.env.GetRealmName and A.env.GetRealmName()) .. ", faction "
+    .. tostring(A.env.UnitFactionGroup and A.env.UnitFactionGroup("player")))
   add("Items priced: " .. A.Controller.pricedCount)
   add("History window: " .. A.Adapter.HistoryDays() .. " days")
   local scan = A.Adapter.LastScan(A.Controller.newestDay)

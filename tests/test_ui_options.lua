@@ -86,13 +86,15 @@ test("the Auction House scan option is on by default and can be switched off", f
   H.truthy(plain(S.autoScanCheck.label:GetText()):lower():find("auction house", 1, true))
 end)
 
-test("the scan reminder and the Auction House tab can each be switched off, and are on by default", function()
+test("the Auction House tab is on by default and the day-old scan reminder is off, and each can be switched", function()
   local A, env = Boot.boot()
   A.UI.Settings.Toggle()
   local S = A.UI.Settings
-  H.truthy(S.scanReminderCheck.check:IsShown() and S.scanTabCheck.check:IsShown())
+  H.truthy(S.scanTabCheck.check:IsShown(), "the tab is on")
+  H.falsy(S.scanReminderCheck.check:IsShown(), "the reminder is off until asked for")
   S.scanReminderCheck:Click()
-  H.eq(A.db.settings.scanReminder, false)
+  H.eq(A.db.settings.scanReminder, true)
+  H.truthy(S.scanReminderCheck.check:IsShown())
   S.scanTabCheck:Click()
   H.eq(A.db.settings.scanTab, false)
   H.falsy(S.scanTabCheck.check:IsShown())

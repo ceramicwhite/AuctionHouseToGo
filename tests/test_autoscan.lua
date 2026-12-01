@@ -15,6 +15,7 @@ end
 local function setup(o)
   o = o or {}
   local A, env = Boot.boot({ env = { Enum = { PlayerInteractionType = { Auctioneer = 21, Banker = 8 } } } })
+  A.Set("scanReminder", true)   -- (it is off until the player turns it on; most of these tests are about it)
   A.Set("scanTab", false)       -- these tests count the timers the auto-scan sets; the Auction House tab (UI/ScanTab.lua) has its own
   local s = { A = A, env = env, full = scanFrame(), browse = scanFrame(), ah = { shown = true }, sets = {}, replicate = o.replicate }
   local auctionator = env.Auctionator
