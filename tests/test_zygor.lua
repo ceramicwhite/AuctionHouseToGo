@@ -894,10 +894,11 @@ test("/ahtg reset zygor erases what was copied and copies the scan Zygor holds a
   H.eq(A.Zygor.Series("3797"), nil)
 end)
 
-test("Zygor is optional: Auctionator is still the only required addon", function()
+test("Zygor is optional, and so is Auctionator: no addon is required", function()
   local toc = io.open(H.addonDir .. "/AuctionHouseToGo.toc"):read("*a")
-  H.eq(toc:match("## Dependencies:%s*([^\r\n]+)"), "Auctionator")
+  H.eq(toc:match("## Dependencies:%s*([^\r\n]+)"), nil)
   H.truthy(toc:match("## OptionalDeps:[^\r\n]*ZygorGuidesViewerForever"), "loads after Zygor when it is there")
+  H.truthy(toc:match("## OptionalDeps:[^\r\n]*Auctionator"), "and after Auctionator")
   local files = Boot.tocFiles()
   local at = {}
   for i, f in ipairs(files) do at[f] = i end

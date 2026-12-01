@@ -32,6 +32,8 @@ function Main.Setup()
   A.Tracker.Start()
   A.Tooltip.Install()
   A.AutoScan.Start()
+  A.Scanner.Install()
+  A.UI.ScanTab.Start()
   A.Depth.Install()
   A.UI.Minimap.Create()
   A.UI.Settings.RegisterWithGame()
@@ -82,9 +84,11 @@ function Main.OnLogin()
     if A.Adapter.IsReady() then
       Main.gaveUp = false
       A.Controller.Reload()
+      -- with Auctionator installed this addon makes no scans, so nothing else ages out what an earlier one left
+      if A.Adapter.Installed() then A.ScanStore.Age() end
       -- a Zygor scan not copied yet (the first login with it) brings prices in a moment
       local zygorScan = A.Zygor.Enabled() and A.Zygor.Read()
-      if A.Controller.NoPrices() and not zygorScan then A.Print(A.Controller.NO_PRICES) end
+      if A.Controller.NoPrices() and not zygorScan then A.Print(A.Controller.NoPricesMessage()) end
       Main.SyncZygor()
     elseif attempts >= WAIT_ATTEMPTS then
       Main.gaveUp = true
@@ -96,7 +100,7 @@ function Main.OnLogin()
   wait()
 end
 
--- what: ledger | inventory | history | items | discovery | searches | zygor
+-- what: ledger | inventory | history | items | discovery | searches | zygor | scans
 function Main.Reset(what)
   if what == "ledger" then
     A.Ledger.Reset()
@@ -115,6 +119,9 @@ function Main.Reset(what)
     A.Controller.CheckForNewData(true)
   elseif what == "searches" then
     A.Recents.Clear()
+  elseif what == "scans" then
+    A.ScanStore.Reset()
+    A.Controller.CheckForNewData(true)
   elseif what == "zygor" then
     A.Zygor.Reset()
     A.Controller.CheckForNewData(true)

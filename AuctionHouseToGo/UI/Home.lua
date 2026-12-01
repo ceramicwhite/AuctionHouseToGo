@@ -35,7 +35,7 @@ function Home.Lines()
   local function add(line) lines[#lines + 1] = line end
 
   if A.Controller.NoPrices() then
-    add({ kind = "text", text = A.Controller.NO_PRICES })
+    add({ kind = "text", text = A.Controller.NoPricesMessage() })
   else
     add({ kind = "text", text = "Click an item for its price history, or its star to watch it. Click a heading to open its full list." })
   end

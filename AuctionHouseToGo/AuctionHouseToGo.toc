@@ -1,10 +1,9 @@
 ## Interface: 16001, 120100, 120105
 ## Title: Auction House To Go
-## Notes: Browse Auctionator's saved prices anywhere: search, price history, your sales and purchases, and where you own an item.
+## Notes: Browse your Auction House prices anywhere, from Auctionator's scans or its own: search, price history, your sales and purchases, and where you own an item.
 ## Author: jazzy
 ## Version: 2.0.1
-## Dependencies: Auctionator
-## OptionalDeps: ZygorGuidesViewerForever
+## OptionalDeps: Auctionator, ZygorGuidesViewerForever
 ## SavedVariables: AHTG_DB
 ## IconTexture: Interface\AddOns\AuctionHouseToGo\Media\logo.tga
 ## Category: Auctions
@@ -15,6 +14,7 @@ Core\Init.lua
 Core\Format.lua
 Data\Adapter.lua
 Data\Zygor.lua
+Data\ScanStore.lua
 Data\Stats.lua
 Data\Items.lua
 Data\Categories.lua
@@ -46,10 +46,12 @@ UI\TabOwned.lua
 UI\Detail.lua
 UI\Home.lua
 UI\Settings.lua
+UI\ScanTab.lua
 UI\DebugWindow.lua
 UI\Minimap.lua
 Core\Tooltip.lua
 Core\AutoScan.lua
+Core\Scanner.lua
 Core\Export.lua
 Core\Debug.lua
 Core\Slash.lua

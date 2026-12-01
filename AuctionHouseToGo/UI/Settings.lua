@@ -14,6 +14,14 @@ local RANGE = { { value = 7, label = "7 days" }, { value = 21, label = "21 days"
 local LEDGER_KEEP = { { value = 730, label = "2 years" }, { value = 365, label = "1 year" }, { value = 180, label = "6 months" }, { value = 0, label = "Forever" } }
 local HISTORY_KEEP = { { value = 365, label = "1 year" }, { value = 180, label = "6 months" }, { value = 90, label = "3 months" } }
 
+-- What the automatic scan option says, which depends on who does the scanning.
+local NOTE_AUCTIONATOR = "Uses Auctionator's own scan, no more often than its auto-scan interval (15 minutes by default). "
+  .. "Replaces clicking Full Scan."
+local NOTE_OWN = "Auctionator is not installed, so Auction House To Go scans by itself, at most once in 15 minutes. "
+  .. "Its interval is on the Auction House To Go tab."
+
+local function scanNote() return A.Adapter.Installed() and NOTE_AUCTIONATOR or NOTE_OWN end
+
 local function section(parent, y, text)
   local fs = Theme.Text(parent, "goldSmall", "LEFT")
   fs:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, y)
@@ -103,7 +111,7 @@ local function create()
   f:SetMovable(true)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
-  f:SetSize(WIDTH, 654)
+  f:SetSize(WIDTH, 712)
   f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
   Theme.Fill(f, C.window)
   Theme.Border(f, C.border, 2)
@@ -136,9 +144,17 @@ local function create()
   Settings_.autoScanNote:SetHeight(30)
   Settings_.autoScanNote:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 20, y)
   Settings_.autoScanNote:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, y)
-  Settings_.autoScanNote:SetText("Uses Auctionator's own scan, no more often than its auto-scan interval (15 minutes by default). "
-    .. "Replaces clicking Full Scan.")
+  Settings_.autoScanNote:SetText(scanNote())
   y = y - 40
+
+  Settings_.scanReminderCheck = W.Checkbox(f, "Ask me to scan when the prices are more than a day old",
+    function() return A.Get("scanReminder") ~= false end, function(v) A.Set("scanReminder", v) end, { width = inner })
+  Settings_.scanReminderCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
+  y = y - 24
+  Settings_.scanTabCheck = W.Checkbox(f, "Show the Auction House To Go tab on the Auction House",
+    function() return A.Get("scanTab") ~= false end, function(v) A.Set("scanTab", v) end, { width = inner })
+  Settings_.scanTabCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
+  y = y - 32
 
   Settings_.zygorCheck = W.Checkbox(f, "Also use Zygor Guides' scan, if it is installed",
     function() return A.Get("zygor") ~= false end,
@@ -160,7 +176,7 @@ local function create()
   y = y - 54
 
   y = section(f, y, "Saved file")
-  Settings_.siteExportCheck = W.Checkbox(f, "Include a copy of Auctionator's prices in the saved file",
+  Settings_.siteExportCheck = W.Checkbox(f, "Include a copy of the prices in the saved file",
     function() return A.Get("siteExport") ~= false end, function(v) A.Set("siteExport", v) end, { width = inner })
   Settings_.siteExportCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
   y = y - 24
@@ -170,7 +186,7 @@ local function create()
   Settings_.siteExportNote:SetHeight(30)
   Settings_.siteExportNote:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 20, y)
   Settings_.siteExportNote:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, y)
-  Settings_.siteExportNote:SetText("When you log out or /reload, Auction House To Go copies Auctionator's prices into its saved file. "
+  Settings_.siteExportNote:SetText("When you log out or /reload, Auction House To Go copies the prices it shows into its saved file. "
     .. "Turn it off to leave the prices out of the file.")
   y = y - 40
 
@@ -226,6 +242,9 @@ function Settings_.Toggle()
     f:Hide()
   else
     Settings_.autoScanCheck:Refresh()
+    Settings_.autoScanNote:SetText(scanNote())
+    Settings_.scanReminderCheck:Refresh()
+    Settings_.scanTabCheck:Refresh()
     Settings_.zygorCheck:Refresh()
     Settings_.siteExportCheck:Refresh()
     Settings_.minimapCheck:Refresh()
@@ -246,7 +265,7 @@ function Settings_.RegisterWithGame()
     local panel = CreateFrame("Frame", nil)
     local text = Theme.Text(panel, "normal", "LEFT")
     text:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, -16)
-    text:SetText("Auction House To Go browses Auctionator's saved prices anywhere.")
+    text:SetText("Auction House To Go browses your Auction House prices anywhere.")
     local open = W.Button(panel, "Open Auction House To Go", function() A.UI.Window.Show() end, { width = 200, height = 24 })
     open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -14)
     local options = W.Button(panel, "Options", function() Settings_.Toggle() end, { width = 100, height = 24 })

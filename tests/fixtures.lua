@@ -72,4 +72,24 @@ function Fx.env(overrides)
   return env
 end
 
+-- C_AuctionHouse as the game answers a full (replicate) scan. rows[i] = { itemID, count, buyout }; GetReplicateItemInfo(i), for i
+-- from 0, returns the 18 values the game does (the count is the 3rd, the buyout the 10th, the item id the 17th).
+-- hooks.explodeAt = i makes reading row i fail. api.requested counts the scans asked for, api.reads the rows read.
+function Fx.replicateAPI(rows, hooks)
+  hooks = hooks or {}
+  local api = { requested = 0, reads = 0 }
+  api.ReplicateItems = function() api.requested = api.requested + 1 end
+  api.GetNumReplicateItems = function() return #rows end
+  api.GetReplicateItemInfo = function(i)
+    api.reads = api.reads + 1
+    if hooks.explodeAt and i == hooks.explodeAt then error("the list went away") end
+    local r = rows[i + 1]
+    return "name", 1, r.count, 1, true, 1, 0, 0, 0, r.buyout, 0, false, nil, "owner", "owner", 0, r.itemID, true
+  end
+  api.GetReplicateItemLink = function(i)
+    return "|cffffffff|Hitem:" .. tostring(rows[i + 1].itemID) .. "::::::::60:::::::::|h[Item]|h|r"
+  end
+  return api
+end
+
 return Fx

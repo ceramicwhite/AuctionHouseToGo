@@ -130,6 +130,9 @@ local function emptyMessage()
     return "Auctionator's saved prices are not available yet. Make sure Auctionator is enabled, then scan the Auction House once."
   end
   if #Ct.ids == 0 then
+    if not A.Adapter.Installed() then
+      return "No prices yet. Open the Auction House and press Scan on the Auction House To Go tab, and they will appear here."
+    end
     return "Auctionator has not saved any prices yet. Open the Auction House and scan, and they will appear here."
   end
   return "No items match your search."

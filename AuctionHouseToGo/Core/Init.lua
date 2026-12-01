@@ -44,7 +44,11 @@ function A.NewDB()
     settings = {
       minimap = true,
       tooltips = false,        -- price and ownership lines on item tooltips: opt-in
-      autoScan = true,         -- start Auctionator's scan when the Auction House opens
+      autoScan = true,         -- scan when the Auction House opens (Auctionator's scan, or this addon's own without Auctionator)
+      scanTab = true,          -- a tab on the Auction House with the scan button and the scan's details (UI/ScanTab.lua)
+      scanReminder = true,     -- ask for a scan when this realm's prices are more than a day old (Core/AutoScan.lua)
+      scanInterval = 15,       -- minutes: this addon's own auto-scan waits at least this long after the last scan
+      scanKeepDays = 21,       -- days of price history this addon's own scans keep (Auctionator keeps its own window)
       siteExport = true,       -- write Auctionator's prices into the saved file at logout, for the website
       zygor = true,            -- also use the Auction House scan Zygor Guides saves, when it is installed (Data/Zygor.lua)
       historyRange = 21,       -- default graph range in days (0 = everything available)

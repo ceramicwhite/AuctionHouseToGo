@@ -5,6 +5,11 @@ local ADDON, A = ...
 -- Auctionator.API.v1 is a promised-stable interface and it exposes just the
 -- last price, so the saved tables are read directly and this module is the one
 -- place to fix if Auctionator changes its format.
+--
+-- Auctionator is optional. Prices come from Auctionator's database when it is installed, and from the extra sources (the
+-- optional Zygor scan, Data/Zygor.lua, and this addon's own scan, Data/ScanStore.lua) either way: each has Keys(),
+-- Series(key) and LastScan(), and is merged into Auctionator's series day by day. With no Auctionator at all the extra sources
+-- are all there is, and there is nothing to wait for.
 local Adapter = {}
 A.Adapter = Adapter
 
@@ -33,23 +38,80 @@ function Adapter.RealmData()
   return nil
 end
 
+-- Auctionator is installed (and enabled: its table exists by the time this addon loads, which it does after Auctionator).
+function Adapter.Installed()
+  return auctionator() ~= nil
+end
+
+-- The extra sources of prices, in the order they are merged: each { name, Keys, Series, LastScan }.
+local SOURCES = { "Zygor", "ScanStore" }
+function Adapter.Sources()
+  local out = {}
+  for _, name in ipairs(SOURCES) do
+    if A[name] then out[#out + 1] = A[name] end
+  end
+  return out
+end
+
+-- With Auctionator installed, ready once its database has loaded. Without it there is nothing to wait for.
 function Adapter.IsReady()
   local a = auctionator()
-  if not (a and type(a.State) == "table" and a.State.Loaded) then return false end
+  if not a then return true end
+  if not (type(a.State) == "table" and a.State.Loaded) then return false end
   return Adapter.RealmData() ~= nil
 end
+
+local GAME_RULES = { { "PvPRuleset", "PvP" }, { "RPRuleset", "RP" }, { "HardcoreRuleset", "HC" } }
+
+-- The realm as Auctionator names it, for a game with no Auctionator (Auctionator's GetConnectedRealmRoot, whose names the saved-file
+-- copy and every price in it are filed under): where character names are unique (WoW: Forever) the Auction House is shared by
+-- ruleset, so the name is the ruleset; otherwise realms that are connected share one Auction House, named after the first of
+-- them in sorted order, and a realm that is not connected is its own. Returns the name, and whether it can be trusted: the
+-- game has no normalized realm name early in the load, and until it has one this is the plain realm name and is not remembered.
+local function gameRealm()
+  local env = E()
+  if env.RegionalUniqueNamesEnabled and env.RegionalUniqueNamesEnabled() then
+    local rules = env.C_GameRules
+    local enum = env.Enum and env.Enum.GameRule
+    if rules and rules.IsGameRuleActive and enum then
+      for _, rule in ipairs(GAME_RULES) do
+        if enum[rule[1]] ~= nil and rules.IsGameRuleActive(enum[rule[1]]) then return rule[2], true end
+      end
+      return "PvE", true
+    end
+  end
+  local normalized = env.GetNormalizedRealmName and env.GetNormalizedRealmName()
+  if normalized == "" then normalized = nil end
+  if not normalized then
+    local plain = env.GetRealmName and env.GetRealmName()
+    return plain, false
+  end
+  local connected = env.GetAutoCompleteRealms and env.GetAutoCompleteRealms()
+  if type(connected) == "table" and #connected > 0 then
+    local sorted = {}
+    for i, name in ipairs(connected) do sorted[i] = name end
+    table.sort(sorted)
+    return sorted[1], true
+  end
+  return normalized, true
+end
+
+local realmName          -- gameRealm's answer once it can be trusted: it is asked for once per item otherwise
 
 function Adapter.Realm()
   local a = auctionator()
   local realm = a and a.State and a.State.CurrentRealm
   if realm then return realm end
-  local get = E().GetRealmName
-  return get and get() or nil
+  if realmName then return realmName end
+  local name, trusted = gameRealm()
+  if trusted then realmName = name end
+  return name
 end
 
 function Adapter.HistoryDays()
   local a = auctionator()
-  local config = a and a.Config
+  if not a then return tonumber(A.Get("scanKeepDays")) or 21 end      -- no Auctionator: the player's own setting
+  local config = a.Config
   if config and config.Get and config.Options and config.Options.PRICE_HISTORY_DAYS then
     local ok, value = pcall(config.Get, config.Options.PRICE_HISTORY_DAYS)
     if ok and tonumber(value) then return tonumber(value) end
@@ -73,21 +135,24 @@ function Adapter.ParseKey(key)
   return nil
 end
 
--- Every price key there is data for, once each, in no order: Auctionator's, and any the optional Zygor scan (Data/Zygor.lua)
--- has added. Nothing without Auctionator's database: Auctionator is the one required source.
+-- Every price key there is data for, once each, in no order: Auctionator's, and any the extra sources have added (the optional
+-- Zygor scan and this addon's own scan). Nothing while Auctionator is installed but its database is not loaded yet.
 function Adapter.Keys()
   local out, seen = {}, {}
   local realm = Adapter.RealmData()
-  if not realm then return out end
-  for key, value in pairs(realm) do
+  if not realm and Adapter.Installed() then return out end
+  for key, value in pairs(realm or {}) do
     if type(value) == "table" and Adapter.ParseKey(key) then
       out[#out + 1] = key
       seen[key] = true
     end
   end
-  if A.Zygor then
-    for _, key in ipairs(A.Zygor.Keys()) do
-      if not seen[key] and Adapter.ParseKey(key) then out[#out + 1] = key end
+  for _, source in ipairs(Adapter.Sources()) do
+    for _, key in ipairs(source.Keys()) do
+      if not seen[key] and Adapter.ParseKey(key) then
+        out[#out + 1] = key
+        seen[key] = true
+      end
     end
   end
   return out
@@ -179,12 +244,13 @@ function Adapter.OwnScanTime()
   return newest > 0 and newest or nil
 end
 
--- Auctionator's days and Zygor's for one key as one series. A day both have takes the lowest low, the highest high and the
--- larger quantity, which is what a second scan on a day does to Auctionator's own record. The last price is the one with
--- the later day; on the same day, the one from the scan that was made last. Auctionator keeps no time per item, only for
--- its scans as a whole, so a browse scan that did not cover this item still counts as later than Zygor's scan of it: the
--- tie can then go to the older price of the two. That needs a same-day tie and a partial scan, and costs hours, not days.
-local function merge(own, extra)
+-- Two series of one key as one: what has been merged so far and one more source's. A day both have takes the lowest low, the
+-- highest high and the larger quantity, which is what a second scan on a day does to Auctionator's own record. The last price is
+-- the one with the later day; on the same day, the one from the scan that was made last (`extraNewer`: the source's scan was
+-- made after the newest of the scans behind `own`). Auctionator keeps no time per item, only for its scans as a whole, so a
+-- browse scan that did not cover this item still counts as later than Zygor's scan of it: the tie can then go to the older
+-- price of the two. That needs a same-day tie and a partial scan, and costs hours, not days.
+local function merge(own, extra, extraNewer)
   local byDay, order = {}, {}
   for _, source in ipairs({ own, extra }) do
     for _, d in ipairs(source.days) do
@@ -205,9 +271,8 @@ local function merge(own, extra)
   local ownDay, extraDay = lastDayOf(own), lastDayOf(extra)
   if last == nil or extraDay > ownDay then
     last = extra.last
-  elseif extraDay == ownDay then
-    local zygor = A.Zygor and A.Zygor.LastScan()          -- the same day: whichever scan was made last
-    if zygor and zygor > (Adapter.OwnScanTime() or 0) then last = extra.last end
+  elseif extraDay == ownDay and extraNewer then          -- the same day: whichever scan was made last
+    last = extra.last
   end
   return { key = own.key, last = last, days = days }
 end
@@ -225,13 +290,20 @@ function Adapter.OwnLastDay(key)
   return newest
 end
 
--- Auctionator's series for the key, with the optional Zygor scan's days merged in where it has any.
+-- Auctionator's series for the key, with the days of each extra source (Zygor's, this addon's own scan) merged in where it has any.
 function Adapter.GetSeries(key)
-  local own = auctionatorSeries(key)
-  local extra = A.Zygor and A.Zygor.Series(key)
-  if not extra then return own end
-  if not own then return extra end
-  return merge(own, extra)
+  local series = auctionatorSeries(key)
+  local when = series and (Adapter.OwnScanTime() or 0) or 0    -- when the newest scan behind `series` was made
+  for _, name in ipairs(SOURCES) do               -- (not Adapter.Sources(): this runs once per item, tens of thousands of times)
+    local source = A[name]
+    local extra = source and source.Series(key)
+    if extra then
+      local at = source.LastScan() or 0
+      series = series and merge(series, extra, at > when) or extra
+      when = math.max(when, at)
+    end
+  end
+  return series
 end
 
 -- ---------------------------------------------------------------------------
@@ -276,11 +348,13 @@ function Adapter.LastScan(newestDay)
   elseif newestDay then
     result.time, result.kind = Adapter.DayToTime(newestDay), "data"
   end
-  -- the optional Zygor scan (Data/Zygor.lua) counts when it is the newest
-  local zygor = A.Zygor and A.Zygor.LastScan()
-  if zygor then
-    result.zygor = zygor
-    if not result.time or zygor > result.time then result.time, result.kind = zygor, "zygor" end
+  -- the extra sources' scans (Zygor's, this addon's own) count when one of them is the newest
+  for _, source in ipairs(Adapter.Sources()) do
+    local at = source.LastScan()
+    if at then
+      result[source.name] = at
+      if not result.time or at > result.time then result.time, result.kind = at, source.name end
+    end
   end
   return result
 end

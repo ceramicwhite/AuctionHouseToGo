@@ -1,12 +1,14 @@
 # Auction House To Go
 
-A companion to [Auctionator](../Auctionator) for WoW Forever. Auctionator only shows its data at the
-Auction House; Auction House To Go (AHTG for short, and the `/ahtg` command) opens a window **anywhere in the world** where you can search every item
-Auctionator has priced, see its price history, and see what you did with it and where you keep it.
+A companion to [Auctionator](../Auctionator) for WoW Forever, which can also scan the Auction House by itself. Auctionator only
+shows its data at the Auction House; Auction House To Go (AHTG for short, and the `/ahtg` command) opens a window
+**anywhere in the world** where you can search every item that has been priced (by Auctionator, or by Auction House To Go's own
+scan), see its price history, and see what you did with it and where you keep it.
 
 ## Install
 
-Auction House To Go needs Auctionator in the same AddOns folder. The easiest way on any system: download
+Auction House To Go needs no other addon: with Auctionator in the same AddOns folder it shows Auctionator's prices, and without
+it it scans the Auction House itself (see "Scanning without Auctionator"). The easiest way on any system: download
 `AuctionHouseToGo-<version>.zip` from the [latest release](https://github.com/ceramicwhite/AuctionHouseToGo/releases/latest)
 and unzip it into `Interface/AddOns`. (To build the same zip yourself, run `scripts/package.sh`; it lands in `dist/`.)
 
@@ -19,7 +21,7 @@ scripts/deploy.sh --help
 Or copy the `AuctionHouseToGo` folder into `.../_classic_beta_/Interface/AddOns/` yourself.
 
 **Windows:** unzip `AuctionHouseToGo-<version>.zip` into the same
-`Interface\AddOns` folder that already holds `Auctionator`. You should end up with
+`Interface\AddOns` folder (the one that holds `Auctionator`, if you use it). You should end up with
 `AddOns\AuctionHouseToGo\AuctionHouseToGo.toc`, not a doubled `AuctionHouseToGo\AuctionHouseToGo\` folder.
 
 ## Using it
@@ -51,8 +53,8 @@ Every item row, on every page and in every full list, has a **star** left of its
 
 Item tooltips can also get a line with the lowest price and who owns the item (off by default; turn on in Options).
 
-**Auto-scan:** when the Auction House opens, Auction House To Go asks Auctionator to run the scan the Full Scan button would, so you do
-not have to click it. It only asks when Auctionator says a scan is due (its auto-scan interval, 15 minutes by default, and the
+**Auto-scan:** when the Auction House opens, Auction House To Go asks Auctionator to run the scan the Full Scan button would (or, with
+no Auctionator, runs its own scan: see "Scanning without Auctionator"), so you do not have to click it. It only asks when Auctionator says a scan is due (its auto-scan interval, 15 minutes by default, and the
 server's own limit on full scans both still apply), it goes through Auctionator's own scan so you see its normal progress, and it
 never changes Auctionator's settings. On by default; switch it off in Options. `/ahtg debug` shows whether it found
 Auctionator's scan frame.
@@ -60,7 +62,7 @@ Auctionator's scan frame.
 **Scan reminder:** if no scan starts when the Auction House opens (auto-scan is off, or Auctionator says not yet) and
 the newest prices are more than a day old, a window offers **Scan Now**, which presses Full Scan for you, or
 **Dismiss**, which leaves you alone until your next login. Before Auctionator's first scan on a realm there are no
-prices at all: Auction House To Go says so in chat at login and at the top of the Overview.
+prices at all: Auction House To Go says so in chat at login and at the top of the Overview. The reminder can be switched off in Options.
 
 **Link** puts the item's link into chat. If no chat box is open it opens one with the link in it.
 **Watch** (or a row's star) adds the item to your Watchlist (it says so in chat) and keeps its price history beyond Auctionator's 21 days; watched items wear a filled star in every list.
@@ -100,10 +102,50 @@ individual auctions. Auctionator does not record sales or purchases, so Auction 
 
 Sales and purchases from before Auction House To Go was installed cannot be recovered.
 
+## Scanning without Auctionator
+
+Auctionator is optional. With no Auctionator installed, Auction House To Go makes a full scan of the Auction House itself
+(`C_AuctionHouse.ReplicateItems`, the game's "replicate" scan, which Auctionator's Full Scan button uses too) and keeps the prices.
+
+- **The tab.** Auction House To Go adds a tab, **AH To Go**, to the Auction House: after Auctionator's tabs when Auctionator is
+  there (it uses the same tab library, LibAHTab, so it behaves as Auctionator's tabs do), or after the game's own tabs. The tab
+  has the **Scan the Auction House** button, a progress bar, the time left until the game allows the next full scan,
+  when the last scan was, how many auctions it read, how many items it priced and how long it took, and the options that
+  matter while you are there. **Stop** gives up on a scan that is waiting or being read. The tab can be switched off in Options.
+- **How a scan goes.** The button asks the game for the whole list of auctions. The game sends it after a few seconds, and
+  Auction House To Go reads it a slice at a time (so the game never stalls), keeping the lowest price of each item, how
+  many were listed at that price and how many in all. Auctions with no buyout are skipped, and so are battle pets. A weapon
+  or armor of item level 168 or more also gets a price of its own for that item level, as in Auctionator; when the game has not
+  loaded a piece of gear yet and cannot say its item level, it is asked to, and given three seconds before the scan is saved
+  (what it still cannot say keeps its price under the plain key only). A list in which nothing could be priced is not a scan, and
+  changes nothing. Closing the Auction House before the list arrives, or while it is being read, ends the scan; closing it while
+  the prices are being saved does not. Reloading or logging out during a scan loses it, and the game's 15 minutes still count.
+- **One scan in 15 minutes.** The game turns away a second full scan sooner than that, so Auction House To Go keeps the same
+  15 minutes (more than 15, as Auctionator counts them, and remembered across reloads) and tells you how long is left instead of
+  asking. The 15 minutes run from the request, so Stop does not give them back.
+- **Auto-scan** works the same way as with Auctionator: when the Auction House opens, and only when the player's interval has
+  passed since the last scan (15 minutes, 30 minutes, 1 hour or 3 hours; set on the tab). The reminder when prices are a day old
+  works the same too.
+- **Where the prices are kept.** In `AHTG_DB.scan`: one price list per item for each faction and realm, with a day added for each
+  scan (the lowest, the highest and the most listed that day, as Auctionator records two scans on one day), up to the number of
+  days you choose (7, 14, 21 or 30). The realm is named as Auctionator names it (the ruleset, such as "PvP", where character
+  names are unique; otherwise the first of the connected realms), so installing or removing Auctionator does not move your prices
+  to another market. Everything else in the addon reads them as it reads Auctionator's prices, and they go into the saved-file
+  copy the same way. After 21 days of daily scans that is up to about 6 MB for every 10,000 items, and the saved-file copy holds
+  the same prices again. `/ahtg reset scans confirm` erases them.
+- **With Auctionator installed, nothing changes**: Auctionator does the scanning, the tab's button presses its Full Scan, and the
+  tab shows the same last-scan details. A scan this addon made earlier, before Auctionator was installed, is still used and is
+  merged with Auctionator's prices day by day.
+- `/ahtg scan` starts a scan from chat. `/ahtg debug` says whether the client has the scan, whether the tab was made and how.
+
+The game cannot be run from the development machine, so the scan and the tab follow Auctionator's own code for the same client
+(`C_AuctionHouse.GetReplicateItemInfo`, LibAHTab) and have only been tested against a stand-in for the game. `/ahtg debug` is the
+first thing to try if the tab does not appear or a scan does not start.
+
 ## Zygor Guides (optional)
 
 If you also run Zygor Guides (Forever), Auction House To Go reads the Auction House scan Zygor saves and uses it beside
-Auctionator's. Auctionator is still the one addon you need; without Zygor nothing changes.
+Auctionator's, or beside its own scan. Without Zygor nothing changes.
 
 - Zygor's scan is added to the same price history: a day Auctionator also has takes the lowest price, the highest
   price and the larger count of the two, the way two Auctionator scans on one day do, and the last price is the one from
@@ -138,15 +180,17 @@ Auctionator exposed and how much Auction House To Go has stored. The Forever cli
 /ahtg                      open or close the window
 /ahtg search <text>        open it with a search
 /ahtg options              open the options
-/ahtg refresh              re-read Auctionator's saved prices
+/ahtg scan                 scan the Auction House (while you are at it)
+/ahtg refresh              re-read the saved prices
 /ahtg debug                feature and data report, in a window you can copy from (Ctrl+C)
-/ahtg reset <ledger|inventory|history|items|discovery|searches|zygor> confirm
+/ahtg reset <ledger|inventory|history|items|discovery|searches|zygor|scans> confirm
 /ahtg reset window         put the window back in the middle
 ```
 
 The erase buttons in Options each open a confirmation window that says what will be lost.
 
-Saved data lives in `AHTG_DB`. Auctionator's data is only ever read, never written.
+Saved data lives in `AHTG_DB`. Auctionator's data is only ever read, never written; the prices of Auction House To Go's own
+scans are kept in `AHTG_DB`, not in Auctionator's tables.
 
 ## Development
 

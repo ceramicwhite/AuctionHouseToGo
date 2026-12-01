@@ -10,6 +10,8 @@ A.UI.Status = Status
 local DOT = "   |cff6b5420·|r   "
 local REFRESH_SECONDS = 15
 
+local KIND_LABEL = { ahtg = "own scan" }          -- what the strip calls a kind of scan, where its name is not the word to show
+
 local AGE_COLOR = {
   fresh = Theme.hex.good, ok = Theme.hex.bright, stale = Theme.hex.amber, old = Theme.hex.bad,
 }
@@ -28,7 +30,7 @@ function Status.Text()
   if scan.time then
     local age = nowSeconds() - scan.time
     local label = Theme.Colorize(Fmt.Ago(age), AGE_COLOR[Fmt.Freshness(age)]) .. " ago"
-    if scan.kind and scan.kind ~= "data" then label = label .. " (" .. scan.kind .. ")" end
+    if scan.kind and scan.kind ~= "data" then label = label .. " (" .. (KIND_LABEL[scan.kind] or scan.kind) .. ")" end
     if scan.kind == "data" then label = label .. " (newest price data)" end
     parts[#parts + 1] = "Last scan  " .. label
   else
@@ -51,11 +53,12 @@ end
 
 local function showTooltip(owner)
   GameTooltip:SetOwner(owner, "ANCHOR_BOTTOM")
-  GameTooltip:AddLine("Auctionator price data", 1, 0.82, 0)
+  GameTooltip:AddLine(A.Adapter.Installed() and "Auctionator price data" or "Price data", 1, 0.82, 0)
   local scan = A.Controller.LastScan()
   if scan.full then GameTooltip:AddDoubleLine("Last full scan", Fmt.DateTime(scan.full), 0.8, 0.8, 0.8, 1, 1, 1) end
   if scan.browse then GameTooltip:AddDoubleLine("Last browse scan", Fmt.DateTime(scan.browse), 0.8, 0.8, 0.8, 1, 1, 1) end
   if scan.zygor then GameTooltip:AddDoubleLine("Last Zygor Guides scan", Fmt.DateTime(scan.zygor), 0.8, 0.8, 0.8, 1, 1, 1) end
+  if scan.ahtg then GameTooltip:AddDoubleLine("Last Auction House To Go scan", Fmt.DateTime(scan.ahtg), 0.8, 0.8, 0.8, 1, 1, 1) end
   if A.Controller.newestDay then
     GameTooltip:AddDoubleLine("Newest price day", Fmt.Date(A.Adapter.DayToTime(A.Controller.newestDay)), 0.8, 0.8, 0.8, 1, 1, 1)
   end

@@ -132,7 +132,7 @@ local function showTab(iv, key)
 end
 
 local WATCH_TIP = "Add this item to your Watchlist on the Overview, where you can see how its price "
-  .. "moves from today. Auction House To Go also keeps its price history past Auctionator's 21 days."
+  .. "moves from today. Auction House To Go also keeps its price history for months, well past the few weeks a scan keeps."
 local UNWATCH_TIP = "Stop watching this item and take it off your Watchlist."
 
 function Detail.UpdateWatch()
@@ -159,7 +159,7 @@ function Detail.ToggleWatch(id)
   else
     A.History.Watch(id, true, { price = Ct.PriceOf(id), day = Ct.Today(), time = (time and time()) or nil })
     A.Print("Watching " .. link .. ". It is on the Watchlist on your Overview now, and Auction House To Go keeps its "
-      .. "price history past Auctionator's 21 days.")
+      .. "price history for months, well past the few weeks a scan keeps.")
   end
   Detail.UpdateWatch()
 end

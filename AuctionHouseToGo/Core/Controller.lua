@@ -35,10 +35,16 @@ local orderCache = {}     -- [sortKey .. direction] = all ids in that order
 -- ---------------------------------------------------------------------------
 -- Accessors
 -- ---------------------------------------------------------------------------
--- Auctionator's data loaded but holds no prices for this realm: it has not scanned the Auction House here yet.
+-- The prices loaded but there are none for this realm: the Auction House has not been scanned here yet.
 function Controller.NoPrices() return Controller.ready and #Controller.ids == 0 end
-Controller.NO_PRICES = "Auctionator has not scanned the Auction House on this realm yet, so there are no prices to show. "
-  .. "Visit an auctioneer to run its first scan."
+function Controller.NoPricesMessage()
+  if A.Adapter.Installed() then
+    return "Auctionator has not scanned the Auction House on this realm yet, so there are no prices to show. "
+      .. "Visit an auctioneer to run its first scan."
+  end
+  return "The Auction House has not been scanned on this realm yet, so there are no prices to show. "
+    .. "Open the Auction House and scan it: press Scan on the Auction House To Go tab, or type /ahtg scan there."
+end
 
 function Controller.Info(id) return A.Items.Get(id) end
 function Controller.Summary(id) return Controller.summaries[id] end

@@ -405,7 +405,7 @@ end
 add({
   key = "newfinds", title = "New finds",
   note = "Rarest first. Confidence says how sure it is new.",
-  hint = "Items Auctionator saw for the first time on the last scan, rarest first.",
+  hint = "Items seen for the first time on the last scan, rarest first.",
   empty = "Nothing new on the last scan.",
   sort = { "rank", false },
   hidden = {

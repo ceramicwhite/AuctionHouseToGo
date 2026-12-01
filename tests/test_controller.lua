@@ -58,7 +58,7 @@ test("Reload indexes the price database and computes summaries", function()
 end)
 
 test("when Auctionator is not ready the controller is empty, not broken", function()
-  local A, env = boot({ Auctionator = false })
+  local A, env = boot({ Auctionator = { State = { Loaded = false } } })
   local fired = 0
   A.Bus.On("DATA_UPDATED", function() fired = fired + 1 end)
   local Ct = ready(A, env)

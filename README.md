@@ -1,8 +1,8 @@
 # Auction House To Go
 
-**Browse Auctionator's prices anywhere in the world.** Search every item Auctionator has priced, see its price history, and see what you sold, bought and own, without standing at the Auction House.
+**Browse your Auction House prices anywhere in the world.** Search every item you have scanned, see its price history, and see what you sold, bought and own, without standing at the Auction House.
 
-Requires the **Auctionator** addon. Made for **WoW Forever**.
+Works with the **Auctionator** addon, or on its own: without Auctionator, Auction House To Go scans the Auction House itself. Made for **WoW Forever**.
 
 ![The Overview page: your Watchlist, the biggest movers and the items priced below their average on the left, and the open item's price history on the right.](docs/screenshots/overview.png)
 
@@ -75,6 +75,14 @@ New finds has its own confidence: if most of a whole category looks new at once,
 
 Sales and purchases from before you installed Auction House To Go cannot be recovered.
 
+### Scans by itself when you do not use Auctionator
+Auctionator is optional. With no Auctionator installed, Auction House To Go makes its own full scan of the Auction House and keeps the prices, so you can browse, search and track your items all the same.
+- **An Auction House To Go tab** on the Auction House, to the right of Auctionator's tabs (or after the game's own tabs when Auctionator is not there). **Scan the Auction House** reads every auction at once, with a progress bar, how long until the game allows the next scan (it allows one every 15 minutes), when the last scan was, how many auctions it read and how many items it priced.
+- The options that matter at the Auction House: scan automatically when it opens, ask when the prices are a day old, how often the automatic scan may run, and how many days of price history to keep (7, 14, 21 or 30). The first two, and whether the tab is shown at all, are in the Options window too.
+- The prices are kept per faction and realm, day by day, so the price history, the biggest movers, the count at the lowest price and everything else work as they do with Auctionator. If you also use Auctionator, it does the scanning and nothing changes.
+- Type `/ahtg scan` to start a scan from chat while you are at the Auction House.
+- It keeps prices of its own scans in the addon's saved data. `/ahtg reset scans confirm` erases them.
+
 ### Works with Zygor Guides (optional)
 If you also run Zygor Guides (Forever), Auction House To Go reads the Auction House scan Zygor saves and uses it beside Auctionator's. Auctionator is still the one addon you need; without Zygor nothing changes.
 - Zygor's prices join the same history. Where both have a day, the lowest price, the highest price and the larger count win. Items only Zygor has seen appear too.
@@ -87,18 +95,18 @@ If you also run Zygor Guides (Forever), Auction House To Go reads the Auction Ho
 - Resize from the bottom-right corner. Everything inside re-lays-out, and the size and position are remembered.
 - Drag the divider beside an item's details to resize them, or hide the list beside them with the button on the divider to give the details the whole window.
 - Minimap button, key binding, and optional price and ownership lines on item tooltips (off until you turn them on in Options).
-- Starts Auctionator's scan for you when the Auction House opens, so there is no Full Scan button to click. On by default; turn it off in Options.
-- If no scan starts and your prices are more than a day old, Auction House To Go offers to scan when you open the Auction House, with a **Scan Now** button. Dismiss it and it waits until your next login.
+- Starts a scan for you when the Auction House opens (Auctionator's, or its own without Auctionator), so there is no Full Scan button to click. On by default; turn it off in Options.
+- If no scan starts and your prices are more than a day old, Auction House To Go offers to scan when you open the Auction House, with a **Scan Now** button. Dismiss it and it waits until your next login, or turn the reminder off in Options.
 - Every erase button in Options asks for confirmation and says exactly what will be lost.
 - A diagnostics window you can copy from (`/ahtg debug`) shows which game features were found, for bug reports.
 - Built to stay smooth with a full realm's worth of prices.
 
 ## Getting started
-1. Install **Auctionator**, and **Auction House To Go** from the [latest release](https://github.com/ceramicwhite/AuctionHouseToGo/releases/latest): download the zip and unzip it into `World of Warcraft/_forever_/Interface/AddOns`.
-2. Visit the Auction House. Auction House To Go asks Auctionator to run its scan for you, no more often than Auctionator's auto-scan interval (15 minutes by default). Prefer to click Full Scan yourself? Turn this off in Options.
+1. Install **Auction House To Go** from the [latest release](https://github.com/ceramicwhite/AuctionHouseToGo/releases/latest): download the zip and unzip it into `World of Warcraft/_forever_/Interface/AddOns`. Install **Auctionator** too if you want it; Auction House To Go does not need it.
+2. Visit the Auction House. Auction House To Go starts a scan for you: Auctionator's, no more often than Auctionator's auto-scan interval (15 minutes by default), or its own when Auctionator is not installed. Prefer to scan yourself? Turn this off in Options, and press **Scan the Auction House** on the Auction House To Go tab (or Full Scan on Auctionator's).
 3. Type `/ahtg`, click the minimap button, or set a key binding (Options > Key Bindings > AddOns).
 
-Auction House To Go never reads the Auction House itself. It shows your last Auctionator scan, and the strip at the top tells you how old it is. Until Auctionator has scanned once there is nothing to show, and Auction House To Go says so at login. The New finds list needs scans on two different days before it can tell what is new.
+Auction House To Go shows your last scan, and the strip at the top tells you how old it is. Until the Auction House has been scanned once on this realm there is nothing to show, and Auction House To Go says so at login. The New finds list needs scans on two different days before it can tell what is new.
 
 ## Releasing
 Pushing a tag such as `v2.0.0` (the same version as `## Version` in `AuctionHouseToGo.toc`) runs `.github/workflows/release.yml`: it runs the tests, builds the zip with `scripts/package.sh` and publishes a GitHub release with `AuctionHouseToGo-<version>.zip` attached. A tag with a dash in it, such as `v2.1.0-beta.1`, is published as a pre-release. Run the workflow by hand from the Actions tab to get the zip as a build artifact without publishing anything. `.github/workflows/ci.yml` runs the tests on every push to `master` and every pull request.
@@ -107,18 +115,22 @@ Pushing a tag such as `v2.0.0` (the same version as `## Version` in `AuctionHous
 - `/ahtg` opens or closes the window (`/auctionhousetogo` works too)
 - `/ahtg search <text>` opens it with a search
 - `/ahtg options` opens the options
-- `/ahtg refresh` re-reads Auctionator's saved prices
+- `/ahtg scan` scans the Auction House (while you are at it)
+- `/ahtg refresh` re-reads the saved prices
 - `/ahtg debug` opens a report of which game features were found, in a window you can copy from
-- `/ahtg reset <ledger|inventory|history|items|discovery|searches|zygor> confirm` erases stored data
+- `/ahtg reset <ledger|inventory|history|items|discovery|searches|zygor|scans> confirm` erases stored data
 - `/ahtg reset window` puts the window back in the middle
 
 ## Questions
 
 **Does this replace Auctionator?**
-No. Auction House To Go needs Auctionator and shows its data. You still scan, post and buy with Auctionator.
+No. With Auctionator installed, Auctionator scans, posts and buys, and Auction House To Go shows its data. Without Auctionator, Auction House To Go can scan and show prices on its own, but it does not post or buy.
 
 **A scan started when I opened the Auction House. Why?**
-Auction House To Go asked Auctionator to run its normal scan, the same one the Full Scan button runs, and only because one was due. Untick "Scan automatically when the Auction House opens" in Options to stop it. Auction House To Go never changes Auctionator's own settings.
+Auction House To Go started the scan that was due: Auctionator's normal scan (the same one the Full Scan button runs), or its own scan when Auctionator is not installed. Untick "Scan automatically when the Auction House opens" in Options to stop it. Auction House To Go never changes Auctionator's own settings.
+
+**The scan says the game allows the next one in a few minutes.**
+The game lets one full scan through every 15 minutes, for every addon. The Auction House To Go tab counts down to the next one.
 
 **I scanned on another character. Will Auction House To Go see it?**
 Yes, on the same realm or connected realms and the same game account. That character has to log out or reload first, because the game only saves addon data then.

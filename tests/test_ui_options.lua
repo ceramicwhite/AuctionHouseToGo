@@ -86,6 +86,28 @@ test("the Auction House scan option is on by default and can be switched off", f
   H.truthy(plain(S.autoScanCheck.label:GetText()):lower():find("auction house", 1, true))
 end)
 
+test("the scan reminder and the Auction House tab can each be switched off, and are on by default", function()
+  local A, env = Boot.boot()
+  A.UI.Settings.Toggle()
+  local S = A.UI.Settings
+  H.truthy(S.scanReminderCheck.check:IsShown() and S.scanTabCheck.check:IsShown())
+  S.scanReminderCheck:Click()
+  H.eq(A.db.settings.scanReminder, false)
+  S.scanTabCheck:Click()
+  H.eq(A.db.settings.scanTab, false)
+  H.falsy(S.scanTabCheck.check:IsShown())
+end)
+
+test("the scan note says who scans: Auctionator, or Auction House To Go when Auctionator is not installed", function()
+  local A, env = Boot.boot()
+  A.UI.Settings.Toggle()
+  H.truthy(plain(A.UI.Settings.autoScanNote:GetText()):find("Auctionator's own scan", 1, true))
+  local B = Boot.boot({ fixture = { Auctionator = false } })
+  B.UI.Settings.Toggle()
+  local note = plain(B.UI.Settings.autoScanNote:GetText())
+  H.truthy(note:find("Auctionator is not installed", 1, true) and note:find("15 minutes", 1, true), note)
+end)
+
 test("cycle buttons choose the default graph range and how long data is kept", function()
   local A, env = Boot.boot()
   A.UI.Settings.Toggle()
@@ -200,7 +222,7 @@ test("the options dialog fits on screen and its controls do not overlap", functi
   A.UI.Settings.Toggle()
   local S = A.UI.Settings
   H.truthy(Stub.within(S.frame, env.UIParent))
-  local controls = { S.autoScanCheck, S.autoScanNote, S.zygorCheck, S.zygorNote, S.siteExportCheck, S.siteExportNote, S.minimapCheck, S.tooltipCheck, S.rangeCycle, S.ledgerCycle, S.historyCycle,
+  local controls = { S.autoScanCheck, S.autoScanNote, S.scanReminderCheck, S.scanTabCheck, S.zygorCheck, S.zygorNote, S.siteExportCheck, S.siteExportNote, S.minimapCheck, S.tooltipCheck, S.rangeCycle, S.ledgerCycle, S.historyCycle,
     S.resetButtons.ledger, S.resetButtons.inventory, S.resetButtons.history, S.resetButtons.items, S.resetButtons.discovery,
     S.resetButtons.searches, S.diagnosticsButton }
   for i, c in ipairs(controls) do

@@ -55,6 +55,58 @@ function Export.Unpack(text)
   return { last = last, days = days }
 end
 
+-- ---------------------------------------------------------------------------
+-- Keeping price lists as text (Data/Zygor.lua and Data/ScanStore.lua keep what they copy this way)
+-- ---------------------------------------------------------------------------
+-- One more scan on `day`: that day's low is the lowest price seen, its high the highest of the scans' lowest prices, its
+-- quantity the most listed at once (what Auctionator's own record of two scans on one day comes to); the last price follows
+-- the newest day. Seeing the same scan again changes nothing.
+function Export.AddDay(series, day, low, qty)
+  local days, found = series.days, nil
+  local at = #days + 1
+  for i = #days, 1, -1 do
+    local d = days[i]
+    if d.day == day then found = d break end
+    if d.day < day then break end
+    at = i
+  end
+  if found then
+    found.low = math.min(found.low, low)
+    found.high = math.max(found.high, low)
+    found.qty = math.max(found.qty or 0, qty)
+  else
+    table.insert(days, at, { day = day, low = low, high = low, qty = qty })
+  end
+  if day >= days[#days].day then series.last = low end
+end
+
+-- Drop the days up to `cutoff` (Auctionator's history window), in place.
+function Export.TrimDays(series, cutoff)
+  local days = series.days
+  if not (days[1] and days[1].day <= cutoff) then return end
+  local keep = {}
+  for _, d in ipairs(days) do
+    if d.day > cutoff then keep[#keep + 1] = d end
+  end
+  series.days = keep
+end
+
+-- Age out one stored entry that a copy did not just rewrite: drop it when nothing in it is inside the window, rewrite it when
+-- some days are. The first and last day are read from the text, so an entry still in the window costs almost nothing.
+function Export.AgeEntry(tb, key, cutoff)
+  local text = tb[key]
+  if type(text) ~= "string" then tb[key] = nil return end
+  local newest = tonumber(text:match(";(%d+),[^;]*$") or text:match("|(%d+),[^;]*$"))
+  if not newest or newest <= cutoff then tb[key] = nil return end
+  local oldest = tonumber(text:match("|(%d+),"))
+  if oldest and oldest <= cutoff then
+    local series = Export.Unpack(text)
+    if not series then tb[key] = nil return end
+    Export.TrimDays(series, cutoff)
+    tb[key] = #series.days > 0 and Export.Pack(series) or nil
+  end
+end
+
 local function addonVersion()
   local env = A.env
   local get = (env.C_AddOns and env.C_AddOns.GetAddOnMetadata) or env.GetAddOnMetadata
@@ -70,14 +122,12 @@ end
 
 -- Returns the block, or nil and a reason. Never changes saved data.
 function Export.Build()
-  if not A.Adapter.IsReady() then
+  if not A.Adapter.IsReady() then          -- (with no Auctionator installed the Adapter is always ready: the extra sources are all there is)
     return nil, "Auctionator's saved prices are not loaded"
   end
-  local data = A.Adapter.RealmData()
-  if not data then return nil, "Auctionator's saved prices are not loaded" end
 
   local market, items, skipped = {}, 0, 0
-  for _, key in ipairs(A.Adapter.Keys()) do      -- Auctionator's, and the optional Zygor scan's (Data/Zygor.lua)
+  for _, key in ipairs(A.Adapter.Keys()) do      -- Auctionator's, and the extra sources' (Zygor's scan, this addon's own scan)
     local ok, series = pcall(A.Adapter.GetSeries, key)
     if ok then
       if series then
@@ -171,6 +221,7 @@ end
 -- The file is written as the game closes, with no later frames: the newest scan the optional Zygor scan (Data/Zygor.lua) has made is
 -- copied first, all at once, so the file carries it. An error there must not stop the file being written.
 A.RegisterEvent("PLAYER_LOGOUT", function()
+  if A.Scanner then pcall(A.Scanner.Flush) end                  -- and a scan of this addon's own that is still being saved
   if A.Zygor and A.Get("siteExport") ~= false then pcall(A.Zygor.Sync, { now = true }) end
   Export.Write()
 end)

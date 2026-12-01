@@ -1,12 +1,12 @@
 # Auction House To Go (the addon)
 
-A World of Warcraft addon for the WoW: Forever client: it browses Auctionator's saved prices from anywhere, remembers your sales and your searches, and writes the file the website ingests. Plain Lua, no libraries. Public repository: `ceramicwhite/AuctionHouseToGo`, branch `master`.
+A World of Warcraft addon for the WoW: Forever client: it browses Auctionator's saved prices (or its own scan's, with no Auctionator installed) from anywhere, remembers your sales and your searches, and writes the file the website ingests. Plain Lua, no libraries. Public repository: `ceramicwhite/AuctionHouseToGo`, branch `master`.
 
 ## Layout
 
 - `AuctionHouseToGo/` is the addon (TOC, `Core/`, `Data/`, `Tracker/`, `UI/`, `Media/`). Its `README.md` is the reference that ships in the zip; the CurseForge page is the repository's root `README.md`.
 - `Auctionator/` is a reference copy of Auctionator, for reading only. It is git-ignored. Never edit it, and never read Auctionator's saved variables for writing: the addon's adapter (`Data/Adapter.lua`) only reads them.
-- `Data/Adapter.lua` is the only file that knows how Auctionator stores prices, and `Data/Zygor.lua` the only one that knows Zygor Guides' saved scan. Zygor is an optional second source: Auctionator stays the only required addon (the TOC lists Zygor under `OptionalDeps`), nothing may need Zygor, and a weapon or armor is never taken from it.
+- `Data/Adapter.lua` is the only file that knows how Auctionator stores prices, and `Data/Zygor.lua` the only one that knows Zygor Guides' saved scan. Zygor is an optional extra source of prices, and so is the addon's own scan (`Data/ScanStore.lua`, made by `Core/Scanner.lua`, shown on the Auction House by `UI/ScanTab.lua`): the Adapter merges every source that has `Keys()`, `Series(key)` and `LastScan()` (`Adapter.Sources()`). **No addon is required**: the TOC lists Auctionator and Zygor under `OptionalDeps`. With Auctionator installed it does the scanning (the tab's button and the auto-scan press its Full Scan, `Core/AutoScan.lua`) and `Core/Scanner.lua` is never used; without it the addon scans by itself and `Adapter.IsReady()` is true at once. Nothing may need Zygor, and a weapon or armor is never taken from it. The scan and the tab follow Auctionator's own code for this client (`C_AuctionHouse.GetReplicateItemInfo`, LibAHTab) and have only been checked against the test stand-ins: say so.
 - `tests/` runs the real addon in a plain Lua harness with a widget stub (`ui_stub.lua`, `boot_ui.lua`). `scripts/` has `package.sh` (the release zip), `make-fixture.lua` (see below), `make-top500.lua` (see below) and `build-media.sh`. `docs/` has specs, plans, research and `screenshots/` (the pictures in the root `README.md`; retake them after a visible UI change, keeping the file names).
 
 ## Commands

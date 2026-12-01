@@ -22,6 +22,7 @@ local ADDON, A = ...
 -- same prices under a newer time as no scan at all, and leaves a table far emptier than the last one alone.
 local Zygor = {}
 A.Zygor = Zygor
+Zygor.name = "zygor"          -- what Adapter.LastScan calls it
 
 -- The website's limits (docs/export-contract.md): a listing beyond them could not be uploaded.
 local MAX_ID, MAX_PRICE, MAX_QTY, MAX_DAY = 99999999, 100000000000, 10000000, 7305
@@ -163,55 +164,6 @@ function Zygor.LastScan()
   return s and s.scans[bucketKey()] or nil
 end
 
--- One more scan on `day`: that day's low is the lowest price seen, its high the highest of the scans' lowest prices, its
--- quantity the most listed at once (what Auctionator's own record of two scans on one day comes to); the last price follows
--- the newest day. Seeing the same scan again changes nothing.
-local function apply(series, day, low, qty)
-  local days, found = series.days, nil
-  local at = #days + 1
-  for i = #days, 1, -1 do
-    local d = days[i]
-    if d.day == day then found = d break end
-    if d.day < day then break end
-    at = i
-  end
-  if found then
-    found.low = math.min(found.low, low)
-    found.high = math.max(found.high, low)
-    found.qty = math.max(found.qty or 0, qty)
-  else
-    table.insert(days, at, { day = day, low = low, high = low, qty = qty })
-  end
-  if day >= days[#days].day then series.last = low end
-end
-
--- Drop the days up to `cutoff` (Auctionator's history window), in place.
-local function trim(series, cutoff)
-  local days = series.days
-  if not (days[1] and days[1].day <= cutoff) then return end
-  local keep = {}
-  for _, d in ipairs(days) do
-    if d.day > cutoff then keep[#keep + 1] = d end
-  end
-  series.days = keep
-end
-
--- Age out one stored entry that a copy did not just rewrite: drop it when nothing in it is inside the window, rewrite it when
--- some days are. The first and last day are read from the text, so an entry still in the window costs almost nothing.
-local function sweepOne(tb, key, cutoff)
-  local text = tb[key]
-  if type(text) ~= "string" then tb[key] = nil return end
-  local newest = tonumber(text:match(";(%d+),[^;]*$") or text:match("|(%d+),[^;]*$"))
-  if not newest or newest <= cutoff then tb[key] = nil return end
-  local oldest = tonumber(text:match("|(%d+),"))
-  if oldest and oldest <= cutoff then
-    local series = A.Export.Unpack(text)
-    if not series then tb[key] = nil return end
-    trim(series, cutoff)
-    tb[key] = #series.days > 0 and A.Export.Pack(series) or nil
-  end
-end
-
 -- ---------------------------------------------------------------------------
 -- Copying a scan
 -- ---------------------------------------------------------------------------
@@ -223,7 +175,7 @@ end
 --   "started" (copying a slice a frame; opts.onDone(stats) runs at the end).
 -- The last two also return the counts so far: { time, items copied, gear, unknown, empty }.
 -- opts.now copies everything before returning, taking over any copy under way (for logout, which has no later frames).
--- Seeing a scan twice, or half of it twice, is harmless: see `apply`.
+-- Seeing a scan twice, or half of it twice, is harmless: see `Export.AddDay`.
 local function sync(opts)
   opts = opts or {}
   if not Zygor.Enabled() then return "off" end
@@ -299,8 +251,8 @@ local function sync(opts)
     end
     local itemKey = tostring(id)
     local series = A.Export.Unpack(t[itemKey]) or { days = {} }
-    apply(series, day, low, listed)
-    trim(series, cutoff)
+    A.Export.AddDay(series, day, low, listed)
+    A.Export.TrimDays(series, cutoff)
     touched[itemKey] = true
     if #series.days == 0 then
       t[itemKey] = nil
@@ -361,7 +313,7 @@ local function sync(opts)
       startSweep()
       i = 1
     end
-    i = A.RunBudgeted(i, #sweepKeys, cap, budget, function(k) sweepOne(sweepTables[k], sweepKeys[k], cutoff) end)
+    i = A.RunBudgeted(i, #sweepKeys, cap, budget, function(k) A.Export.AgeEntry(sweepTables[k], sweepKeys[k], cutoff) end)
     if i <= #sweepKeys then
       A.After(0, step)
       return

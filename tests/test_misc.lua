@@ -52,7 +52,7 @@ test("diagnostics say whether Auction House To Go hears Auctionator's scans, for
 end)
 
 test("diagnostics explain when Auctionator is not ready", function()
-  local A = Boot.boot({ fixture = { Auctionator = false } })
+  local A = Boot.boot({ fixture = { Auctionator = { State = { Loaded = false } } } })
   H.truthy(table.concat(A.Debug.Lines(), "\n"):find("Auctionator: NOT ready", 1, true))
 end)
 
@@ -217,7 +217,7 @@ end)
 
 test("login waits for Auctionator, then gives up quietly", function()
   local out, print = printer()
-  local A, env = Boot.boot({ raw = true, fixture = { Auctionator = false }, env = { print = print } })
+  local A, env = Boot.boot({ raw = true, fixture = { Auctionator = { State = { Loaded = false } } }, env = { print = print } })
   A.FireEvent("ADDON_LOADED", "AuctionHouseToGo")
   A.FireEvent("PLAYER_LOGIN")
   local ran = env.C_Timer.flush(1000)
@@ -231,7 +231,7 @@ test("a late Auctionator is picked up the next time the window opens", function(
   local _, quiet = printer()
   local A, env = Boot.boot({ raw = true, env = { print = quiet } })
   local real = env.Auctionator
-  env.Auctionator = nil
+  env.Auctionator = { State = { Loaded = false } }             -- Auctionator is there, but its saved prices have not loaded yet
   A.FireEvent("ADDON_LOADED", "AuctionHouseToGo")
   A.FireEvent("PLAYER_LOGIN")
   env.C_Timer.flush(1000)

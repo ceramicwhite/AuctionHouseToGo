@@ -30,10 +30,14 @@ test("IsReady and RealmData follow Auctionator state", function()
   local notLoaded = load({ Auctionator = { State = { Loaded = false } } })
   H.falsy(notLoaded.IsReady())
 
+  H.eq(notLoaded.BuildIndex().count, 0, "index of nothing is empty, not an error")
+
+  -- no Auctionator at all is another matter: nothing to wait for (Data/ScanStore.lua and Zygor's copy are the sources)
   local none = load({ Auctionator = false })
-  H.falsy(none.IsReady())
+  H.falsy(none.Installed())
+  H.truthy(none.IsReady())
   H.eq(none.RealmData(), nil)
-  H.eq(none.BuildIndex().count, 0, "index of nothing is empty, not an error")
+  H.eq(none.BuildIndex().count, 0)
 end)
 
 test("RealmData falls back to the saved variable and ignores serialized strings", function()
@@ -174,6 +178,57 @@ end)
 test("Realm name comes from Auctionator state", function()
   H.eq(load().Realm(), "TestRealm")
   H.eq(load({ Auctionator = false, GetRealmName = function() return "Fallback" end }).Realm(), "Fallback")
+end)
+
+-- With no Auctionator the name is worked out the way Auctionator works it out (Source_ModernAH/Variables/Main.lua), so the
+-- prices of a player who installs or removes Auctionator stay in the same market, and the saved-file copy names the same one.
+test("without Auctionator the realm is the ruleset where names are unique (WoW: Forever), as Auctionator names it", function()
+  local function world(active)
+    return load({
+      Auctionator = false,
+      GetRealmName = function() return "Some Unique Name" end,
+      RegionalUniqueNamesEnabled = function() return true end,
+      Enum = { GameRule = { PvPRuleset = 1, RPRuleset = 2, HardcoreRuleset = 3 } },
+      C_GameRules = { IsGameRuleActive = function(rule) return rule == active end },
+    })
+  end
+  H.eq(world(1).Realm(), "PvP")
+  H.eq(world(2).Realm(), "RP")
+  H.eq(world(3).Realm(), "HC")
+  H.eq(world(99).Realm(), "PvE", "no special ruleset")
+end)
+
+test("without Auctionator, connected realms share the first of them in sorted order, as in Auctionator", function()
+  local function world(connected)
+    return load({
+      Auctionator = false,
+      GetRealmName = function() return "Spaced Realm" end,
+      GetNormalizedRealmName = function() return "SpacedRealm" end,
+      GetAutoCompleteRealms = function() return connected end,
+    })
+  end
+  H.eq(world({ "Zed", "Alpha", "Mid" }).Realm(), "Alpha")
+  H.eq(world({}).Realm(), "SpacedRealm", "not connected: the normalized name")
+  local connected = { "Zed", "Alpha" }
+  local Ad = world(connected)
+  Ad.Realm()
+  H.eq(connected, { "Zed", "Alpha" }, "the game's list is not reordered")
+end)
+
+test("the realm is worked out once, and not from a name the game has not loaded yet", function()
+  local calls, ready = 0, false
+  local Ad = load({
+    Auctionator = false,
+    GetRealmName = function() return "Early" end,
+    GetNormalizedRealmName = function() calls = calls + 1; return ready and "Settled" or nil end,
+    GetAutoCompleteRealms = function() return {} end,
+  })
+  H.eq(Ad.Realm(), "Early", "before the normalized name exists, the plain one")
+  ready = true
+  H.eq(Ad.Realm(), "Settled")
+  local before = calls
+  Ad.Realm(); Ad.Realm()
+  H.eq(calls, before, "then it is remembered: the Adapter asks for it once per item")
 end)
 
 test("AllPostings lists every posting with its item id, skipping junk keys", function()

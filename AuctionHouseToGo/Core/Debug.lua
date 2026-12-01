@@ -65,8 +65,12 @@ function Debug.Lines()
     add(def[1] .. ": " .. (ok and "ok" or "MISSING"))
   end
 
-  add("— Auctionator —")
-  add("Auctionator: " .. (A.Adapter.IsReady() and "ready" or "NOT ready"))
+  add("— Prices —")
+  if A.Adapter.Installed() then
+    add("Auctionator: " .. (A.Adapter.IsReady() and "ready" or "NOT ready"))
+  else
+    add("Auctionator: not installed (optional: Auction House To Go makes its own scan)")
+  end
   add("Realm: " .. tostring(A.Adapter.Realm()))
   add("Items priced: " .. A.Controller.pricedCount)
   add("History window: " .. A.Adapter.HistoryDays() .. " days")
@@ -76,19 +80,28 @@ function Debug.Lines()
     .. (A.AutoScan.last and (" (last check: " .. A.AutoScan.last .. ")") or ""))
   add(A.Export.DebugLine())
   for _, line in ipairs(A.Zygor.DebugLines()) do add(line) end
+  add(A.ScanStore.DebugLine())
+  for _, line in ipairs(A.Scanner.DebugLines()) do add(line) end
+  for _, line in ipairs(A.UI.ScanTab.DebugLines()) do add(line) end
   local scanFrame = A.AutoScan.Status()
   local scanName = scanFrame.mode == "full" and "full scan" or "browse scan"
-  if scanFrame.state == "ok" then
+  if scanFrame.state == "ok" and scanFrame.mode == "own" then
+    add("Scanner: Auction House To Go's own (no Auctionator)")
+  elseif scanFrame.state == "ok" then
     add("Auctionator scan frame: ok (" .. scanName .. ")")
   elseif scanFrame.state == "not built" then
     add("Auctionator scan frame: not built yet (Auctionator makes it when the Auction House first opens)")
+  elseif scanFrame.state == "unsupported" and scanFrame.mode == "own" then
+    add("Scanner: MISSING (this client has no C_AuctionHouse.ReplicateItems; Auction House To Go cannot scan)")
   elseif scanFrame.state == "unsupported" then
     add("Auctionator scan frame: MISSING the functions Auction House To Go uses (" .. scanName .. ")")
   else
     add("Auctionator scan frame: MISSING (Auctionator not found)")
   end
   local depth = A.Depth.Status()
-  if depth == "ok" then
+  if not A.Adapter.Installed() then
+    add("Count at lowest price: ok (counted from the scans Auction House To Go makes)")
+  elseif depth == "ok" then
     add("Count at lowest price: ok (Auction House To Go reads each scan Auctionator saves)")
   elseif depth == "waiting" then
     add("Count at lowest price: waiting for Auctionator to load its price database")

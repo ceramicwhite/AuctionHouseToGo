@@ -37,7 +37,8 @@ test("the folder, the TOC and the saved variable are named for each other", func
   H.truthy(toc, "the TOC has the folder's name, which is how the game finds it")
   H.truthy(toc:find("## Title: Auction House To Go", 1, true))
   H.eq(toc:match("\n## SavedVariables: ([^\r\n]+)"), "AHTG_DB", "the saved variable, whole")
-  H.truthy(toc:find("## Dependencies: Auctionator", 1, true), "Auctionator is still the one addon it needs")
+  H.falsy(toc:find("## Dependencies:", 1, true), "no addon is required: Auction House To Go scans by itself without Auctionator")
+  H.truthy(toc:match("\n## OptionalDeps:[^\r\n]*Auctionator"), "and it loads after Auctionator when it is there")
 end)
 
 -- The game fills the TOC's saved variable just before it tells the addon it loaded, and saves whatever that global holds

@@ -44,7 +44,7 @@ test("the status strip shows scan age, kind, counts and realm", function()
 end)
 
 test("the status strip explains when Auctionator has nothing yet", function()
-  local A, env = Boot.boot({ fixture = { Auctionator = false } })
+  local A, env = Boot.boot({ fixture = { Auctionator = { State = { Loaded = false } } } })
   local win = Boot.search(A, env)
   H.truthy(plain(win.statusText:GetText()):lower():find("auctionator", 1, true))
   H.truthy(win.emptyText:IsShown())

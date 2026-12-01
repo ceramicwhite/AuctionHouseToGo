@@ -1,9 +1,12 @@
 local ADDON, A = ...
 
--- Starts Auctionator's scan for you when the Auction House opens, so you do not have to click
--- Full Scan on its tab.
+-- Starts a scan for you when the Auction House opens, so you do not have to click Full Scan.
 --
--- It presses the same internal button the Full Scan button does (Auctionator's own scan frame,
+-- Which scanner: Auctionator's when Auctionator is installed, and Auction House To Go's own (Core/Scanner.lua) when it is not.
+-- Everything below that says "Auctionator's scan" is about the first; with no Auctionator the same checks (an open Auction House,
+-- the reminder, Scan Now) use the second, and its own interval setting.
+--
+-- Auctionator's: it presses the same internal button the Full Scan button does (Auctionator's own scan frame,
 -- with its progress bar, throttling and saving), and only when Auctionator itself says a scan is
 -- due: Auctionator's autoscan interval (15 minutes by default) and the server's own limit on
 -- full scans both still apply. Nothing of Auctionator's is changed: its settings are never
@@ -29,6 +32,11 @@ local reminder             -- the reminder's options while it is on screen
 local function now()
   local t = A.env.time
   return t and t() or 0
+end
+
+-- "auctionator" when Auctionator is installed (its scan does the scanning), else "own" (Core/Scanner.lua).
+function AutoScan.Backend()
+  return A.Adapter.Installed() and "auctionator" or "own"
 end
 
 local function inCombat()
@@ -67,8 +75,12 @@ function AutoScan.Frame()
 end
 
 -- state: "ok" | "not built" (Auctionator makes the frame when the Auction House first opens) |
---        "unsupported" (a version of Auctionator without the functions used) | "no auctionator"
+--        "unsupported" (a version of Auctionator without the functions used, or a client with no scan of its own to use) |
+--        "no auctionator". mode is "own" for Auction House To Go's own scanner.
 function AutoScan.Status()
+  if AutoScan.Backend() == "own" then
+    return { state = A.Scanner.Supported() and "ok" or "unsupported", mode = "own" }
+  end
   local frame, mode = AutoScan.Frame()
   if mode == nil then return { state = "no auctionator" } end
   if type(frame) ~= "table" then return { state = "not built", mode = mode } end
@@ -81,6 +93,11 @@ end
 -- One attempt. Returns "started", "not ready" (a scan is not due), "waiting" (Auctionator has not
 -- built its frames yet), "unsupported" or "failed".
 function AutoScan.TryStart()
+  if AutoScan.Backend() == "own" then
+    if not A.Scanner.Supported() then return "unsupported" end
+    if not A.Scanner.AutoReady() then return "not ready" end
+    return A.Scanner.Start() == "started" and "started" or "failed"
+  end
   local status = AutoScan.Status()
   if status.state == "no auctionator" or status.state == "not built" then return "waiting" end
   if status.state == "unsupported" then return "unsupported" end
@@ -94,8 +111,10 @@ end
 
 -- What the Full Scan button does, on request (Scan Now): it does not wait for Auctionator's auto-scan interval, which
 -- only the automatic scan keeps to. Auctionator still turns down a full scan the server would (once per 15 minutes),
--- and says so. Returns "started", or why not: "no auctionator", "not built", "unsupported" or "failed".
+-- and says so. Returns "started", or why not: "no auctionator", "not built", "unsupported" or "failed"; for Auction House To
+-- Go's own scanner also "closed" (the Auction House is not open), "busy" and "cooldown" (and the seconds left).
 function AutoScan.ScanNow()
+  if AutoScan.Backend() == "own" then return A.Scanner.Start() end
   local status = AutoScan.Status()
   if status.state ~= "ok" then return status.state end
   local frame = AutoScan.Frame()
@@ -103,10 +122,25 @@ function AutoScan.ScanNow()
   return "started"
 end
 
+-- What to tell the player when ScanNow did not start a scan (`left`: the seconds a cooldown has left).
+function AutoScan.Explain(result, left)
+  if result == "closed" then return "Open the Auction House first: a scan needs an auctioneer's window." end
+  if result == "busy" then return "A scan is already running." end
+  if result == "cooldown" then
+    left = math.max(0, math.ceil(tonumber(left) or 0))
+    return string.format("The game allows one full scan every 15 minutes. The next can start in %d:%02d.", math.floor(left / 60), left % 60)
+  end
+  if AutoScan.Backend() == "own" then
+    return "This version of the game has no full scan that Auction House To Go can use."
+  end
+  return "Auctionator's scan could not be started from here. Press Full Scan on Auctionator's tab of the Auction House."
+end
+
 -- After the auto-scan has had its turn (`result`): unless a scan started, offer one when this realm's prices are more
 -- than a day old, or there are none.
 function AutoScan.Remind(result)
   if result == "started" or AutoScan.dismissed or not A.Controller.ready then return end
+  if A.Get("scanReminder") == false then return end
   if inCombat() then return end                            -- not a window to answer mid-fight
   local dlg = A.UI.Widgets.confirmFrame
   if dlg and dlg:IsShown() then return end                 -- never replace a question already on screen
@@ -118,15 +152,15 @@ function AutoScan.Remind(result)
     title = "Scan the Auction House",
     message = age and ("The prices in Auction House To Go are from a scan " .. A.Format.Ago(age) .. " ago. "
         .. "Scan now to bring them up to date.")
-      or ("Auctionator has not scanned the Auction House on this realm yet, so Auction House To Go has no prices to show. "
+      or ((A.Adapter.Installed() and "Auctionator has not scanned the Auction House on this realm yet, so Auction House To Go has no prices to show. "
+        or "The Auction House has not been scanned on this realm yet, so Auction House To Go has no prices to show. ")
         .. "Scan now to get them."),
     confirmLabel = "Scan Now",
     cancelLabel = "Dismiss",
     danger = false,
     onConfirm = function()
-      if AutoScan.ScanNow() ~= "started" then
-        A.Print("Auctionator's scan could not be started from here. Press Full Scan on Auctionator's tab of the Auction House.")
-      end
+      local started, left = AutoScan.ScanNow()
+      if started ~= "started" then A.Print(AutoScan.Explain(started, left)) end
     end,
     onCancel = function() AutoScan.dismissed = true end,   -- Dismiss, or Escape
   }
