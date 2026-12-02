@@ -74,6 +74,12 @@ function Debug.Lines()
   add("Realm: " .. tostring(A.Adapter.Realm()))
   add("  the game's own names: realm " .. tostring(A.env.GetRealmName and A.env.GetRealmName()) .. ", faction "
     .. tostring(A.env.UnitFactionGroup and A.env.UnitFactionGroup("player")))
+  local regional = A.env.RegionalUniqueNamesEnabled
+  local rules = A.env.C_GameRules
+  add("  unique names: " .. (regional and tostring(regional()) or "no such function")
+    .. ", normalized realm " .. tostring(A.env.GetNormalizedRealmName and A.env.GetNormalizedRealmName())
+    .. ", game rules " .. (rules and rules.IsGameRuleActive and A.env.Enum and A.env.Enum.GameRule and "found" or "not found")
+    .. ", project " .. tostring(A.env.WOW_PROJECT_ID))
   add("Items priced: " .. A.Controller.pricedCount)
   add("History window: " .. A.Adapter.HistoryDays() .. " days")
   local scan = A.Adapter.LastScan(A.Controller.newestDay)

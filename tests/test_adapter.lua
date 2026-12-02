@@ -198,6 +198,67 @@ test("without Auctionator, on Forever and Classic the realm is the realm's name 
   H.eq(world("Alliance").Realm(), "PvP Alliance")
 end)
 
+-- The Forever client's debug report: GetRealmName() is EMPTY there (the realm line read "realm , faction Horde"), regional unique names
+-- are on, and Auctionator's market is called "PvP Horde": the ruleset and the faction.
+local function forever(active, faction, realmName)
+  return load({
+    Auctionator = false,
+    WOW_PROJECT_ID = 19, WOW_PROJECT_MAINLINE = 1,
+    GetRealmName = function() return realmName or "" end,
+    UnitFactionGroup = function() return faction end,
+    RegionalUniqueNamesEnabled = function() return true end,
+    Enum = { GameRule = { PvPRuleset = 1, RPRuleset = 2, HardcoreRuleset = 3 } },
+    C_GameRules = { IsGameRuleActive = function(rule) return rule == active end },
+  })
+end
+
+test("on the Forever client, where the realm name is empty, the realm is the ruleset and the faction: \"PvP Horde\"", function()
+  H.eq(forever(1, "Horde").Realm(), "PvP Horde")
+  H.eq(forever(1, "Alliance").Realm(), "PvP Alliance")
+  H.eq(forever(2, "Horde").Realm(), "RP Horde")
+  H.eq(forever(3, "Horde").Realm(), "HC Horde")
+  H.eq(forever(99, "Horde").Realm(), "PvE Horde", "no special ruleset")
+end)
+
+test("on Forever the ruleset wins over a realm name the game might give", function()
+  H.eq(forever(1, "Horde", "Whatever").Realm(), "PvP Horde")
+end)
+
+test("on Forever with no faction yet the name is the ruleset alone, not remembered, and then with it", function()
+  local faction = nil
+  local Ad = load({
+    Auctionator = false,
+    WOW_PROJECT_ID = 19, WOW_PROJECT_MAINLINE = 1,
+    GetRealmName = function() return "" end,
+    UnitFactionGroup = function() return faction end,
+    RegionalUniqueNamesEnabled = function() return true end,
+    Enum = { GameRule = { PvPRuleset = 1 } },
+    C_GameRules = { IsGameRuleActive = function(rule) return rule == 1 end },
+  })
+  H.eq(Ad.Realm(), "PvP", "early in the load")
+  faction = "Horde"
+  H.eq(Ad.Realm(), "PvP Horde")
+  faction = "Alliance"
+  H.eq(Ad.Realm(), "PvP Horde", "and it is remembered")
+end)
+
+test("on a client with no regional names and no realm name there is no realm to name, and no error", function()
+  local Ad = load({
+    Auctionator = false,
+    WOW_PROJECT_ID = 19, WOW_PROJECT_MAINLINE = 1,
+    GetRealmName = function() return "" end,
+    UnitFactionGroup = function() return "Horde" end,
+  })
+  H.eq(Ad.Realm(), nil)
+  local Bd = load({
+    Auctionator = false,
+    WOW_PROJECT_ID = 19, WOW_PROJECT_MAINLINE = 1,
+    GetRealmName = function() return "Some Realm" end,
+    UnitFactionGroup = function() return "Horde" end,
+  })
+  H.eq(Bd.Realm(), "Some Realm Horde", "the realm name and the faction, where the game has a realm name")
+end)
+
 test("without Auctionator on retail the realm is the ruleset where names are unique, as in Auctionator's modern source", function()
   local function world(active)
     return load({

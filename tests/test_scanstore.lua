@@ -20,6 +20,7 @@ local function world(opts)
     GetRealmName = function() return "TestRealm" end,
     C_Timer = opts.timer,
   })
+  for k, v in pairs(opts.env or {}) do env[k] = v end
   if not opts.auctionator then
     env.Auctionator, env.AUCTIONATOR_PRICE_DATABASE, env.AUCTIONATOR_SAVEDVARS = nil, nil, nil
     env.AUCTIONATOR_POSTING_HISTORY, env.AUCTIONATOR_SHOPPING_LISTS = nil, nil
@@ -259,6 +260,21 @@ test("without Auctionator the Adapter is ready at once and reads the store", fun
   H.eq(A.Adapter.GetSeries("g:19019:200").days[1].day, 1005)
   H.eq(A.Adapter.Realm(), "TestRealm Horde", "the realm name and the faction, as Auctionator names it on Forever")
   H.eq(A.Adapter.OwnScanTime(), nil, "Auctionator made no scan")
+end)
+
+test("on the Forever client (no realm name, a ruleset) the scan is kept and saved-file copy named under \"PvP Horde\"", function()
+  local A = load({ env = {
+    WOW_PROJECT_ID = 19, WOW_PROJECT_MAINLINE = 1,
+    GetRealmName = function() return "" end,
+    RegionalUniqueNamesEnabled = function() return true end,
+    Enum = { GameRule = { PvPRuleset = 1, RPRuleset = 2, HardcoreRuleset = 3 } },
+    C_GameRules = { IsGameRuleActive = function(rule) return rule == 1 end },
+  } })
+  H.eq(A.Adapter.Realm(), "PvP Horde")
+  save(A, { ["12359"] = { 11000, 3, 40 } })
+  H.truthy(A.db.scan.realms["Horde - PvP Horde"], "filed under the market's name, as Auctionator files its own")
+  H.eq(A.ScanStore.Series("12359").last, 11000)
+  H.eq(A.Export.Build().realm, "PvP Horde")
 end)
 
 test("without Auctionator the history window is the player's setting", function()

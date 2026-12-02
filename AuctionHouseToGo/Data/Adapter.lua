@@ -64,31 +64,44 @@ end
 local GAME_RULES = { { "PvPRuleset", "PvP" }, { "RPRuleset", "RP" }, { "HardcoreRuleset", "HC" } }
 
 -- The realm as Auctionator names it, for a game with no Auctionator, so that prices stay in the same market whether or not Auctionator
--- is installed, and the saved-file copy names the same one. Auctionator's name for it is whatever its GetConnectedRealmRoot returns,
--- and which one runs depends on the client:
---  * WoW: Forever (and Classic, which this addon's TOC does not list): Source_LegacyAH's, "<realm name> <faction>" ("PvP Horde" in a debug report from the Forever client:
---    Forever matches the game types of both the modern and the legacy sources, and the legacy file loads after the modern one,
---    so its version of the function is the one that stands).
---  * Retail: Source_ModernAH's: the ruleset where character names are unique, otherwise the first of the connected realms in sorted
+-- is installed, and the saved-file copy names the same one. What is known of the names comes from the player's own client:
+--  * WoW: Forever: a debug report from it reads "realm , faction Horde" (GetRealmName() is EMPTY there) next to Auctionator's own "Realm:
+--    PvP Horde". Where character names are unique the Auction House is shared by ruleset, so the market is named for the ruleset
+--    (PvP, RP, HC or PvE, as Auctionator's GetRegionalRulesetName finds it) and the faction. Where the game does have a realm name,
+--    that name and the faction are used instead (Source_LegacyAH's formula, which the Classic clients use).
+--  * Retail (Source_ModernAH's): the ruleset where character names are unique, otherwise the first of the connected realms in sorted
 --    order (a realm that is not connected is its own).
 -- Returns the name, and whether it can be trusted: early in the load the game has no faction (or no normalized realm name), and
--- until it has, this is the plain realm name and is not remembered.
+-- until it has, this is the name without it and is not remembered. nil when the game gives nothing to name it by.
+
+-- PvP, RP, HC or PvE, or nil where the game has no rulesets to ask about.
+local function ruleset()
+  local env = E()
+  local rules = env.C_GameRules
+  local enum = env.Enum and env.Enum.GameRule
+  if not (rules and rules.IsGameRuleActive and enum) then return nil end
+  for _, rule in ipairs(GAME_RULES) do
+    if enum[rule[1]] ~= nil and rules.IsGameRuleActive(enum[rule[1]]) then return rule[2] end
+  end
+  return "PvE"
+end
+
+local function regionalNames()
+  local env = E()
+  return env.RegionalUniqueNamesEnabled ~= nil and env.RegionalUniqueNamesEnabled() and true or false
+end
+
 local function retailRealm()
   local env = E()
-  if env.RegionalUniqueNamesEnabled and env.RegionalUniqueNamesEnabled() then
-    local rules = env.C_GameRules
-    local enum = env.Enum and env.Enum.GameRule
-    if rules and rules.IsGameRuleActive and enum then
-      for _, rule in ipairs(GAME_RULES) do
-        if enum[rule[1]] ~= nil and rules.IsGameRuleActive(enum[rule[1]]) then return rule[2], true end
-      end
-      return "PvE", true
-    end
+  if regionalNames() then
+    local name = ruleset()
+    if name then return name, true end
   end
   local normalized = env.GetNormalizedRealmName and env.GetNormalizedRealmName()
   if normalized == "" then normalized = nil end
   if not normalized then
     local plain = env.GetRealmName and env.GetRealmName()
+    if plain == "" then plain = nil end
     return plain, false
   end
   local connected = env.GetAutoCompleteRealms and env.GetAutoCompleteRealms()
@@ -104,11 +117,14 @@ end
 local function gameRealm()
   local env = E()
   if env.WOW_PROJECT_ID ~= nil and env.WOW_PROJECT_ID == env.WOW_PROJECT_MAINLINE then return retailRealm() end
-  local plain = env.GetRealmName and env.GetRealmName()
-  if plain == "" then plain = nil end
+  local name = regionalNames() and ruleset() or nil
+  if not name then
+    name = env.GetRealmName and env.GetRealmName()
+    if name == "" then name = nil end
+  end
   local faction = env.UnitFactionGroup and env.UnitFactionGroup("player")
-  if plain and faction then return plain .. " " .. faction, true end
-  return plain, false
+  if name and faction then return name .. " " .. faction, true end
+  return name, false
 end
 
 local realmName          -- gameRealm's answer once it can be trusted: it is asked for once per item otherwise
