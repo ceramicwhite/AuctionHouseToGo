@@ -44,7 +44,7 @@ function Adapter.Installed()
 end
 
 -- The extra sources of prices, in the order they are merged: each { name, Keys, Series, LastScan }.
-local SOURCES = { "Zygor", "ScanStore" }
+local SOURCES = { "Zygor", "ScanStore", "Kept" }
 function Adapter.Sources()
   local out = {}
   for _, name in ipairs(SOURCES) do
@@ -259,6 +259,9 @@ local function auctionatorSeries(key)
   end
   return { key = key, last = entry.m, days = out }
 end
+
+-- Auctionator's own series for the key (no other source's days in it), or nil: what Data/Kept.lua copies.
+Adapter.AuctionatorSeries = auctionatorSeries
 
 local function lastDayOf(series)
   local d = series.days[#series.days]

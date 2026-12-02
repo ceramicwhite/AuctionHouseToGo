@@ -54,6 +54,7 @@ local function boot(opts)
   local env, api, rows = world(opts)
   local A = H.newA(FILES, env)
   A.db = A.InitDB({})
+  A.Set("scanMethod", "full")                 -- these tests are of the full-list method (the browse scan's are in test_browsescan.lua)
   A.Depth.Init(A.db)
   A.Scanner.Install()
   return A, env, api, rows, opts.clock, opts.timer

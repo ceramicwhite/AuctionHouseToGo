@@ -41,6 +41,7 @@ local function setup(o)
     },
   })
   s.A, s.env = A, env
+  A.Set("scanMethod", "full")                         -- (the full-list scan: the browse scan has its own tests, test_browsescan.lua)
   if not o.reminderDefault then A.Set("scanReminder", true) end      -- (off until the player turns it on)
   env.AuctionHouseFrame = { IsShown = function() return s.shown end }
   -- runs the timers a frame or a few seconds away, and not the minute a scan waits for the game's answer (the fake timer
@@ -298,6 +299,26 @@ test("with Auctionator installed, login trims the prices an earlier own scan lef
   s.A.Main.OnLogin()
   s.env.C_Timer.flush()
   H.eq(s.A.ScanStore.Series("777"), nil, "day 900 is far outside Auctionator's 21 days")
+end)
+
+test("Auctionator's scan is kept in the addon's own data, and with Auctionator disabled that is the last scan and the prices, not Zygor's", function()
+  local s = setup({ auctionator = true })
+  s.A.Main.OnDataReloaded()
+  H.truthy(s.A.db.kept and next(s.A.db.kept.realms), "copied after the scan")
+  H.eq(s.A.db.kept.scans["Horde - TestRealm"], Fx.NOW - 7200)
+  -- Zygor's copy, hours older, is in the saved data too
+  s.A.db.zygor = { realms = { ["Horde - TestRealm Horde"] = { ["12359"] = "9000|1004,9000,9000,5" } },
+    scans = { ["Horde - TestRealm Horde"] = Fx.NOW - 17 * 3600 }, seen = {} }
+  -- the next session, with Auctionator disabled
+  local t = setup({ saved = s.A.db })
+  local scan = t.A.Controller.LastScan()
+  H.eq({ scan.time, scan.kind }, { Fx.NOW - 7200, "kept" }, "the scan Auctionator made, not Zygor's from 17 hours before")
+  H.eq(t.A.Controller.PriceOf(12359), 11240, "and its prices")
+  H.truthy(t.A.Controller.pricedCount >= 4, "the items only Auctionator had are still there: " .. t.A.Controller.pricedCount)
+  local win = Boot.search(t.A, t.env)
+  local status = plain(win.statusText:GetText())
+  H.truthy(status:find("saved scan", 1, true), status)
+  H.falsy(status:find("zygor", 1, true), status)
 end)
 
 test("with Auctionator installed the scan is Auctionator's, never this addon's own", function()

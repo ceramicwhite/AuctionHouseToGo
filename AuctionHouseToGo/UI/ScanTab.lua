@@ -30,7 +30,9 @@ ScanTab.GLINT_SECONDS = 1.6                 -- how long the glint takes to cross
 local AUCTIONATOR_LAST_TAB = "AuctionatorTabs_Auctionator"     -- LibAHTab's id of the last of Auctionator's tabs
 local PAD = 20
 local TAB_PADDING, MIN_TAB_WIDTH = 20, 70
-local INTRO_OWN = "A full scan reads every auction at once and updates the price of every item. The game allows one full scan "
+local INTRO_BROWSE = "A scan reads what the Auction House lists, item by item, and updates the price of every item. It can be "
+  .. "repeated as often as you like."
+local INTRO_FULL = "A full scan reads every auction at once and updates the price of every item. The game allows one full scan "
   .. "every 15 minutes."
 local INTRO_AUCTIONATOR = "Auctionator does the scanning. The button starts its scan, with its progress shown here, and Auction House "
   .. "To Go shows what it finds."
@@ -172,6 +174,7 @@ end
 -- ---------------------------------------------------------------------------
 local INTERVALS = { { value = 15, label = "15 minutes" }, { value = 30, label = "30 minutes" }, { value = 60, label = "1 hour" },
   { value = 180, label = "3 hours" } }
+local METHODS = { { value = "browse", label = "Browse" }, { value = "full", label = "Full list" } }
 local KEEP = { { value = 7, label = "7 days" }, { value = 14, label = "14 days" }, { value = 21, label = "21 days" },
   { value = 30, label = "30 days" } }
 
@@ -187,7 +190,7 @@ local function section(parent, y, text)
   return y - 24
 end
 
-local KIND = { ahtg = "Auction House To Go", zygor = "Zygor Guides", data = "newest price data", full = "full scan",
+local KIND = { ahtg = "Auction House To Go", kept = "Auction House To Go (saved copy)", zygor = "Zygor Guides", data = "newest price data", full = "full scan",
   browse = "browse scan" }
 local FRESH = { fresh = "good", ok = "bright", stale = "amber", old = "bad" }
 
@@ -357,12 +360,15 @@ function ScanTab.Build()
     function() return A.Get("scanReminder") == true end, function(v) A.Set("scanReminder", v) end, { width = 420 })
   f.remindCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
   y = y - 26
-  f.intervalCycle = W.Cycle(f, "Scan automatically no more than every", INTERVALS, function(v) A.Set("scanInterval", v) end,
-    { width = 330, height = 22, plain = true })
+  f.intervalCycle = W.Cycle(f, "Auto-scan no more than every", INTERVALS, function(v) A.Set("scanInterval", v) end,
+    { width = 280, height = 22, plain = true })
   f.intervalCycle:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
-  f.keepCycle = W.Cycle(f, "Keep price history for", KEEP, function(v) A.Set("scanKeepDays", v) end,
-    { width = 250, height = 22, plain = true })
+  f.keepCycle = W.Cycle(f, "Keep history for", KEEP, function(v) A.Set("scanKeepDays", v) end,
+    { width = 190, height = 22, plain = true })
   f.keepCycle:SetPoint("LEFT", f.intervalCycle, "RIGHT", 8, 0)
+  f.methodCycle = W.Cycle(f, "Scan method", METHODS, function(v) A.Set("scanMethod", v) end,
+    { width = 220, height = 22, plain = true })
+  f.methodCycle:SetPoint("LEFT", f.keepCycle, "RIGHT", 8, 0)
   f.ownNote = Theme.Text(f, "dim", "LEFT")
   f.ownNote:SetWordWrap(true)
   f.ownNote:SetJustifyV("TOP")
@@ -404,7 +410,7 @@ function ScanTab.Refresh()
   local Fmt = A.Format
 
   f.mode:SetText(own and "Scanning with Auction House To Go" or "Scanning with Auctionator")
-  f.intro:SetText(own and INTRO_OWN or INTRO_AUCTIONATOR)
+  f.intro:SetText(not own and INTRO_AUCTIONATOR or (A.Scanner.Method() == "full" and INTRO_FULL or INTRO_BROWSE))
 
   -- the button, the status beside it and the bar
   local progress = A.AutoScan.Progress()                 -- (Auctionator's, or this addon's own)
@@ -470,9 +476,11 @@ function ScanTab.Refresh()
   -- the options only Auction House To Go's own scanner has
   f.intervalCycle:SetShown(own)
   f.keepCycle:SetShown(own)
+  f.methodCycle:SetShown(own)
   f.ownNote:SetShown(not own)
   f.intervalCycle:SetValue(A.Get("scanInterval"))
   f.keepCycle:SetValue(A.Get("scanKeepDays"))
+  f.methodCycle:SetValue(A.Scanner.Method())
   f.autoCheck:Refresh()
   f.remindCheck:Refresh()
 end

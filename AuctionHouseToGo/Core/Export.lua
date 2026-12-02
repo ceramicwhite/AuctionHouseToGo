@@ -222,6 +222,7 @@ end
 -- copied first, all at once, so the file carries it. An error there must not stop the file being written.
 A.RegisterEvent("PLAYER_LOGOUT", function()
   if A.Scanner then pcall(A.Scanner.Flush) end                  -- and a scan of this addon's own that is still being saved
+  if A.Kept then pcall(A.Kept.Flush) end                        -- and a copy of Auctionator's prices that is still being made
   if A.Zygor and A.Get("siteExport") ~= false then pcall(A.Zygor.Sync, { now = true }) end
   Export.Write()
 end)

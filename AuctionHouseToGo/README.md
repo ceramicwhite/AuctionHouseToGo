@@ -107,6 +107,8 @@ Sales and purchases from before Auction House To Go was installed cannot be reco
 
 ## Scanning without Auctionator
 
+(Two methods, chosen on the tab: **Browse**, the default, is what Auctionator's own scan does and is described first; **Full list** is the game's whole-list scan, described after it.)
+
 Auctionator is optional. With no Auctionator installed, Auction House To Go makes a full scan of the Auction House itself
 (`C_AuctionHouse.ReplicateItems`, the game's "replicate" scan, which Auctionator's Full Scan button uses too) and keeps the prices.
 
@@ -116,7 +118,14 @@ Auctionator is optional. With no Auctionator installed, Auction House To Go make
   gold while a scan runs, green when it is done and red when it failed, and a glint that moves along it while one runs), the time left until the game allows the next full scan,
   when the last scan was, how many auctions it read, how many items it priced and how long it took, and the options that
   matter while you are there. **Stop** gives up on a scan that is waiting or being read. The tab can be switched off in Options.
-- **How a scan goes.** The button asks the game for the whole list of auctions. The game sends it after a few seconds, and
+- **The browse scan (the default).** It sends an empty browse query, takes the first page of results when the game says it has
+  it, and asks for more pages until the game says it has sent all of them, each message only when the game's message system is
+  ready (the game throttles them). Each result gives an item's lowest price and how many are listed; pets are left out, and gear at
+  or above item level 168 also gets a key of its own with its item level, as in Auctionator. A browse result does not say how many
+  sit at the lowest price, so that count is not recorded for it (it stays "—" until a full-list scan). There is no wait between
+  browse scans. If the game says nothing for 30 seconds the scan is given up. The full-list scan was not answered by the Forever
+  client when it was tried, which is why browse is the default.
+- **How a full-list scan goes.** The button asks the game for the whole list of auctions. The game sends it after a few seconds, and
   Auction House To Go reads it a slice at a time (so the game never stalls), keeping the lowest price of each item, how
   many were listed at that price and how many in all. Auctions with no buyout are skipped, and so are battle pets. A weapon
   or armor of item level 168 or more also gets a price of its own for that item level, as in Auctionator; when the game has not
@@ -143,6 +152,10 @@ Auctionator is optional. With no Auctionator installed, Auction House To Go make
   also where its own tab's percentage comes from; Auction House To Go only listens, and a scan it hears nothing more of for two
   minutes stops being shown as running. When Auctionator does not start the scan (its full scan runs once in 15 minutes), the
   tab says so a moment after the button is pressed.
+- **Your last scan is remembered.** After each of Auctionator's scans, a copy of its prices, and the time of the scan, is kept in
+  `AHTG_DB.kept` (replaced by each copy, and read only when Auctionator is not installed, since a disabled addon's saved data is not
+  loaded at all). With Auctionator disabled, "Last scan" and the prices come from it, labelled "saved scan", not from an older
+  source such as Zygor's. `/ahtg reset scans confirm` erases it.
 - **With Auctionator installed, nothing changes**: Auctionator does the scanning, the tab's button starts its scan, and the
   tab shows the same last-scan details. A scan this addon made earlier, before Auctionator was installed, is still used and is
   merged with Auctionator's prices day by day.

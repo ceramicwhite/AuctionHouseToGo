@@ -21,7 +21,10 @@ Scanner.COOLDOWN = 15 * 60       -- seconds the game keeps between full scans
 Scanner.TIMEOUT = 60             -- seconds to wait for the game's answer to the request
 Scanner.LOAD_WAIT = 3            -- seconds to give the game to load the item data of gear whose item level it could not say
 Scanner.GEAR_LEVEL = 168         -- Auctionator's ITEM_LEVEL_THRESHOLD
+Scanner.BROWSE_STALL = 30        -- seconds with no word from the Auction House after which a browse scan is given up
+Scanner.BATCH = 500              -- a browse result list this short is a new search (Auctionator's SummaryBatchSize)
 Scanner.state = "idle"           -- idle | waiting | reading | saving | done | failed
+Scanner.events = {}              -- [event] = whether the game let the scanner listen to it
 Scanner.message = nil            -- why the last scan failed
 
 local CHUNK, BUDGET_MS = 1000, 8 -- rows read per frame at most, and the milliseconds one frame may spend on it
@@ -42,10 +45,27 @@ end
 
 local function api() return A.env.C_AuctionHouse end
 
-function Scanner.Supported()
+-- The scan method: "browse" (the default: what Auctionator's own scan does, item by item) or "full" (the game's whole list at once, one
+-- every 15 minutes). On the Forever client the full list was never sent when it was asked for, which is why browse is the default.
+function Scanner.Method()
+  return A.Get("scanMethod") == "full" and "full" or "browse"
+end
+
+local function fullSupported()
   local c = api()
   return type(c) == "table" and type(c.ReplicateItems) == "function" and type(c.GetNumReplicateItems) == "function"
     and type(c.GetReplicateItemInfo) == "function"
+end
+
+local function browseSupported()
+  local c = api()
+  return type(c) == "table" and type(c.SendBrowseQuery) == "function" and type(c.GetBrowseResults) == "function"
+    and type(c.HasFullBrowseResults) == "function" and type(c.RequestMoreBrowseResults) == "function"
+end
+
+function Scanner.Supported()
+  if Scanner.Method() == "full" then return fullSupported() end
+  return browseSupported()
 end
 
 local function auctionHouseOpen()
@@ -63,6 +83,7 @@ function Scanner.Result() return last end
 -- back) counts as just made, so the wait is never more than the 15 minutes. Auctionator takes a scan only when MORE than
 -- 15 minutes have passed, and so does this: at exactly 15 minutes there is still a second to wait.
 function Scanner.Remaining()
+  if Scanner.Method() ~= "full" then return 0 end          -- the game's 15 minutes are for the full list; a browse scan has none
   local at = A.ScanStore.Requested()
   if not at then return 0 end
   local elapsed = math.max(0, now() - at)
@@ -110,6 +131,8 @@ function Scanner.Progress()
   local done, total
   if state == "reading" and run and run.loading then
     text = "Loading item data for gear..."
+  elseif state == "reading" and run and run.kind == "browse" then
+    text = string.format("Reading the Auction House: %s items so far", A.Format.Count(run.seen or 0))
   elseif state == "reading" and run then
     done, total = math.min(run.i - 1, run.total), run.total
     text = string.format("Reading auctions: %s of %s", A.Format.Count(done), A.Format.Count(total))
@@ -276,7 +299,7 @@ end
 save = function(r)
   r.loading = nil
   if next(r.agg) == nil then
-    fail(r, "The Auction House listed auctions, but none of them could be priced (no buyout price), so there was nothing to save.")
+    fail(r, "The Auction House listed auctions, but none of them could be priced, so there was nothing to save.")
     return
   end
   Scanner.state = "saving"
@@ -288,6 +311,7 @@ save = function(r)
       if run == r and Scanner.state == "saving" then changed(READ + SAVE * (total > 0 and done / total or 1)) end
     end,
     onDone = function(stats) succeed(r, stats) end,
+    noDepth = r.kind == "browse",
     onAbort = function(why, err)
       fail(r, why == "erased" and "The prices were erased while the scan was being saved, so it was not kept."
         or ("The scan stopped on an error: " .. tostring(err)))
@@ -353,6 +377,164 @@ local function onClosed()
 end
 
 -- ---------------------------------------------------------------------------
+-- The browse scan (Auctionator's default scan, Source_ModernAH/IncrementalScan)
+-- ---------------------------------------------------------------------------
+-- An empty browse query is sent. The game answers with the first page of results (AUCTION_HOUSE_BROWSE_RESULTS_UPDATED, and
+-- GetBrowseResults has them), each with the item's key, its lowest price and how many are listed. Until HasFullBrowseResults says
+-- it has sent them all, the next page is asked for (RequestMoreBrowseResults) and arrives with AUCTION_HOUSE_BROWSE_RESULTS_ADDED. The
+-- game throttles the messages it takes, so each is sent only when IsThrottledMessageSystemReady says so (Auctionator keeps a queue
+-- for this; here the scan has only the one message in flight at a time, so waiting for it is the queue). A browse result does not
+-- say how many sit at the lowest price, so no count at the lowest price is recorded for it.
+local function browseActive()
+  return run ~= nil and run.kind == "browse" and (Scanner.state == "waiting" or Scanner.state == "reading")
+end
+
+-- Sends a message to the game when its message system is ready, polling a few times a second for up to thirty seconds.
+local function sendWhenReady(r, send)
+  local function attempt(n)
+    if run ~= r or not browseActive() then return end
+    local c = api()
+    local ready = true
+    if type(c.IsThrottledMessageSystemReady) == "function" then
+      local ok, value = pcall(c.IsThrottledMessageSystemReady)
+      ready = not ok or value ~= false
+    end
+    if ready then
+      local ok, err = pcall(send)
+      if not ok then fail(r, "The game refused the scan request: " .. tostring(err)) end
+      return
+    end
+    if n >= 150 then
+      fail(r, "The Auction House is not taking requests at the moment. Try again in a moment.")
+      return
+    end
+    A.After(0.2, function() attempt(n + 1) end)
+  end
+  attempt(1)
+end
+
+-- Gives the scan up when the Auction House has said nothing for BROWSE_STALL seconds.
+local function watch(r)
+  local timer = A.env.C_Timer
+  if not (timer and timer.After) then return end
+  timer.After(5, function()
+    if run ~= r or not browseActive() then return end
+    if now() - r.activity > Scanner.BROWSE_STALL then
+      fail(r, "The Auction House did not answer the scan. Try again in a moment.")
+    else
+      watch(r)
+    end
+  end)
+end
+
+local function browseFraction(r)
+  local expected = r.expected or 0
+  local share = expected > 0 and math.min(0.97, (r.seen or 0) / expected) or 0.5
+  return 0.02 + (READ - 0.02) * share
+end
+
+-- The rows of one page of results: each item's key, lowest price and quantity listed. Pets are not indexed. A weapon or armor at or
+-- above the item level Auctionator keys gear on also gets its own key; the base key has the lowest price of all its variants.
+local function browseRows(r, results)
+  for _, result in ipairs(results) do
+    local key = type(result) == "table" and result.itemKey
+    if type(key) == "table" then
+      local id, price, quantity = key.itemID, result.minPrice, result.totalQuantity
+      local pet = key.battlePetSpeciesID
+      if type(id) == "number" and id >= 1 and id <= MAX_ID and type(price) == "number" and price >= 1 and price <= MAX_PRICE
+        and type(quantity) == "number" and quantity >= 1 and (pet == nil or pet == 0) then
+        price = math.max(1, floor(price + 0.5))
+        r.seen = r.seen + 1
+        r.listed = r.listed + quantity
+        add(r.agg, tostring(id), price, quantity)
+        local level = tonumber(key.itemLevel)
+        if level and level >= Scanner.GEAR_LEVEL and isGear(r, id) then
+          add(r.agg, "g:" .. id .. ":" .. floor(level), price, quantity)
+        end
+      end
+    end
+  end
+end
+
+local function browseDone(r)
+  r.time = now()
+  r.day = A.Adapter.TimeToDay(r.time)
+  r.auctions = r.listed
+  save(r)
+end
+
+-- After a page: the next one if the game has more, else the scan is whole.
+local function browseNext(r)
+  r.activity = now()
+  local c = api()
+  local ok, full = pcall(c.HasFullBrowseResults)
+  if not ok then
+    fail(r, "The scan stopped on an error: " .. tostring(full))
+    return
+  end
+  if full then
+    browseDone(r)
+    return
+  end
+  Scanner.state = "reading"
+  changed(browseFraction(r))
+  sendWhenReady(r, function() c.RequestMoreBrowseResults() end)
+end
+
+-- Anything that goes wrong while taking a page ends the scan with a message instead of leaving it stuck.
+local function guarded(r, fn)
+  local ok, err = pcall(fn)
+  if not ok then fail(r, "The scan stopped on an error: " .. tostring(err)) end
+end
+
+local function onBrowseUpdated()
+  local r = run
+  if not browseActive() or not r.sent then return end             -- not this scan's: someone browsing the Auction House
+  guarded(r, function()
+    local ok, results = pcall(api().GetBrowseResults)
+    if not ok or type(results) ~= "table" then return end
+    if #results > Scanner.BATCH then return end                    -- not the first batch of a new search
+    r.agg, r.gear, r.seen, r.listed = {}, {}, 0, 0
+    Scanner.state = "reading"
+    browseRows(r, results)
+    changed(browseFraction(r))
+    browseNext(r)
+  end)
+end
+
+local function onBrowseAdded(_, results)
+  local r = run
+  if not browseActive() or not r.sent or type(results) ~= "table" then return end
+  guarded(r, function()
+    Scanner.state = "reading"
+    browseRows(r, results)
+    changed(browseFraction(r))
+    browseNext(r)
+  end)
+end
+
+local function onBrowseFailure()
+  local r = run
+  if browseActive() then fail(r, "The Auction House did not take the scan request. Try again in a moment.") end
+end
+
+local function startBrowse(r)
+  r.kind = "browse"
+  r.agg, r.gear, r.seen, r.listed = {}, {}, 0, 0
+  r.activity = now()
+  r.expected = A.ScanStore.Count()                    -- how many items to expect: what is known of this market
+  if r.expected == 0 then r.expected = #A.Adapter.Keys() end
+  A.Print("Scanning the Auction House. This takes a little while.")
+  changed(0)
+  sendWhenReady(r, function()
+    r.sent = true
+    api().SendBrowseQuery({ searchString = "", sorts = {}, filters = {}, itemClassFilters = {} })
+  end)
+  watch(r)
+  return "started"
+end
+
+-- ---------------------------------------------------------------------------
 -- Starting
 -- ---------------------------------------------------------------------------
 -- Asks the game for the Auction House's list. Returns "started", or why not (see CanScan) and, for "cooldown", the seconds left.
@@ -360,9 +542,10 @@ function Scanner.Start()
   local ok, why, left = Scanner.CanScan()
   if not ok then return why, left end
   runs = runs + 1
-  local r = { id = runs, started = now() }
+  local r = { id = runs, started = now(), kind = Scanner.Method() }
   run = r
   Scanner.state, Scanner.message = "waiting", nil
+  if r.kind == "browse" then return startBrowse(r) end
   local asked, err = pcall(api().ReplicateItems)
   if not asked then
     fail(r, "The game refused the scan request" .. (err and (": " .. tostring(err)) or ".") )
@@ -410,19 +593,38 @@ end
 function Scanner.Install()
   if registered then return end
   registered = true
-  A.RegisterEvent("REPLICATE_ITEM_LIST_UPDATE", onList)
-  A.RegisterEvent("AUCTION_HOUSE_CLOSED", onClosed)
+  -- whether the game knows each event is kept for /ahtg debug: an event the client does not have cannot be listened to
+  local function listen(event, fn) Scanner.events[event] = A.RegisterEvent(event, fn) and true or false end
+  listen("REPLICATE_ITEM_LIST_UPDATE", onList)
+  listen("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", onBrowseUpdated)
+  listen("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", onBrowseAdded)
+  listen("AUCTION_HOUSE_BROWSE_FAILURE", onBrowseFailure)
+  listen("AUCTION_HOUSE_CLOSED", onClosed)
 end
 
 -- Lines for /ahtg debug.
 function Scanner.DebugLines()
+  local method = Scanner.Method()
+  local lines
   if not Scanner.Supported() then
-    return { "Scanner: not available (this client has no C_AuctionHouse.ReplicateItems)" }
+    lines = { string.format("Scanner: not available (method %s: this client has no %s)", method,
+      method == "full" and "C_AuctionHouse.ReplicateItems" or "C_AuctionHouse.SendBrowseQuery and its results functions") }
+  else
+    lines = { string.format("Scanner: available, method %s, %s%s", method, Scanner.state,
+      Scanner.message and (" (" .. Scanner.message .. ")") or "") }
+    if method == "full" then
+      local left = Scanner.Remaining()
+      lines[#lines + 1] = left > 0 and string.format("  The game takes the next full scan in %d seconds", left)
+        or "  The game would take a full scan now"
+    end
   end
-  local lines = { string.format("Scanner: available, %s%s", Scanner.state,
-    Scanner.message and (" (" .. Scanner.message .. ")") or "") }
-  local left = Scanner.Remaining()
-  lines[#lines + 1] = left > 0 and string.format("  The game takes the next full scan in %d seconds", left)
-    or "  The game would take a full scan now"
+  local names = {}
+  for event in pairs(Scanner.events) do names[#names + 1] = event end
+  table.sort(names)
+  local parts = {}
+  for _, event in ipairs(names) do parts[#parts + 1] = event .. (Scanner.events[event] and "" or " (NOT KNOWN TO THE GAME)") end
+  lines[#lines + 1] = "  Listening to: " .. (#parts > 0 and table.concat(parts, ", ") or "nothing yet")
+  lines[#lines + 1] = "  Both methods in this client: full list " .. (fullSupported() and "yes" or "no") .. ", browse "
+    .. (browseSupported() and "yes" or "no")
   return lines
 end

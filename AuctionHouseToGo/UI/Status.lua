@@ -10,7 +10,7 @@ A.UI.Status = Status
 local DOT = "   |cff6b5420·|r   "
 local REFRESH_SECONDS = 15
 
-local KIND_LABEL = { ahtg = "own scan" }          -- what the strip calls a kind of scan, where its name is not the word to show
+local KIND_LABEL = { ahtg = "own scan", kept = "saved scan" }          -- what the strip calls a kind of scan, where its name is not the word to show
 
 local AGE_COLOR = {
   fresh = Theme.hex.good, ok = Theme.hex.bright, stale = Theme.hex.amber, old = Theme.hex.bad,

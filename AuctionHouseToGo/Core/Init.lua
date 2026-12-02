@@ -49,6 +49,7 @@ function A.NewDB()
       autoScan = true,         -- scan when the Auction House opens (Auctionator's scan, or this addon's own without Auctionator)
       scanTab = true,          -- a tab on the Auction House with the scan button and the scan's details (UI/ScanTab.lua)
       scanReminder = false,    -- ask for a scan when this realm's prices are more than a day old (Core/AutoScan.lua): opt-in
+      scanMethod = "browse",   -- this addon's own scan: "browse" (as Auctionator's default scan) or "full" (the game's whole list at once)
       scanInterval = 15,       -- minutes: this addon's own auto-scan waits at least this long after the last scan
       scanKeepDays = 21,       -- days of price history this addon's own scans keep (Auctionator keeps its own window)
       siteExport = true,       -- write Auctionator's prices into the saved file at logout, for the website

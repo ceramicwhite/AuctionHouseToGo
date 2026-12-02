@@ -63,6 +63,7 @@ local function setup(o)
     },
   })
   s.A, s.env = A, env
+  A.Set("scanMethod", "full")                  -- (the tab's tests drive the full-list scan; test_browsescan.lua has the browse scan's)
   if o.auctionator and o.bus then
     s.bus = newBus()
     env.Auctionator.EventBus, env.Auctionator.FullScan = s.bus, { Events = EVENTS.full }
@@ -428,6 +429,12 @@ test("the options on the page change the options", function()
   H.eq(s.A.Get("scanInterval"), 30)
   f.keepCycle.__scripts.OnClick(f.keepCycle)
   H.eq(s.A.Get("scanKeepDays"), 30, "7, 14, 21, 30: the next after the default 21")
+  H.truthy(f.intro:GetText():find("every 15 minutes", 1, true), "the full-list scan's own words (the tests run that method)")
+  f.methodCycle.__scripts.OnClick(f.methodCycle)
+  H.eq(s.A.Get("scanMethod"), "browse")
+  H.truthy(f.intro:GetText():find("item by item", 1, true), f.intro:GetText())
+  f.methodCycle.__scripts.OnClick(f.methodCycle)
+  H.eq(s.A.Get("scanMethod"), "full")
   H.truthy(f.intervalCycle:IsShown() and f.keepCycle:IsShown())
   H.falsy(f.ownNote:IsShown())
 end)
@@ -457,6 +464,8 @@ test("everything on the page fits inside it at the Auction House's size", functi
   H.falsy(Stub.overlaps(f.scanButton, f.status), "the status is beside the button, not over it")
   H.falsy(Stub.overlaps(f.stopButton, f.status))
   H.falsy(Stub.overlaps(f.intervalCycle, f.keepCycle))
+  H.falsy(Stub.overlaps(f.keepCycle, f.methodCycle))
+  H.truthy(Stub.within(f.methodCycle, f), "the third option fits on the page")
 end)
 
 -- ---------------------------------------------------------------------------
@@ -482,7 +491,7 @@ test("with Auctionator the button presses its Full Scan, and the page says Aucti
   H.eq(f.mode:GetText(), "Scanning with Auctionator")
   H.truthy(f.intro:GetText():find("Auctionator does the scanning", 1, true))
   H.truthy(f.bar:IsShown(), "the bar is for Auctionator's progress too")
-  H.falsy(f.intervalCycle:IsShown() or f.keepCycle:IsShown(), "its interval and history are its own")
+  H.falsy(f.intervalCycle:IsShown() or f.keepCycle:IsShown() or f.methodCycle:IsShown(), "its interval, history and method are its own")
   H.truthy(f.ownNote:IsShown())
   f.scanButton.__scripts.OnClick(f.scanButton)
   H.eq(frame.started, 1)

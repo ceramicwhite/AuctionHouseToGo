@@ -89,6 +89,7 @@ function Debug.Lines()
   add(A.Export.DebugLine())
   for _, line in ipairs(A.Zygor.DebugLines()) do add(line) end
   add(A.ScanStore.DebugLine())
+  add(A.Kept.DebugLine())
   for _, line in ipairs(A.Scanner.DebugLines()) do add(line) end
   for _, line in ipairs(A.UI.ScanTab.DebugLines()) do add(line) end
   local scanFrame = A.AutoScan.Status()

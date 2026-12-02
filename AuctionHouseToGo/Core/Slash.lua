@@ -36,7 +36,7 @@ local RESET_TEXT = {
   discovery = "what Auction House To Go remembers about when items were first seen (the New finds list starts over)",
   searches = "the searches Auction House To Go remembers (Auctionator's own list is not touched)",
   zygor = "the prices Auction House To Go copied from Zygor Guides scans (the scan Zygor holds now is copied again)",
-  scans = "the prices Auction House To Go saved from the scans it made itself (Auctionator's own prices are not touched)",
+  scans = "the prices Auction House To Go saved from the scans it made itself, and its copy of Auctionator's prices (Auctionator's own are not touched)",
 }
 
 function Slash.Handle(msg)

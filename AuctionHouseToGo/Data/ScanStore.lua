@@ -129,7 +129,8 @@ end
 -- auctions, seconds }. Each key's day is added to its series (see Export.AddDay), the count at the lowest price goes to
 -- Data/Depth.lua, and afterwards every key the scan did not see is aged out. The work is a slice a frame; opts.now does it all
 -- before returning (for logout, which has no later frames) and takes over any save under way. opts.onProgress(done, total) is
--- called after each slice and opts.onDone(stats) at the end. opts.onAbort(why) is called instead when the save cannot finish:
+-- called after each slice and opts.onDone(stats) at the end. opts.noDepth: the count at the lowest price is not known (a browse scan
+-- says only the lowest price and the total), so none is recorded. opts.onAbort(why) is called instead when the save cannot finish:
 -- "error" (a slice raised an error, which is then raised again) or "erased" (Reset ran meanwhile); a save that another one took
 -- over is not aborted, it is replaced. Seeing the same scan twice is harmless.
 -- Returns "done" or "started" (opts.onDone runs later), and the counts so far: { time, items, dropped }; or "unavailable"
@@ -170,7 +171,7 @@ function ScanStore.Save(results, info, opts)
     A.Export.TrimDays(series, cutoff)
     touched[key] = true
     t[key] = #series.days > 0 and A.Export.Pack(series) or nil
-    if A.Depth then A.Depth.Record(key, low, atLow, listed, day, newer) end
+    if A.Depth and not opts.noDepth then A.Depth.Record(key, low, atLow, listed, day, newer) end
     stats.items = stats.items + 1
   end
 

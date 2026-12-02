@@ -92,4 +92,34 @@ function Fx.replicateAPI(rows, hooks)
   return api
 end
 
+-- C_AuctionHouse as the game answers a browse scan: SendBrowseQuery, then the first page of results arrives with
+-- AUCTION_HOUSE_BROWSE_RESULTS_UPDATED (GetBrowseResults has it), and each RequestMoreBrowseResults brings the next page with
+-- AUCTION_HOUSE_BROWSE_RESULTS_ADDED (its argument is the page); HasFullBrowseResults is true once every page has come.
+-- pages[i] = { { itemKey = { itemID, itemLevel, battlePetSpeciesID }, minPrice, totalQuantity }, ... }. api.ready is what
+-- IsThrottledMessageSystemReady says. api.deliver(A) plays the game's answer to the request the addon made last.
+function Fx.browseAPI(pages)
+  local api = { queries = 0, more = 0, shown = 0, ready = true }
+  api.SendBrowseQuery = function(query) api.queries = api.queries + 1; api.lastQuery = query end
+  api.GetBrowseResults = function()
+    local out = {}
+    for i = 1, api.shown do for _, r in ipairs(pages[i]) do out[#out + 1] = r end end
+    return out
+  end
+  api.HasFullBrowseResults = function() return api.shown >= #pages end
+  api.RequestMoreBrowseResults = function() api.more = api.more + 1 end
+  api.IsThrottledMessageSystemReady = function() return api.ready end
+  function api.deliver(A)
+    api.shown = api.shown + 1
+    if api.shown == 1 then
+      A.FireEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+    else
+      A.FireEvent("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", pages[api.shown])
+    end
+  end
+  return api
+end
+
+local function key(id, level, pet) return { itemID = id, itemLevel = level or 0, battlePetSpeciesID = pet or 0 } end
+Fx.itemKey = key
+
 return Fx

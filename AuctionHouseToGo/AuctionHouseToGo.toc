@@ -15,6 +15,7 @@ Core\Format.lua
 Data\Adapter.lua
 Data\Zygor.lua
 Data\ScanStore.lua
+Data\Kept.lua
 Data\Stats.lua
 Data\Items.lua
 Data\Categories.lua
