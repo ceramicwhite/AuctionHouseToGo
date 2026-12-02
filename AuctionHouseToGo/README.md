@@ -50,6 +50,8 @@ Every item row, on every page and in every full list, has a **star** left of its
   - Every column header is a button: click to sort, click again to reverse.
 - **Drag the divider** beside an open detail panel to resize it, or **hide the list beside it** with the **<** button on the divider to give the panel the whole width. Searching or picking a category brings the item list back; closing the item brings either list back.
 - **Resize** by dragging the grip in the bottom-right corner. Everything re-lays-out; the size is remembered.
+- **Not locked to the screen.** The window, the options and the diagnostics window can be dragged part way off the edge of the screen. A saved position a whole screen or more from where it is anchored (after a change of resolution or screen) is put back in the middle when the window opens, and `/ahtg reset window` does it by hand.
+- **Fade while you move** (Options, on by default). While the game says you are moving (`GetUnitSpeed("player")` above 0, asked ten times a second) the window eases down to the opacity set with the slider under the option (10% to 100%, 40% to start with), and eases back to fully opaque when you stop. A window opened while you are moving opens already faded. It only affects Auction House To Go's own window.
 
 Item tooltips can also get a line with the lowest price and who owns the item (off by default; turn on in Options).
 
@@ -110,7 +112,8 @@ Auctionator is optional. With no Auctionator installed, Auction House To Go make
 
 - **The tab.** Auction House To Go adds a tab, **AH To Go**, to the Auction House: after Auctionator's tabs when Auctionator is
   there (it uses the same tab library, LibAHTab, so it behaves as Auctionator's tabs do), or after the game's own tabs. The tab
-  has the **Scan the Auction House** button, a progress bar, the time left until the game allows the next full scan,
+  has the **Scan the Auction House** button, a progress bar (it glides with the scan instead of jumping, with the percentage on it,
+  gold while a scan runs, green when it is done and red when it failed, and a glint that moves along it while one runs), the time left until the game allows the next full scan,
   when the last scan was, how many auctions it read, how many items it priced and how long it took, and the options that
   matter while you are there. **Stop** gives up on a scan that is waiting or being read. The tab can be switched off in Options.
 - **How a scan goes.** The button asks the game for the whole list of auctions. The game sends it after a few seconds, and

@@ -109,7 +109,7 @@ local function create()
   Settings_.frame = f
   f:SetFrameStrata("DIALOG")
   f:SetMovable(true)
-  f:SetClampedToScreen(true)
+  f:SetClampedToScreen(false)            -- like the main window, it can be dragged part way off the screen
   f:EnableMouse(true)
   f:SetSize(WIDTH, 712)
   f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
@@ -198,7 +198,24 @@ local function create()
   Settings_.tooltipCheck = W.Checkbox(f, "Add price and ownership lines to item tooltips", function() return A.Get("tooltips") == true end,
     function(v) A.Set("tooltips", v) end, { width = inner })
   Settings_.tooltipCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
-  y = y - 32
+  y = y - 24
+  Settings_.fadeCheck = W.Checkbox(f, "Fade the window while you are moving",
+    function() return A.Get("fadeWhileMoving") ~= false end,
+    function(v)
+      A.Set("fadeWhileMoving", v)
+      Settings_.fadeSlider:SetShown(v)
+    end, { width = inner })
+  Settings_.fadeCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
+  y = y - 26
+  Settings_.fadeSlider = W.Slider(f, "Opacity while moving", {
+    min = A.UI.Fade.MIN, max = 1, step = 0.05, width = inner - 20,
+    get = function() return A.UI.Fade.Opacity() end,
+    set = function(v) A.Set("fadeOpacity", v) end,
+    format = function(v) return math.floor(v * 100 + 0.5) .. "%" end,
+  })
+  Settings_.fadeSlider:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 20, y)
+  Settings_.fadeSlider:SetShown(A.Get("fadeWhileMoving") ~= false)
+  y = y - 44
 
   y = section(f, y, "History")
   local function cycle(title_, options, key)
@@ -230,6 +247,7 @@ local function create()
   Settings_.diagnosticsButton = W.Button(f, "Show diagnostics (a window to copy from)", function() A.Debug.Show() end,
     { width = inner, height = 24 })
   Settings_.diagnosticsButton:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
+  f:SetHeight(math.ceil(-y) + 24 + 18)           -- as tall as what is in it, and a margin under the last button
 
   table.insert(UISpecialFrames, "AuctionHouseToGoOptions")
   f:Hide()      -- new frames start visible; Toggle decides when to show it
@@ -249,6 +267,9 @@ function Settings_.Toggle()
     Settings_.siteExportCheck:Refresh()
     Settings_.minimapCheck:Refresh()
     Settings_.tooltipCheck:Refresh()
+    Settings_.fadeCheck:Refresh()
+    Settings_.fadeSlider:Refresh()
+    Settings_.fadeSlider:SetShown(A.Get("fadeWhileMoving") ~= false)
     Settings_.rangeCycle:SetValue(A.Get("historyRange"))
     Settings_.ledgerCycle:SetValue(A.Get("ledgerKeepDays"))
     Settings_.historyCycle:SetValue(A.Get("historyKeepDays"))

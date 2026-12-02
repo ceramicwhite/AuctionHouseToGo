@@ -13,6 +13,12 @@ end
 -- ---------------------------------------------------------------------------
 -- Options dialog
 -- ---------------------------------------------------------------------------
+test("the options dialog is not locked to the screen", function()
+  local A, env = Boot.boot()
+  A.UI.Settings.Toggle()
+  H.falsy(A.UI.Settings.frame:IsClampedToScreen())
+end)
+
 test("the Options button opens a dialog that Escape closes", function()
   local A, env = Boot.boot()
   local win = Boot.open(A, env)
@@ -108,6 +114,35 @@ test("the scan note says who scans: Auctionator, or Auction House To Go when Auc
   B.UI.Settings.Toggle()
   local note = plain(B.UI.Settings.autoScanNote:GetText())
   H.truthy(note:find("Auctionator is not installed", 1, true) and note:find("15 minutes", 1, true), note)
+end)
+
+test("the fade while moving option is on by default and has a slider for how transparent, which shows only while it is on", function()
+  local A, env = Boot.boot()
+  A.UI.Settings.Toggle()
+  local S = A.UI.Settings
+  H.truthy(S.fadeCheck.check:IsShown(), "on by default")
+  H.truthy(S.fadeSlider:IsShown())
+  H.eq(S.fadeSlider.slider:GetValue(), 0.4)
+  H.truthy(plain(S.fadeSlider.label:GetText()):find("40%", 1, true), plain(S.fadeSlider.label:GetText()))
+  S.fadeSlider.slider:SetValue(0.7)
+  H.eq(A.db.settings.fadeOpacity, 0.7, "dragging the slider sets the opacity")
+  H.truthy(plain(S.fadeSlider.label:GetText()):find("70%", 1, true), plain(S.fadeSlider.label:GetText()))
+  S.fadeCheck:Click()
+  H.eq(A.db.settings.fadeWhileMoving, false)
+  H.falsy(S.fadeSlider:IsShown(), "no slider for an option that is off")
+  S.fadeCheck:Click()
+  H.truthy(S.fadeSlider:IsShown())
+  H.eq(A.db.settings.fadeOpacity, 0.7, "and what was chosen is kept")
+end)
+
+test("the options dialog opens with the slider where the setting is, and its step is 5%", function()
+  local A, env = Boot.boot({ saved = { settings = { fadeOpacity = 0.55, fadeWhileMoving = false } } })
+  A.UI.Settings.Toggle()
+  local S = A.UI.Settings
+  H.eq(S.fadeSlider.slider:GetValue(), 0.55)
+  H.falsy(S.fadeSlider:IsShown())
+  local lo, hi = S.fadeSlider.slider:GetMinMaxValues()
+  H.eq({ lo, hi }, { 0.1, 1 })
 end)
 
 test("cycle buttons choose the default graph range and how long data is kept", function()
@@ -224,7 +259,7 @@ test("the options dialog fits on screen and its controls do not overlap", functi
   A.UI.Settings.Toggle()
   local S = A.UI.Settings
   H.truthy(Stub.within(S.frame, env.UIParent))
-  local controls = { S.autoScanCheck, S.autoScanNote, S.scanReminderCheck, S.scanTabCheck, S.zygorCheck, S.zygorNote, S.siteExportCheck, S.siteExportNote, S.minimapCheck, S.tooltipCheck, S.rangeCycle, S.ledgerCycle, S.historyCycle,
+  local controls = { S.autoScanCheck, S.autoScanNote, S.scanReminderCheck, S.scanTabCheck, S.fadeCheck, S.fadeSlider, S.zygorCheck, S.zygorNote, S.siteExportCheck, S.siteExportNote, S.minimapCheck, S.tooltipCheck, S.rangeCycle, S.ledgerCycle, S.historyCycle,
     S.resetButtons.ledger, S.resetButtons.inventory, S.resetButtons.history, S.resetButtons.items, S.resetButtons.discovery,
     S.resetButtons.searches, S.diagnosticsButton }
   for i, c in ipairs(controls) do

@@ -17,7 +17,7 @@ local M = {}                                  -- implemented methods
 local NOOP = {}                               -- real methods that do nothing observable here
 for name in ([[
   SetFrameLevel SetToplevel EnableMouseWheel SetMovable SetResizable
-  SetMinResize SetMaxResize SetClampedToScreen SetUserPlaced StartSizing
+  SetMinResize SetMaxResize SetUserPlaced StartSizing
   RegisterForDrag SetScale SetClipsChildren SetID SetHitRectInsets EnableKeyboard
   SetAlpha  SetVertexColor SetBlendMode
   SetDrawLayer SetRotation SetDesaturated SetAtlas SetTextColor SetFontObject SetFont SetJustifyH
@@ -175,6 +175,8 @@ function M.SetTexCoord(self, ...) self.__texcoord = { ... } end
 function M.SetColorTexture(self, r, g, b, a) self.__color = { r, g, b, a == nil and 1 or a } end
 function M.SetFrameStrata(self, strata) self.__strata = strata end
 function M.GetFrameStrata(self) return self.__strata or (self.__parent and self.__parent.__strata) or "MEDIUM" end
+function M.SetClampedToScreen(self, on) self.__clamped = on and true or false end
+function M.IsClampedToScreen(self) return self.__clamped == true end
 function M.EnableMouse(self, on) self.__mouse = on and true or false end
 function M.IsMouseEnabled(self) return self.__mouse == true end
 function M.GetAlpha(self) return self.__alpha end

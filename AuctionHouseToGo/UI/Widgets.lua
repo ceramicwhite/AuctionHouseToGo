@@ -350,6 +350,75 @@ function W.Cycle(parent, title, options, onChange, opts)
 end
 
 -- ---------------------------------------------------------------------------
+-- Slider: a title with its value, over a track the player drags along.
+--   local s = W.Slider(parent, "Opacity while moving", { min = 0.1, max = 1, step = 0.05, width = 300,
+--     get = function() return value end, set = function(v) ... end, format = function(v) return "40%" end })
+-- `set` is called with each value the player chooses, held to the step and to the ends; s:Refresh() shows what `get` says (and
+-- sets nothing); s.slider is the game's slider, s.label the title and value.
+-- ---------------------------------------------------------------------------
+function W.Slider(parent, title, opts)
+  local lo, hi, step = opts.min or 0, opts.max or 1, opts.step or 0.05
+  local frame = CreateFrame("Frame", nil, parent)
+  frame:SetSize(opts.width or 300, 36)
+  frame.label = Theme.Text(frame, "normal", "LEFT")
+  frame.label:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+  frame.label:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+
+  local track = CreateFrame("Frame", nil, frame)
+  track:SetHeight(6)
+  track:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -22)
+  track:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -22)
+  Theme.Fill(track, C.track)
+  Theme.Border(track, C.borderDim, 1)
+
+  local slider = CreateFrame("Slider", nil, frame)
+  frame.slider = slider
+  slider:SetPoint("TOPLEFT", track, "TOPLEFT", 0, 6)          -- a taller grip than the track, so it is easy to take hold of
+  slider:SetPoint("BOTTOMRIGHT", track, "BOTTOMRIGHT", 0, -6)
+  slider:EnableMouse(true)
+  slider:SetOrientation("HORIZONTAL")
+  slider:SetMinMaxValues(lo, hi)
+  slider:SetValueStep(step)
+  slider:SetObeyStepOnDrag(true)
+  local thumb = slider:CreateTexture(nil, "OVERLAY")
+  Theme.SetColor(thumb, C.gold)
+  thumb:SetSize(8, 16)
+  slider:SetThumbTexture(thumb)
+
+  local function show(value)
+    local text = opts.format and opts.format(value) or tostring(value)
+    frame.label:SetText(title .. ": " .. text)
+  end
+  -- held to the step and the ends (rounded, so that 0.1 + 13 * 0.05 is 0.75 and not 0.7500000000000001)
+  local function snap(value)
+    value = math.max(lo, math.min(hi, value))
+    value = lo + floor((value - lo) / step + 0.5) * step
+    return math.min(hi, floor(value * 10000 + 0.5) / 10000)
+  end
+  local silent = false
+  local function place(value)
+    silent = true
+    slider:SetValue(value)
+    silent = false
+  end
+  slider:SetScript("OnValueChanged", function(_, value)
+    if silent then return end
+    local chosen = snap(value)
+    if chosen ~= value then place(chosen) end                 -- the thumb sits on the step the value was held to
+    show(chosen)
+    if opts.set then opts.set(chosen) end
+  end)
+
+  function frame:Refresh()
+    local value = snap(tonumber(opts.get and opts.get()) or lo)
+    place(value)
+    show(value)
+  end
+  frame:Refresh()
+  return frame
+end
+
+-- ---------------------------------------------------------------------------
 -- Scrollbar (a thin vertical slider; min is the top)
 -- ---------------------------------------------------------------------------
 W.SCROLLBAR_WIDTH = 12

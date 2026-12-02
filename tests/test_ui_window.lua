@@ -102,6 +102,31 @@ test("a saved position keeps its relative anchor point", function()
   H.eq({ point, relPoint, x, y }, { "BOTTOMLEFT", "TOPLEFT", 40, -700 })
 end)
 
+test("the window is not locked to the screen: it can be dragged half off it", function()
+  local A, env = boot()
+  H.falsy(A.UI.Window.Get():IsClampedToScreen())
+end)
+
+test("a saved position that is partly off the screen is kept as it was left", function()
+  local A, env = boot({ point = "TOPLEFT", relPoint = "TOPLEFT", x = -500, y = 300 })     -- 500 off the left edge, 300 over the top
+  local win = A.UI.Window.Get()
+  local point, _, relPoint, x, y = win:GetPoint(1)
+  H.eq({ point, relPoint, x, y }, { "TOPLEFT", "TOPLEFT", -500, 300 })
+  local B, env2 = boot({ point = "CENTER", relPoint = "CENTER", x = 900, y = -400 })      -- most of it off to the lower right
+  local _, _, _, bx, by = B.UI.Window.Get():GetPoint(1)
+  H.eq({ bx, by }, { 900, -400 })
+end)
+
+test("a saved position a whole screen or more away is not kept: the window could not be found to be dragged back", function()
+  for _, bad in ipairs({ { x = 5000, y = -60 }, { x = 50, y = -4000 }, { x = -3000, y = 20 }, { x = 1920, y = 0 } }) do
+    local A, env = boot({ point = "TOPLEFT", relPoint = "TOPLEFT", x = bad.x, y = bad.y, w = 1100, h = 700 })
+    local win = A.UI.Window.Get()
+    local point, _, _, x, y = win:GetPoint(1)
+    H.eq({ point, x, y }, { "CENTER", 0, 0 }, "x " .. bad.x .. ", y " .. bad.y)
+    H.eq({ win:GetWidth(), win:GetHeight() }, { 1100, 700 }, "its size is kept")
+  end
+end)
+
 test("saved geometry is restored and clamped to sane bounds", function()
   local A, env = boot({ w = 1100, h = 700, point = "TOPLEFT", x = 50, y = -60 })
   local win = A.UI.Window.Get()

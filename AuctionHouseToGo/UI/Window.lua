@@ -53,8 +53,12 @@ local function applyGeometry(f)
   f:SetSize(clamp(tonumber(g.w) or Window.DEFAULT_W, Window.MIN_W, maxW),
             clamp(tonumber(g.h) or Window.DEFAULT_H, Window.MIN_H, maxH))
   f:ClearAllPoints()
-  if g.point and tonumber(g.x) and tonumber(g.y) then
-    f:SetPoint(g.point, UIParent, g.relPoint or g.point, g.x, g.y)
+  -- The window may be dragged part way off the screen, so the saved position is kept as it was left, unless it is a whole screen or
+  -- more from where it is anchored: that window could not be found again (a changed resolution or a screen taken away does it) and
+  -- is put back in the middle. (/ahtg reset window does the same by hand.)
+  local x, y = tonumber(g.x), tonumber(g.y)
+  if g.point and x and y and math.abs(x) < UIParent:GetWidth() and math.abs(y) < UIParent:GetHeight() then
+    f:SetPoint(g.point, UIParent, g.relPoint or g.point, x, y)
   else
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
   end
@@ -343,7 +347,7 @@ local function create()
   f:SetToplevel(true)
   f:SetMovable(true)
   f:SetResizable(true)
-  f:SetClampedToScreen(true)
+  f:SetClampedToScreen(false)         -- not locked to the screen: it can be dragged part way off it
   f:EnableMouse(true)
   local maxW, maxH = maxSize()
   if f.SetResizeBounds then

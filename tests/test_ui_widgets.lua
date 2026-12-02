@@ -24,6 +24,41 @@ local function items(n)
   return t
 end
 
+test("a slider shows its title and value, sets what it is given, and keeps to its steps", function()
+  local A, env = boot()
+  local host_ = host(env, 400, 100)
+  local value, sets = 0.4, {}
+  local s = A.UI.Widgets.Slider(host_, "Opacity while moving", {
+    min = 0.1, max = 1, step = 0.05, width = 300,
+    get = function() return value end,
+    set = function(v) value = v; sets[#sets + 1] = v end,
+    format = function(v) return math.floor(v * 100 + 0.5) .. "%" end,
+  })
+  s:SetPoint("TOPLEFT", host_, "TOPLEFT", 0, 0)
+  H.eq(s.slider:GetValue(), 0.4)
+  local lo, hi = s.slider:GetMinMaxValues()
+  H.eq({ lo, hi }, { 0.1, 1 })
+  H.truthy(s.label:GetText():find("Opacity while moving: 40%", 1, true), s.label:GetText())
+  s.slider:SetValue(0.73)
+  H.near(value, 0.75, 1e-9, "held to its step of 5%")
+  H.truthy(s.label:GetText():find("75%", 1, true), s.label:GetText())
+  H.eq(#sets, 1)
+  value = 0.2
+  s:Refresh()
+  H.near(s.slider:GetValue(), 0.2, 1e-9)
+  H.eq(#sets, 1, "showing what is set is not setting it")
+  H.truthy(s.label:GetText():find("20%", 1, true))
+  s.slider:SetValue(5)
+  H.eq(value, 1, "never past its end")
+end)
+
+test("a popup list stays on the screen, while windows can be dragged off it", function()
+  local A, env = boot()
+  local anchor = host(env, 100, 20)
+  local list = A.UI.Widgets.PopupList(anchor, { width = 100 })
+  H.truthy(list.frame:IsClampedToScreen(), "a menu has to stay where it can be read")
+end)
+
 test("UI files define no stray globals", function()
   local _, _, leaks = boot()
   H.eq(leaks, {})

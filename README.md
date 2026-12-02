@@ -94,6 +94,8 @@ If you also run Zygor Guides (Forever), Auction House To Go reads the Auction Ho
 
 ### Comfortable to use
 - Resize from the bottom-right corner. Everything inside re-lays-out, and the size and position are remembered.
+- **Not locked to the screen:** drag the window (or the options) half off the edge of the screen if you like. `/ahtg reset window` puts it back in the middle.
+- **Fades while you move** (on by default): the window turns see-through while you run, so you can see where you are going, and comes back when you stop. Turn it off in Options, or choose how see-through with the slider (10% to 100% opaque, 40% to start with).
 - Drag the divider beside an item's details to resize them, or hide the list beside them with the button on the divider to give the details the whole window.
 - Minimap button, key binding, and optional price and ownership lines on item tooltips (off until you turn them on in Options).
 - Starts a scan for you when the Auction House opens (Auctionator's, or its own without Auctionator), so there is no Full Scan button to click. On by default; turn it off in Options.

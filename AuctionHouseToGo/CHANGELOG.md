@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0
+
+- **Auctionator is optional.** With no Auctionator installed, Auction House To Go makes its own full scan of the Auction House, keeps the prices (per faction and realm, day by day, up to 7, 14, 21 or 30 days) and shows them everywhere it showed Auctionator's: search, price history, the Overview, the Top 500, your watchlist. The game allows one full scan every 15 minutes, and Auction House To Go keeps to it and tells you how long is left. With Auctionator installed, Auctionator still does the scanning and nothing about your prices changes.
+- **An Auction House To Go tab** on the Auction House, to the right of Auctionator's tabs (or after the game's own tabs without Auctionator), with a **Scan the Auction House** button, a progress bar, how long until the next scan is allowed, how the last scan went (when, auctions read, items priced, time taken), and the options that matter there: scan automatically when the Auction House opens, ask when prices are a day old, how often the automatic scan may run, and how many days of price history to keep. With Auctionator, the button starts Auctionator's scan.
+- **Scan progress.** The tab's bar glides with the scan, with the percentage on it, green when it is done and red when it failed, and a glint that moves along it while a scan runs. The strip at the top of the window says "Scanning 42%" while any scan runs, so you can watch it without opening the tab. This works for Auctionator's scans too (its full scan and its browse scan, however they were started).
+- **The window fades while you move.** On by default: while you are moving, the window becomes see-through so you can see where you are going, and it comes back when you stop. Turn it off in Options, or set how see-through it gets with the new slider (10% to 100% opaque; 40% to start with).
+- **Windows are no longer locked to the screen.** Drag the window, the options or the diagnostics window half way off the screen if you like. A window saved a whole screen or more away (after a change of resolution or screen) is put back in the middle, and `/ahtg reset window` does it by hand.
+- **Scan reminder.** When the Auction House opens and no scan has started, a window can offer **Scan Now** if the prices are more than a day old. It is off until you turn on "Ask me to scan when the prices are more than a day old" in Options. Before the first scan on a realm, Auction House To Go says in chat and on the Overview that there are no prices yet.
+- New commands: `/ahtg scan` scans from chat, and `/ahtg reset scans confirm` erases the prices Auction House To Go saved from its own scans. `/ahtg debug` says whether the scan and the tab were found and why not.
+- Options: "Show the Auction House To Go tab on the Auction House", the scan reminder, and the fade with its slider.
+- Wording that assumed Auctionator is installed now says what is true without it.
+
 ## 2.0.1
 
 - Clearer wording in Settings and in the `/ahtg` help for the saved-file options.

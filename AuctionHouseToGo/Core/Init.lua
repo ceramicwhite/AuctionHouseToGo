@@ -43,6 +43,8 @@ function A.NewDB()
     version = A.DB_VERSION,
     settings = {
       minimap = true,
+      fadeWhileMoving = true,  -- the window fades while the player moves (UI/Fade.lua)
+      fadeOpacity = 0.4,       -- how opaque it is while they move
       tooltips = false,        -- price and ownership lines on item tooltips: opt-in
       autoScan = true,         -- scan when the Auction House opens (Auctionator's scan, or this addon's own without Auctionator)
       scanTab = true,          -- a tab on the Auction House with the scan button and the scan's details (UI/ScanTab.lua)

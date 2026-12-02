@@ -25,7 +25,7 @@ local function create()
   DebugWindow.frame = f
   f:SetFrameStrata("DIALOG")
   f:SetMovable(true)
-  f:SetClampedToScreen(true)
+  f:SetClampedToScreen(false)          -- like the main window, it can be dragged part way off the screen
   f:EnableMouse(true)
   f:SetSize(WIDTH, HEIGHT)
   f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)

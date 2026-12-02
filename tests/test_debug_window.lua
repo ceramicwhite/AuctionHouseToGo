@@ -12,6 +12,12 @@ local function plain(s)
   return s
 end
 
+test("the diagnostics window is not locked to the screen either", function()
+  local A = Boot.boot()
+  A.UI.DebugWindow.Show("t", "text")
+  H.falsy(A.UI.DebugWindow.frame:IsClampedToScreen())
+end)
+
 local function boot(extra)
   local out = {}
   local env = { print = function(m) out[#out + 1] = plain(tostring(m)) end }
