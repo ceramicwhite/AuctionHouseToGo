@@ -44,6 +44,11 @@ function Status.Text()
 end
 
 function Status.RightText()
+  -- a scan under way (Auctionator's, or this addon's own) shows how far it has got
+  if A.AutoScan.Busy() then
+    local progress = A.AutoScan.Progress()
+    return Theme.Colorize("Scanning " .. math.floor(progress.fraction * 100 + 1e-6) .. "%", Theme.hex.gold)
+  end
   local have, total = A.Items.Progress()
   if total > 0 and have < total then
     return Theme.Colorize("Item names " .. Fmt.Count(have) .. " / " .. Fmt.Count(total), Theme.hex.dim)
@@ -95,7 +100,7 @@ A.UI.Window.AddBuilder(function(win)
     end
   end)
 
-  for _, event in ipairs({ "WINDOW_SHOWN", "DATA_UPDATED", "DATA_RELOADED", "ITEM_NAMES_UPDATED" }) do
+  for _, event in ipairs({ "WINDOW_SHOWN", "DATA_UPDATED", "DATA_RELOADED", "ITEM_NAMES_UPDATED", "SCAN_STATE" }) do
     A.Bus.On(event, update)
   end
   update()

@@ -80,6 +80,7 @@ Auctionator is optional. With no Auctionator installed, Auction House To Go make
 - **An Auction House To Go tab** on the Auction House, to the right of Auctionator's tabs (or after the game's own tabs when Auctionator is not there). **Scan the Auction House** reads every auction at once, with a progress bar, how long until the game allows the next scan (it allows one every 15 minutes), when the last scan was, how many auctions it read and how many items it priced.
 - The options that matter at the Auction House: scan automatically when it opens, ask when the prices are a day old, how often the automatic scan may run, and how many days of price history to keep (7, 14, 21 or 30). The first two, and whether the tab is shown at all, are in the Options window too.
 - The prices are kept per faction and realm, day by day, so the price history, the biggest movers, the count at the lowest price and everything else work as they do with Auctionator. If you also use Auctionator, it does the scanning and nothing changes.
+- **Progress** for any scan: the tab's bar and status line follow the scan (Auction House To Go's own, or Auctionator's, whether you started it from the tab, from Auctionator or by auto-scan), and the strip at the top of the window says "Scanning 42%" while one runs, so you can watch it without opening the tab.
 - Type `/ahtg scan` to start a scan from chat while you are at the Auction House.
 - It keeps prices of its own scans in the addon's saved data. `/ahtg reset scans confirm` erases them.
 

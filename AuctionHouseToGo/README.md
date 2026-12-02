@@ -134,7 +134,13 @@ Auctionator is optional. With no Auctionator installed, Auction House To Go make
   to another market. Everything else in the addon reads them as it reads Auctionator's prices, and they go into the saved-file
   copy the same way. After 21 days of daily scans that is up to about 6 MB for every 10,000 items, and the saved-file copy holds
   the same prices again. `/ahtg reset scans confirm` erases them.
-- **With Auctionator installed, nothing changes**: Auctionator does the scanning, the tab's button presses its Full Scan, and the
+- **Progress, for either scanner.** The tab's bar and status line follow a scan as it goes, and the strip at the top of the window
+  says "Scanning 42%" while one runs. For Auctionator's scans (the full scan and the browse scan, started from the tab, from
+  Auctionator's own button, or by auto-scan) this comes from the events Auctionator fires on its own event bus as it scans, which is
+  also where its own tab's percentage comes from; Auction House To Go only listens, and a scan it hears nothing more of for two
+  minutes stops being shown as running. When Auctionator does not start the scan (its full scan runs once in 15 minutes), the
+  tab says so a moment after the button is pressed.
+- **With Auctionator installed, nothing changes**: Auctionator does the scanning, the tab's button starts its scan, and the
   tab shows the same last-scan details. A scan this addon made earlier, before Auctionator was installed, is still used and is
   merged with Auctionator's prices day by day.
 - `/ahtg scan` starts a scan from chat. `/ahtg debug` says whether the client has the scan, whether the tab was made and how.

@@ -23,14 +23,15 @@ ScanTab.LABEL = "AH To Go"                  -- on the tab
 ScanTab.HEADER = "Auction House To Go"      -- the Auction House's title while it shows
 ScanTab.DELAY, ScanTab.RETRY, ScanTab.ATTEMPTS = 1, 0.5, 10     -- seconds after opening; seconds between tries; how many tries
 ScanTab.HINT_SECONDS = 20                   -- how long a message under the Scan button stays
+ScanTab.SILENCE = 1.5                       -- seconds after pressing Scan with Auctionator before it is taken that it did not start
 
 local AUCTIONATOR_LAST_TAB = "AuctionatorTabs_Auctionator"     -- LibAHTab's id of the last of Auctionator's tabs
 local PAD = 20
 local TAB_PADDING, MIN_TAB_WIDTH = 20, 70
 local INTRO_OWN = "A full scan reads every auction at once and updates the price of every item. The game allows one full scan "
   .. "every 15 minutes."
-local INTRO_AUCTIONATOR = "Auctionator does the scanning. The button presses its Full Scan, and Auction House To Go shows "
-  .. "what it finds."
+local INTRO_AUCTIONATOR = "Auctionator does the scanning. The button starts its scan, with its progress shown here, and Auction House "
+  .. "To Go shows what it finds."
 
 local generation = 0        -- bumped on each opening, so only the newest wait for Auctionator's tabs goes on
 local tab                   -- once the tab exists: { button, select }
@@ -202,10 +203,20 @@ end
 local function onScan()
   local result, left = A.AutoScan.ScanNow()
   if result == "started" then
-    if A.AutoScan.Backend() == "own" then
-      ScanTab.SetHint(nil)                    -- its own progress shows in the bar
-    else
-      ScanTab.SetHint("Asked Auctionator to scan. Its progress, or when it can scan next, shows on its tabs and in chat.")
+    ScanTab.SetHint(nil)                      -- the progress shows in the bar
+    if A.AutoScan.Backend() ~= "own" then
+      if A.AutoScan.listening then
+        -- Auctionator says it has started by firing an event; if none comes, it turned the request down (its full scan can run
+        -- once every 15 minutes) and said so in chat
+        A.After(ScanTab.SILENCE, function()
+          if A.AutoScan.Progress().state == "idle" then
+            ScanTab.SetHint("Auctionator did not start a scan. It says why in chat: its full scan can run once every 15 minutes.")
+            ScanTab.Refresh()
+          end
+        end)
+      else
+        ScanTab.SetHint("Asked Auctionator to scan. Its progress, or when it can scan next, shows on its tabs and in chat.")
+      end
     end
   else
     ScanTab.SetHint(A.AutoScan.Explain(result, left))
@@ -321,7 +332,7 @@ function ScanTab.Build()
     end
   end)
   f:SetScript("OnShow", function()
-    A.Scanner.Acknowledge()
+    A.AutoScan.Acknowledge()
     ScanTab.Refresh()
   end)
   f:Hide()
@@ -339,9 +350,9 @@ function ScanTab.Refresh()
   f.intro:SetText(own and INTRO_OWN or INTRO_AUCTIONATOR)
 
   -- the button, the status beside it and the bar
-  local progress = A.Scanner.Progress()
-  local busy = own and A.Scanner.Busy()
-  local can, why, left = true, nil, nil
+  local progress = A.AutoScan.Progress()                 -- (Auctionator's, or this addon's own)
+  local busy = A.AutoScan.Busy()
+  local can, why, left = not busy, nil, nil
   if own then can, why, left = A.Scanner.CanScan() end
   f.scanButton:SetEnabled(can)
   f.scanButton:SetLabel(busy and "Scanning..." or "Scan the Auction House")
@@ -349,21 +360,20 @@ function ScanTab.Refresh()
   local status
   if hint then
     status = hint.text
-  elseif own and progress.state ~= "idle" then
+  elseif progress.state ~= "idle" then
     status = progress.text
   elseif own and why == "unsupported" then
     status = A.AutoScan.Explain("unsupported")
   elseif own then
     status = ""
   else
-    status = "Press the button to start Auctionator's full scan."
+    status = "Press the button to start Auctionator's scan."
   end
   f.status:SetText(status)
   f.stopButton:SetShown(own and (progress.state == "waiting" or progress.state == "reading"))
-  f.bar:SetShown(own)
+  local width = f.bar:GetWidth() or 0
+  f.barFill:SetWidth(math.max(1, math.floor((width - 2) * math.min(1, math.max(0, progress.fraction)))))
   if own then
-    local width = f.bar:GetWidth() or 0
-    f.barFill:SetWidth(math.max(1, math.floor((width - 2) * math.min(1, math.max(0, progress.fraction)))))
     local text
     if why == "cooldown" then
       text = "The game allows the next full scan in " .. clock(left) .. "."

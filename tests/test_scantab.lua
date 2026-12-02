@@ -14,7 +14,30 @@ local ROWS = {
 
 local function plain(s) return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
--- o.auctionator = true: Auctionator is in the game. o.lib = true: LibAHTab is loaded (Auctionator brings it).
+-- Auctionator's event bus (Source/Utilities/EventBusMixin.lua) and the names of the events it fires for a scan.
+local EVENTS = {
+  full = { ScanStart = "replicate_scan_start", ScanProgress = "replicate_scan_progress", ScanComplete = "replicate_scan_complete",
+    ScanFailed = "replicate_scan_failed" },
+  browse = { ScanStart = "full_incremental_scan_start", ScanProgress = "full_incremental_scan_progress",
+    ScanComplete = "full_incremental_scan_complete", ScanFailed = "full_incremental_scan_failed" },
+}
+
+local function newBus()
+  local bus = { registered = {} }
+  function bus:Register(listener, names)
+    for _, name in ipairs(names) do
+      self.registered[name] = self.registered[name] or {}
+      table.insert(self.registered[name], listener)
+    end
+    return self
+  end
+  function bus.fire(name, ...)
+    for _, listener in ipairs(bus.registered[name] or {}) do listener:ReceiveEvent(name, ...) end
+  end
+  return bus
+end
+
+-- o.auctionator = true: Auctionator is in the game. o.bus = true: with its event bus. o.lib = true: LibAHTab is loaded (Auctionator brings it).
 -- o.noAH = true: there is no Auction House frame.
 local function setup(o)
   o = o or {}
@@ -40,6 +63,11 @@ local function setup(o)
     },
   })
   s.A, s.env = A, env
+  if o.auctionator and o.bus then
+    s.bus = newBus()
+    env.Auctionator.EventBus, env.Auctionator.FullScan = s.bus, { Events = EVENTS.full }
+    env.Auctionator.IncrementalScan = { Events = EVENTS.browse }
+  end
 
   if not o.noAH then
     local ahf = env.CreateFrame("Frame", "AuctionHouseFrame", env.UIParent)
@@ -452,7 +480,7 @@ test("with Auctionator the button presses its Full Scan, and the page says Aucti
   Stub.settle(s.env)
   H.eq(f.mode:GetText(), "Scanning with Auctionator")
   H.truthy(f.intro:GetText():find("Auctionator does the scanning", 1, true))
-  H.falsy(f.bar:IsShown(), "Auctionator shows its own progress")
+  H.truthy(f.bar:IsShown(), "the bar is for Auctionator's progress too")
   H.falsy(f.intervalCycle:IsShown() or f.keepCycle:IsShown(), "its interval and history are its own")
   H.truthy(f.ownNote:IsShown())
   f.scanButton.__scripts.OnClick(f.scanButton)
@@ -467,4 +495,90 @@ test("with Auctionator the button presses its Full Scan, and the page says Aucti
   s.now = s.now + 20
   f.__scripts.OnUpdate(f, 1)
   H.falsy(f.status:GetText():find("Asked", 1, true), "and goes: " .. f.status:GetText())
+end)
+
+-- With Auctionator's scan, the tab shows its progress as Auctionator's own tab does (the events are in test_scanprogress.lua)
+local function withBus()
+  local s = setup({ auctionator = true, lib = true, bus = true })
+  s.A.AutoScan.dismissed = true
+  s.A.Set("autoScan", false)
+  local frame = { started = 0, IsAutoscanReady = function() return true end }
+  function frame:InitiateScan() self.started = self.started + 1; if self.onStart then self.onStart() end end
+  s.env.Auctionator.State.FullScanFrameRef = frame
+  s.env.Auctionator.State.IncrementalScanFrameRef = frame
+  s.env.Auctionator.Config.Options.REPLICATE_SCAN = "r"
+  local get = s.env.Auctionator.Config.Get
+  s.env.Auctionator.Config.Get = function(o) if o == "r" then return true end return get(o) end
+  s.frame = frame
+  s.A.FireEvent("AUCTION_HOUSE_SHOW")
+  s.auctionatorTabs()
+  s.flush()
+  s.lib:SetSelected("AuctionHouseToGoScan")
+  Stub.settle(s.env)
+  return s, s.tab()
+end
+
+test("the tab shows how far Auctionator's scan has got, and the button waits for it", function()
+  local s, f = withBus()
+  H.truthy(s.A.AutoScan.listening, "listening since the Auction House opened")
+  H.eq(f.status:GetText(), "Press the button to start Auctionator's scan.")
+  local empty = f.barFill:GetWidth()
+  s.frame.onStart = function() s.bus.fire(EVENTS.full.ScanStart) end
+  f.scanButton.__scripts.OnClick(f.scanButton)
+  H.eq(s.frame.started, 1)
+  H.eq(f.status:GetText(), "Auctionator is scanning: 0%")
+  H.falsy(f.scanButton:IsEnabled(), "not while it scans")
+  H.eq(f.scanButton.label:GetText(), "Scanning...")
+  H.falsy(f.stopButton:IsShown(), "Auctionator's scan is not this addon's to stop")
+  s.bus.fire(EVENTS.full.ScanProgress, 0.5)
+  H.eq(f.status:GetText(), "Auctionator is scanning: 50%")
+  H.near(f.barFill:GetWidth(), math.floor((f.bar:GetWidth() - 2) * 0.5), 1)
+  H.truthy(f.barFill:GetWidth() > empty)
+  s.bus.fire(EVENTS.full.ScanComplete, {})
+  H.eq(f.status:GetText(), "Done.")
+  H.truthy(f.scanButton:IsEnabled())
+  H.near(f.barFill:GetWidth(), f.bar:GetWidth() - 2, 1)
+end)
+
+test("a browse scan's progress shows the same way, and a failed one says so", function()
+  local s, f = withBus()
+  s.bus.fire(EVENTS.browse.ScanStart)
+  s.bus.fire(EVENTS.browse.ScanProgress, 0.25)
+  H.eq(f.status:GetText(), "Auctionator is scanning: 25%")
+  s.bus.fire(EVENTS.browse.ScanFailed)
+  H.eq(f.status:GetText(), "Auctionator's scan did not finish.")
+  H.truthy(f.scanButton:IsEnabled())
+end)
+
+test("a scan Auctionator started by itself (its auto-scan) shows on the page too", function()
+  local s, f = withBus()
+  s.bus.fire(EVENTS.full.ScanStart)
+  s.bus.fire(EVENTS.full.ScanProgress, 0.8)
+  H.eq(f.status:GetText(), "Auctionator is scanning: 80%")
+  H.falsy(f.scanButton:IsEnabled())
+end)
+
+test("the end of a scan is cleared when the page is shown again", function()
+  local s, f = withBus()
+  s.bus.fire(EVENTS.full.ScanStart)
+  s.bus.fire(EVENTS.full.ScanComplete, {})
+  H.eq(f.status:GetText(), "Done.")
+  f:Hide(); f:Show()
+  H.eq(f.status:GetText(), "Press the button to start Auctionator's scan.")
+end)
+
+test("when Auctionator turns the request down the page says so, but not when it started", function()
+  local s, f = withBus()
+  f.scanButton.__scripts.OnClick(f.scanButton)                  -- Auctionator does nothing: no event comes
+  H.eq(s.frame.started, 1)
+  H.falsy(f.status:GetText():find("did not start", 1, true), "not at once: events may still be on their way")
+  s.flush()
+  H.truthy(f.status:GetText():find("Auctionator did not start a scan", 1, true), f.status:GetText())
+  H.truthy(f.status:GetText():find("15 minutes", 1, true))
+  -- and when it does start
+  local t, g = withBus()
+  t.frame.onStart = function() t.bus.fire(EVENTS.full.ScanStart) end
+  g.scanButton.__scripts.OnClick(g.scanButton)
+  t.flush()
+  H.falsy(g.status:GetText():find("did not start", 1, true), g.status:GetText())
 end)

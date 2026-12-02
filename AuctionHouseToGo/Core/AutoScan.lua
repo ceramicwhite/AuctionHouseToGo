@@ -177,6 +177,7 @@ end
 -- The Auction House has just opened. Several events announce this, so each call replaces the
 -- last: only the newest pending check runs, which keeps it to one scan (or one reminder) per visit.
 function AutoScan.OnOpened()
+  AutoScan.ListenToAuctionator()                    -- (in case Auctionator made its event bus after this addon looked)
   generation = generation + 1
   openedAt = now()
   local mine = generation
@@ -208,7 +209,108 @@ function AutoScan.OnClosed()
   reminder = nil
 end
 
+-- ---------------------------------------------------------------------------
+-- How far a scan has got
+-- ---------------------------------------------------------------------------
+-- Auctionator fires events on its own event bus as a scan goes (Source/Utilities/EventBusMixin.lua): for the full (replicate) scan
+-- and for the browse (incremental) scan, a start, a progress with a fraction from 0 to 1, a completion and a failure, which is
+-- what its own tab's percentage is drawn from. Auction House To Go registers a listener on the same bus and keeps the last of them,
+-- so its tab and the window's status strip can show the same progress. The listener runs inside Auctionator's own call, so
+-- nothing it does may ever raise an error there: all of it is guarded, and it only ever reads what it is given.
+AutoScan.STALL = 120        -- seconds with no word from a scan that is running, after which it is no longer shown as running
+AutoScan.listening = false
+
+local mirror = { state = "idle", fraction = 0, at = 0 }     -- state: idle | running | done | failed
+local listener = {}
+local roleOf = {}                                          -- [Auctionator's event name] = "start" | "progress" | "complete" | "failed"
+
+function listener:ReceiveEvent(event, data)
+  pcall(function()
+    local role = roleOf[event]
+    if not role then return end
+    if role == "start" then
+      mirror.state, mirror.fraction = "running", 0
+    elseif role == "progress" then
+      local fraction = tonumber(data)
+      if not fraction or fraction ~= fraction then return end        -- not a number: nothing to show
+      mirror.state, mirror.fraction = "running", math.min(1, math.max(0, fraction))
+    elseif role == "complete" then
+      mirror.state, mirror.fraction = "done", 1
+    else
+      mirror.state = "failed"
+    end
+    mirror.at = now()
+    A.Bus.Fire("SCAN_STATE")
+    if role == "complete" then
+      -- the prices are saved: the window reads them, a moment later and outside Auctionator's own call
+      A.After(0.5, function()
+        if A.Controller and A.Controller.CheckForNewData then A.Controller.CheckForNewData(true) end
+      end)
+    end
+  end)
+end
+
+-- Registers the listener on Auctionator's event bus. Safe to call any number of times. Returns whether it is listening: false when
+-- this Auctionator has no such bus (or not the events), which only means no progress is shown.
+function AutoScan.ListenToAuctionator()
+  if AutoScan.listening then return true end
+  local auctionator = A.env.Auctionator
+  local bus = type(auctionator) == "table" and auctionator.EventBus
+  if type(bus) ~= "table" or type(bus.Register) ~= "function" then return false end
+  local names, roles = {}, {}
+  for _, group in ipairs({ "FullScan", "IncrementalScan" }) do
+    local events = type(auctionator[group]) == "table" and auctionator[group].Events
+    if type(events) == "table" then
+      for field, role in pairs({ ScanStart = "start", ScanProgress = "progress", ScanComplete = "complete", ScanFailed = "failed" }) do
+        local name = events[field]
+        if type(name) == "string" then
+          names[#names + 1] = name
+          roles[name] = role
+        end
+      end
+    end
+  end
+  if #names == 0 then return false end
+  if not pcall(bus.Register, bus, listener, names) then return false end
+  for name, role in pairs(roles) do roleOf[name] = role end
+  AutoScan.listening = true
+  return true
+end
+
+-- { state, fraction (0 to 1), text } for the scan under way or the last one: Auctionator's, or Auction House To Go's own.
+-- state: "idle" | "running" | "done" | "failed" for Auctionator's (the own scanner's states are in Scanner.Progress).
+function AutoScan.Progress()
+  if AutoScan.Backend() == "own" then return A.Scanner.Progress() end
+  local state = mirror.state
+  if state == "running" and now() - mirror.at > AutoScan.STALL then state = "idle" end
+  if state == "running" then
+    return { state = state, fraction = mirror.fraction,
+      text = string.format("Auctionator is scanning: %d%%", math.floor(mirror.fraction * 100 + 1e-6)) }
+  elseif state == "done" then
+    return { state = state, fraction = 1, text = "Done." }
+  elseif state == "failed" then
+    return { state = state, fraction = mirror.fraction, text = "Auctionator's scan did not finish." }
+  end
+  return { state = "idle", fraction = 0, text = "" }
+end
+
+function AutoScan.Busy()
+  if AutoScan.Backend() == "own" then return A.Scanner.Busy() end
+  return AutoScan.Progress().state == "running"
+end
+
+-- The end of the last scan (done, or why it failed) has been seen: back to ready. A scan still running is left as it is.
+function AutoScan.Acknowledge()
+  if AutoScan.Backend() == "own" then return A.Scanner.Acknowledge() end
+  local state = AutoScan.Progress().state
+  if state == "done" or state == "failed" or (state == "idle" and mirror.state ~= "idle") then
+    mirror.state, mirror.fraction = "idle", 0
+    A.Bus.Fire("SCAN_STATE")
+  end
+end
+
 function AutoScan.Start()
+  AutoScan.ListenToAuctionator()
   A.RegisterEvent("AUCTION_HOUSE_SHOW", function() AutoScan.OnOpened() end)
   -- the newer way the game announces it; also what Auctionator itself listens to
   A.RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", function(_, paneType)
