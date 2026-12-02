@@ -61,7 +61,6 @@ function Main.OnDataReloaded()
   local tracked = A.History.TrackedIDs({ A.Ledger.ItemSet(), A.Inventory.Totals() })
   A.History.Snapshot(A.Adapter, tracked, A.Adapter.Today(), A.Get("historyKeepDays") or 365)
   if added > 0 or pruned > 0 then A.Bus.Fire("LEDGER_UPDATED") end
-  A.Kept.Sync()                           -- Auctionator's prices are copied after each of its scans, in case it is not there next time
 end
 
 -- Copy a scan the optional Zygor Guides has made since the last copy (Data/Zygor.lua), and show it. Zygor may still be
@@ -122,7 +121,6 @@ function Main.Reset(what)
     A.Recents.Clear()
   elseif what == "scans" then
     A.ScanStore.Reset()
-    A.Kept.Reset()
     A.Controller.CheckForNewData(true)
   elseif what == "zygor" then
     A.Zygor.Reset()

@@ -203,7 +203,7 @@ end)
 local function forever(active, faction, realmName)
   return load({
     Auctionator = false,
-    WOW_PROJECT_ID = 19, WOW_PROJECT_MAINLINE = 1,
+    WOW_PROJECT_ID = 18, WOW_PROJECT_MAINLINE = 1,
     GetRealmName = function() return realmName or "" end,
     UnitFactionGroup = function() return faction end,
     RegionalUniqueNamesEnabled = function() return true end,

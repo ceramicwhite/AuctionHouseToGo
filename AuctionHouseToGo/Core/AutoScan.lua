@@ -131,7 +131,7 @@ function AutoScan.Explain(result, left)
     return string.format("The game allows one full scan every 15 minutes. The next can start in %d:%02d.", math.floor(left / 60), left % 60)
   end
   if AutoScan.Backend() == "own" then
-    return "This version of the game has no full scan that Auction House To Go can use."
+    return "This version of the game has no scan that Auction House To Go can use."
   end
   return "Auctionator's scan could not be started from here. Press Full Scan on Auctionator's tab of the Auction House."
 end

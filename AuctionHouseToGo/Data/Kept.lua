@@ -1,65 +1,32 @@
 local ADDON, A = ...
 
--- Auction House To Go's own copy of Auctionator's prices. A disabled addon's saved data is not loaded at all, so without a copy of
--- its own this addon, started with Auctionator disabled, would see only what Zygor had (hours older) and call that the last scan, and
--- every item only Auctionator knew would be gone. So after each scan of Auctionator's (see Main.OnDataReloaded) its prices and
--- the time of its newest scan are copied into AHTG_DB.kept, the same way the other sources are kept ("last|day,low,high,qty;..." per
--- key, one bucket for each faction and realm). It is read only when Auctionator is NOT installed: while it is, Auctionator's own data
--- is the live one and this copy is just insurance. Each copy replaces the last, so what Auctionator dropped is dropped here too.
+-- The market the addon last wrote to its saved file, read back when Auctionator is not installed. A disabled addon's saved data is not
+-- loaded at all, so started with Auctionator disabled this addon would see only what Zygor had (hours older) and call that the
+-- last scan, and every item only Auctionator knew would be gone. The saved-file copy (Core/Export.lua) is written at every logout
+-- from everything the addon knows, Auctionator's prices included, and carries the time of the newest scan behind it
+-- (AHTG_DB.export.lastScan), so it is the addon's own record of the last scan: this module is a source of prices that reads it. It
+-- keeps nothing of its own (a second copy of the market would double the saved file, and the game's saved-variable files have a
+-- limit on how many different values one can hold).
 --
--- AHTG_DB.kept = {
---   realms = { [faction - realm] = { [item key] = "last|day,low,high,qty;..." } },
---   scans  = { [faction - realm] = the time of the Auctionator scan the copy is of },
--- }
--- The table is made by the first copy and not before: reading never creates it. Only Auctionator's own series go in, never Zygor's or
--- this addon's own scan's (those have copies of their own), so nothing is kept twice over.
+-- It is read only without Auctionator: while Auctionator is there its own data is the live one. It is read only for the market it is
+-- of (the realm and faction the block was written for), never another's. It needs "Include a copy of the prices in the saved file" on
+-- in Options, since that is what writes the block. Each logout rewrites the block from the sources, this one among them, with the days
+-- past the history window dropped, so nothing in it outlives the window.
 local Kept = {}
 A.Kept = Kept
 Kept.name = "kept"           -- what Adapter.LastScan calls it
 
-local CHUNK, BUDGET_MS = 500, 6
-local generation = 0         -- bumped when a copy starts or is erased, so one that was taken over stops quietly
-local inflight = false
-
-local function peek()
-  local db = A.db
-  return db and type(db.kept) == "table" and db.kept or nil
-end
-
-local function store()
-  local db = A.db
-  if not db then return nil end
-  if type(db.kept) ~= "table" then db.kept = {} end
-  for _, field in ipairs({ "realms", "scans" }) do
-    if type(db.kept[field]) ~= "table" then db.kept[field] = {} end
-  end
-  return db.kept
-end
-
-local function bucketKey() return A.ScanStore.Bucket() end
-
--- The copy is read only without Auctionator.
 local function active() return not A.Adapter.Installed() end
 
--- This faction and realm's { [key] = text } and its name, or nil. The game may name the market differently with no Auctionator
--- (the name is worked out, Adapter.Realm) than Auctionator did when the copy was made: the one market of this faction that is
--- kept is then the one, rather than nothing. With two of them there is no telling which, and none is used.
-local function bucket()
-  local s = peek()
-  local realms = s and type(s.realms) == "table" and s.realms
-  if not realms then return nil end
-  local name = bucketKey()
-  if type(realms[name]) == "table" then return realms[name], name end
-  local faction = name:match("^(.-) %- ")
-  if not faction then return nil end
-  local only, count = nil, 0
-  for other, t in pairs(realms) do
-    if type(t) == "table" and other:sub(1, #faction + 3) == faction .. " - " then
-      only, count = other, count + 1
-    end
-  end
-  if count == 1 then return realms[only], only end
-  return nil
+-- The saved-file block, if it is of this player's market.
+local function block()
+  local e = A.db and A.db.export
+  if type(e) ~= "table" or type(e.market) ~= "table" then return nil end
+  local realm = A.Adapter.Realm()
+  if realm ~= nil and e.realm ~= realm then return nil end
+  local faction = A.env.UnitFactionGroup and A.env.UnitFactionGroup("player")
+  if faction and e.faction and e.faction ~= faction then return nil end
+  return e
 end
 
 local function cutoff() return A.Adapter.Today() - A.Adapter.HistoryDays() end
@@ -67,10 +34,10 @@ local function cutoff() return A.Adapter.Today() - A.Adapter.HistoryDays() end
 function Kept.Keys()
   local out = {}
   if not active() then return out end
-  local t = bucket()
-  if not t then return out end
+  local e = block()
+  if not e then return out end
   local limit = cutoff()
-  for key, text in pairs(t) do
+  for key, text in pairs(e.market) do
     -- the newest day is read from the text: a key with nothing inside the window is not offered
     local newest = type(text) == "string" and tonumber(text:match(";(%d+),[^;]*$") or text:match("|(%d+),[^;]*$"))
     if newest and newest > limit then out[#out + 1] = key end
@@ -80,8 +47,8 @@ end
 
 function Kept.Series(key)
   if not active() then return nil end
-  local t = bucket()
-  local series = t and t[key] and A.Export.Unpack(t[key])
+  local e = block()
+  local series = e and e.market[key] and A.Export.Unpack(e.market[key])
   if not series then return nil end
   A.Export.TrimDays(series, cutoff())
   if #series.days == 0 then return nil end
@@ -89,94 +56,22 @@ function Kept.Series(key)
   return series
 end
 
--- The time of the Auctionator scan the copy is of; nil with Auctionator there, or when nothing is kept.
+-- The time of the newest scan the saved block is of; nil with Auctionator there, or when the block does not say.
 function Kept.LastScan()
   if not active() then return nil end
-  local t, name = bucket()
-  local s = peek()
-  return t and tonumber(s.scans and s.scans[name]) or nil
-end
-
-function Kept.Syncing() return inflight end
-
--- Copies Auctionator's prices when it has scanned since the last copy. Returns "off" (Auctionator is not there, or its data is not
--- loaded) | "unchanged" (nothing new, or no scan time to date the copy by) | "busy" (a copy is under way) | "done" | "started" (a
--- slice a frame). opts.now does it all before returning and takes over one under way (for logout, which has no later frames).
-function Kept.Sync(opts)
-  opts = opts or {}
-  if not (A.Adapter.Installed() and A.Adapter.IsReady()) then return "off" end
-  local at = A.Adapter.OwnScanTime()
-  if not at then return "unchanged" end
-  local name = bucketKey()
-  local s = peek()
-  if s and type(s.realms) == "table" and type(s.realms[name]) == "table" and (tonumber(s.scans and s.scans[name]) or 0) >= at then
-    return "unchanged"
-  end
-  if inflight and not opts.now then return "busy" end
-  local realm = A.Adapter.RealmData()
-  if not realm then return "off" end
-  local keys = {}
-  for key, value in pairs(realm) do
-    if type(value) == "table" and A.Adapter.ParseKey(key) then keys[#keys + 1] = key end
-  end
-
-  generation = generation + 1
-  local mine = generation
-  inflight = true
-  local fresh, finished = {}, false
-  local i = 1
-  local step
-  local function slice()
-    local cap, budget = CHUNK, BUDGET_MS
-    if opts.now then cap, budget = math.huge, math.huge end
-    i = A.RunBudgeted(i, #keys, cap, budget, function(k)
-      local series = A.Adapter.AuctionatorSeries(keys[k])
-      if series and #series.days > 0 then fresh[keys[k]] = A.Export.Pack(series) end
-    end)
-    if i <= #keys then
-      A.After(0, step)
-      return
-    end
-    local st = store()                       -- whole: only now does it go into the saved data, replacing the last copy
-    if st then
-      st.realms[name] = fresh
-      st.scans[name] = at
-    end
-    inflight, finished = false, true
-  end
-  -- an error in a slice must not leave this copy marked as under way (every later one would be turned away as busy)
-  step = function()
-    if mine ~= generation then return end
-    local ok, err = pcall(slice)
-    if not ok then
-      if mine == generation then inflight = false end
-      error(err, 0)
-    end
-  end
-  step()
-  return finished and "done" or "started"
-end
-
--- At logout there are no later frames: a copy under way is finished now, so the saved file has it.
-function Kept.Flush()
-  if inflight then Kept.Sync({ now = true }) end
-end
-
-function Kept.Reset()
-  generation = generation + 1
-  inflight = false
-  local s = peek()
-  if s then s.realms, s.scans = {}, {} end
+  local e = block()
+  return e and tonumber(e.lastScan) or nil
 end
 
 -- One line for /ahtg debug.
 function Kept.DebugLine()
-  local s = peek()
-  local t, name = bucket()
-  if not t then return "Saved copy of Auctionator's prices: none yet (made after Auctionator's next scan)" end
+  local e = A.db and A.db.export
+  if type(e) ~= "table" or type(e.market) ~= "table" then
+    return "Saved market: none yet (it is written when you log out or /reload)"
+  end
   local count = 0
-  for _ in pairs(t) do count = count + 1 end
-  local at = tonumber(s.scans and s.scans[name])
-  return string.format("Saved copy of Auctionator's prices: %d items from the scan of %s%s", count,
-    at and A.Format.DateTime(at) or "an unknown time", active() and " (in use: Auctionator is not installed)" or "")
+  for _ in pairs(e.market) do count = count + 1 end
+  local state = active() and (block() and ", in use: Auctionator is not installed" or ", NOT in use: it is of another market") or ""
+  return string.format("Saved market: %d items for %s, as of the scan of %s%s", count, tostring(e.realm),
+    tonumber(e.lastScan) and A.Format.DateTime(tonumber(e.lastScan)) or "an unknown time", state)
 end

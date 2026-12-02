@@ -31,6 +31,12 @@ local function setup(o)
     end
   end
   s.api = Fx.replicateAPI(s.rows)
+  if o.browse then                                    -- the game answers browse scans too
+    s.pages = o.pages or { { { itemKey = Fx.itemKey(12359), minPrice = 11000, totalQuantity = 25 },
+      { itemKey = Fx.itemKey(10620), minPrice = 150, totalQuantity = 3 } } }
+    s.browse = Fx.browseAPI(s.pages)
+    for k, v in pairs(s.browse) do s.api[k] = v end
+  end
   local A, env = Boot.boot({
     fixture = fixture,
     saved = o.saved,
@@ -41,7 +47,7 @@ local function setup(o)
     },
   })
   s.A, s.env = A, env
-  A.Set("scanMethod", "full")                         -- (the full-list scan: the browse scan has its own tests, test_browsescan.lua)
+  A.Set("scanMethod", o.browse and "browse" or "full")     -- (most of these drive the full-list scan; the browse scan's own are in test_browsescan.lua)
   if not o.reminderDefault then A.Set("scanReminder", true) end      -- (off until the player turns it on)
   env.AuctionHouseFrame = { IsShown = function() return s.shown end }
   -- runs the timers a frame or a few seconds away, and not the minute a scan waits for the game's answer (the fake timer
@@ -51,7 +57,7 @@ local function setup(o)
     while again do
       again = false
       for i, item in ipairs(queue) do
-        if item.sec < A.Scanner.TIMEOUT then
+        if item.sec < 5 then          -- not the 5 s watch of a browse scan (it keeps itself going) nor the minute-long timeouts
           table.remove(queue, i)
           item.fn()
           again = true
@@ -130,6 +136,38 @@ test("opening the Auction House scans it, and the prices appear in the addon", f
   local onAH, atLow, fromScan = s.A.Controller.Depth(12359)
   H.eq({ onAH, atLow, fromScan }, { 25, 20, true }, "the count at the lowest price comes from the scan")
   H.truthy(s.text():find("Scan done: 3 items priced from 4 auctions", 1, true), s.text())
+end)
+
+test("with the default method, opening the Auction House starts a browse scan, and the prices appear when the game has answered", function()
+  local s = setup({ browse = true })
+  s.open()
+  s.flush()
+  H.eq(s.browse.queries, 1, "the scan Auctionator's own default scan makes, asked of the game")
+  H.eq(s.api.requested, 0, "and not the full list")
+  H.eq(s.A.AutoScan.last, "started")
+  s.browse.deliver(s.A)
+  s.flush()
+  H.eq(s.A.Scanner.State(), "done")
+  H.eq(s.A.Controller.PriceOf(12359), 11000)
+  H.eq(s.A.Controller.PriceOf(10620), 150)
+  local scan = s.A.Controller.LastScan()
+  H.eq({ scan.time, scan.kind }, { Fx.NOW, "ahtg" })
+  H.truthy(s.text():find("Scan done: 2 items priced (28 listed)", 1, true), s.text())
+end)
+
+test("Scan Now and /ahtg scan start a browse scan too, and the reminder asks for one", function()
+  local s = setup({ browse = true })
+  s.A.Set("autoScan", false)
+  s.open()
+  s.flush()
+  local dlg = reminder(s)
+  H.truthy(dlg, "no prices: the reminder shows")
+  dlg.confirmButton:Click()
+  H.eq(s.browse.queries, 1)
+  s.browse.deliver(s.A)
+  H.eq(s.A.Scanner.State(), "done")
+  s.A.Slash.Handle("scan")
+  H.eq(s.browse.queries, 2, "no wait between browse scans")
 end)
 
 test("no reminder asks for a scan the auto-scan has just started", function()
@@ -234,7 +272,7 @@ test("a client with no full scan says so instead of failing", function()
   s.A.Set("autoScan", false)
   H.eq(s.A.AutoScan.ScanNow(), "unsupported")
   s.A.Slash.Handle("scan")
-  H.truthy(s.text():find("no full scan that Auction House To Go can use", 1, true), s.text())
+  H.truthy(s.text():find("no scan that Auction House To Go can use", 1, true), s.text())
   s.open(); s.flush()
   H.eq(s.A.AutoScan.last, nil, "auto-scan is off here")
   s.A.Set("autoScan", true)
@@ -301,14 +339,16 @@ test("with Auctionator installed, login trims the prices an earlier own scan lef
   H.eq(s.A.ScanStore.Series("777"), nil, "day 900 is far outside Auctionator's 21 days")
 end)
 
-test("Auctionator's scan is kept in the addon's own data, and with Auctionator disabled that is the last scan and the prices, not Zygor's", function()
+test("Auctionator's scan is in the saved market, and with Auctionator disabled that is the last scan and the prices, not Zygor's", function()
   local s = setup({ auctionator = true })
-  s.A.Main.OnDataReloaded()
-  H.truthy(s.A.db.kept and next(s.A.db.kept.realms), "copied after the scan")
-  H.eq(s.A.db.kept.scans["Horde - TestRealm"], Fx.NOW - 7200)
+  s.A.FireEvent("PLAYER_LOGOUT")
+  H.truthy(s.A.db.export and s.A.db.export.market["12359"], "written at logout")
+  H.eq(s.A.db.export.lastScan, Fx.NOW - 7200)
   -- Zygor's copy, hours older, is in the saved data too
   s.A.db.zygor = { realms = { ["Horde - TestRealm Horde"] = { ["12359"] = "9000|1004,9000,9000,5" } },
     scans = { ["Horde - TestRealm Horde"] = Fx.NOW - 17 * 3600 }, seen = {} }
+  -- the market was written for Auctionator's name of it, which the game names the same way
+  s.A.db.export.realm = "TestRealm Horde"
   -- the next session, with Auctionator disabled
   local t = setup({ saved = s.A.db })
   local scan = t.A.Controller.LastScan()

@@ -157,16 +157,6 @@ test("the count at the lowest price is not recorded: a browse result does not sa
   H.truthy(A.ScanStore.Series("12359"))
 end)
 
-test("a list longer than the first batch is not a new search, so it does not start the scan over", function()
-  local many = {}
-  for i = 1, 501 do many[i] = item(1000 + i, 100, 1) end
-  local A, env, api = boot({ pages = { many } })
-  A.Scanner.Start()
-  api.deliver(A)
-  H.eq(A.Scanner.State(), "waiting", "nothing was taken from it")
-  H.eq(A.ScanStore.Count(), 0)
-end)
-
 test("the game's own searches are not mistaken for the scan: results before the query was sent are ignored", function()
   local A, env, api = boot()
   api.shown = 1
@@ -219,6 +209,9 @@ test("a game that never answers ends the scan after thirty seconds of silence, a
   flush(timer, 5)
   H.eq(A.Scanner.State(), "waiting", "not yet")
   clock.now = clock.now + 20
+  flush(timer, 5)
+  H.eq(A.Scanner.State(), "waiting", "the first thirty seconds: the query is sent once more (see the test of that)")
+  clock.now = clock.now + 31
   flush(timer, 5)
   H.eq(A.Scanner.State(), "failed")
   H.truthy(A.Scanner.Message():find("did not answer", 1, true), A.Scanner.Message())
@@ -327,4 +320,106 @@ test("diagnostics say which method, whether the game has it, and how the events 
   local text = table.concat(A.Scanner.DebugLines(), "\n")
   H.truthy(text:find("browse", 1, true), text)
   H.truthy(text:find("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", 1, true), text)
+end)
+
+-- ---------------------------------------------------------------------------
+-- From the review of the browse scan
+-- ---------------------------------------------------------------------------
+test("logging out while a browse scan is being saved finishes the save without inventing a count at the lowest price", function()
+  local many = {}
+  for i = 1, 700 do many[i] = item(2000 + i, 100, 7) end
+  local A, env, api, _, timer = boot({ pages = { many } })
+  A.Scanner.Start()
+  api.deliver(A)
+  H.eq(A.Scanner.State(), "saving", "part way: a slice a frame")
+  A.Scanner.Flush()
+  H.eq(A.ScanStore.Count(), 700)
+  H.eq(A.Depth.Get("2001"), nil, "seven were listed, but not how many at the lowest price: nothing is claimed")
+end)
+
+test("a stray answer to a full-list request does not take over a browse scan that is waiting", function()
+  local A, env, api = boot()
+  A.Scanner.Start()
+  A.FireEvent("REPLICATE_ITEM_LIST_UPDATE")
+  H.eq(A.Scanner.State(), "waiting")
+  api.deliver(A)
+  H.eq(A.Scanner.State(), "done")
+end)
+
+test("a refused query is reported as a failure by Start itself, so the automatic scan and Scan Now do not call it started", function()
+  local A, env, api = boot()
+  api.SendBrowseQuery = function() error("not now") end
+  H.eq(A.Scanner.Start(), "failed")
+end)
+
+test("the first page is the first page, however long, and only later lists that long are not new searches", function()
+  local many = {}
+  for i = 1, 501 do many[i] = item(3000 + i, 100, 2) end
+  local A, env, api, _, timer = boot({ pages = { many } })
+  A.Scanner.Start()
+  api.deliver(A)
+  flush(timer, 1)                                  -- (501 keys are saved a slice of 500 at a time)
+  H.eq(A.Scanner.State(), "done", "a first page of 501 rows is taken")
+  H.eq(A.ScanStore.Count(), 501)
+  local B, benv, bapi = boot({ pages = { { item(12359, 11000, 40) }, { item(10620, 150, 3) } } })
+  B.Scanner.Start()
+  bapi.deliver(B)
+  bapi.shown = 2
+  local big = {}
+  for i = 1, 501 do big[i] = item(4000 + i, 100, 1) end
+  bapi.GetBrowseResults = function() return big end
+  B.FireEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+  H.eq(B.Scanner.State(), "reading", "a long list after the first is the game's list growing, not a new search")
+end)
+
+test("a new first batch in the middle of the scan starts the tally over, so nothing is counted twice", function()
+  local p1 = { item(12359, 11000, 40) }
+  local A, env, api = boot({ pages = { p1, { item(10620, 150, 3) } } })
+  A.Scanner.Start()
+  api.deliver(A)
+  A.FireEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")      -- the game sends the first page again
+  api.deliver(A)
+  H.eq(A.Scanner.State(), "done")
+  H.eq(A.Scanner.Result().auctions, 43, "40 and 3, once each")
+end)
+
+test("a page that never comes is asked for once more before the scan is given up", function()
+  local A, env, api, clock, timer = boot({ pages = { { item(12359, 11000, 40) }, { item(10620, 150, 3) } } })
+  A.Scanner.Start()
+  clock.now = clock.now + 31
+  flush(timer, 5)
+  H.eq(A.Scanner.State(), "waiting", "the first silence: the query is sent again, once")
+  H.eq(api.queries, 2)
+  clock.now = clock.now + 31
+  flush(timer, 5)
+  H.eq(A.Scanner.State(), "failed")
+  -- and later in the scan: the next page is asked for again
+  local B, benv, bapi, bclock, btimer = boot({ pages = { { item(12359, 11000, 40) }, { item(10620, 150, 3) } } })
+  B.Scanner.Start()
+  bapi.deliver(B)
+  H.eq(bapi.more, 1)
+  bclock.now = bclock.now + 31
+  flush(btimer, 5)
+  H.eq(bapi.more, 2)
+  H.eq(B.Scanner.State(), "reading")
+  bapi.deliver(B)
+  H.eq(B.Scanner.State(), "done", "and when it comes the scan goes on")
+end)
+
+test("a count at the lowest price from before is not shown against a browse scan's new total", function()
+  local A, env, api = boot({ pages = { { item(12359, 11000, 50) } } })
+  A.Depth.Record("12359", 11000, 3, 40, 1004, true)
+  H.eq(A.Depth.Get("12359"), 11000)
+  A.Scanner.Start()
+  api.deliver(A)
+  H.eq(A.Depth.Get("12359"), nil, "the old count described a scan that is not the latest")
+end)
+
+test("the summary calls a browse scan's figure what it is: units listed, not auctions", function()
+  local A, env, api = boot({ pages = { { item(12359, 11000, 40), item(10620, 150, 300) } } })
+  A.Scanner.Start()
+  api.deliver(A)
+  local said = plain(env.printed[#env.printed])
+  H.truthy(said:find("2 items priced", 1, true) and said:find("340 listed", 1, true), said)
+  H.falsy(said:find("auctions", 1, true), said)
 end)

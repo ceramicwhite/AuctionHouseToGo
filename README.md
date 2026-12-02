@@ -76,10 +76,10 @@ New finds has its own confidence: if most of a whole category looks new at once,
 Sales and purchases from before you installed Auction House To Go cannot be recovered.
 
 ### Scans by itself when you do not use Auctionator
-Auctionator is optional. With no Auctionator installed, Auction House To Go makes its own full scan of the Auction House and keeps the prices, so you can browse, search and track your items all the same.
-- **An Auction House To Go tab** on the Auction House, to the right of Auctionator's tabs (or after the game's own tabs when Auctionator is not there). **Scan the Auction House** reads every auction at once, with a progress bar, how long until the game allows the next scan (it allows one every 15 minutes), when the last scan was, how many auctions it read and how many items it priced.
+Auctionator is optional. With no Auctionator installed, Auction House To Go scans the Auction House itself and keeps the prices, so you can browse, search and track your items all the same.
+- **An Auction House To Go tab** on the Auction House, to the right of Auctionator's tabs (or after the game's own tabs when Auctionator is not there). **Scan the Auction House** reads what the Auction House lists, item by item, the way Auctionator's own scan does (the "Browse" method, which you can repeat as often as you like), with a progress bar, when the last scan was, how many units it read and how many items it priced. Choose "Full list" on the tab instead and it asks the game for every auction at once, which the game allows once every 15 minutes (the tab then counts down to the next).
 - The options that matter at the Auction House: scan automatically when it opens, ask when the prices are a day old, how often the automatic scan may run, and how many days of price history to keep (7, 14, 21 or 30). The first two, and whether the tab is shown at all, are in the Options window too.
-- The prices are kept per faction and realm, day by day, so the price history, the biggest movers, the count at the lowest price and everything else work as they do with Auctionator. If you also use Auctionator, it does the scanning and nothing changes.
+- The prices are kept per faction and realm, day by day, so the price history, the biggest movers and everything else work as they do with Auctionator. (A browse scan does not say how many sit at the lowest price, so "At lowest" stays empty until a full-list scan; with Auctionator it is filled from its scans as before.) If you also use Auctionator, it does the scanning and nothing changes.
 - **Progress** for any scan: the tab's bar and status line follow the scan (Auction House To Go's own, or Auctionator's, whether you started it from the tab, from Auctionator or by auto-scan), and the strip at the top of the window says "Scanning 42%" while one runs, so you can watch it without opening the tab.
 - Type `/ahtg scan` to start a scan from chat while you are at the Auction House.
 - It keeps prices of its own scans in the addon's saved data. `/ahtg reset scans confirm` erases them.
@@ -133,7 +133,7 @@ No. With Auctionator installed, Auctionator scans, posts and buys, and Auction H
 Auction House To Go started the scan that was due: Auctionator's normal scan (the same one the Full Scan button runs), or its own scan when Auctionator is not installed. Untick "Scan automatically when the Auction House opens" in Options to stop it. Auction House To Go never changes Auctionator's own settings.
 
 **The scan says the game allows the next one in a few minutes.**
-The game lets one full scan through every 15 minutes, for every addon. The Auction House To Go tab counts down to the next one.
+That is the "Full list" method: the game lets one full-list scan through every 15 minutes, for every addon, and the Auction House To Go tab counts down to the next. The default "Browse" method has no such wait.
 
 **I scanned on another character. Will Auction House To Go see it?**
 Yes, on the same realm or connected realms and the same game account. That character has to log out or reload first, because the game only saves addon data then.

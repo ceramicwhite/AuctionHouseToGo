@@ -7,7 +7,7 @@ local ADDON, A = ...
 --
 -- AHTG_DB.export = {
 --   format = 1, generatedAt = <unix>, addon = "2.1.0", realm = "...", faction = "Horde"|"Alliance"|nil,
---   character = "Name-Realm", house = nil (reserved: "faction" | "neutral"), today = <Auctionator day>,
+--   character = "Name-Realm", house = nil (reserved: "faction" | "neutral"), today = <Auctionator day>, lastScan = <unix>,
 --   market = { ["19019"] = "last|day,low,high,qty;day,low,high,qty", ["g:123:200"] = "..." },
 -- }
 -- A price list is one string, not nested tables: far smaller in the file and quick for the game to load.
@@ -156,6 +156,7 @@ function Export.Build()
     character = identity and (identity.name .. "-" .. identity.realm) or nil,
     house = nil,
     today = A.Adapter.Today(),
+    lastScan = A.Adapter.LastScan().time,      -- the newest scan behind the prices (Data/Kept.lua reads it back without Auctionator)
     market = market,
   }
 end
@@ -222,7 +223,6 @@ end
 -- copied first, all at once, so the file carries it. An error there must not stop the file being written.
 A.RegisterEvent("PLAYER_LOGOUT", function()
   if A.Scanner then pcall(A.Scanner.Flush) end                  -- and a scan of this addon's own that is still being saved
-  if A.Kept then pcall(A.Kept.Flush) end                        -- and a copy of Auctionator's prices that is still being made
   if A.Zygor and A.Get("siteExport") ~= false then pcall(A.Zygor.Sync, { now = true }) end
   Export.Write()
 end)

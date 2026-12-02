@@ -123,7 +123,7 @@ local function setup(o)
     while again do
       again = false
       for i, item in ipairs(queue) do
-        if item.sec < A.Scanner.TIMEOUT then
+        if item.sec < 5 then          -- not the 5 s watch of a browse scan (it keeps itself going) nor the minute-long timeouts
           table.remove(queue, i)
           item.fn()
           again = true
@@ -214,6 +214,17 @@ test("the page is not redrawn while it is hidden, and is as soon as it is shown"
   H.eq(f.status:GetText(), "")
   f:Show()
   H.eq(f.status:GetText(), "A message")
+end)
+
+test("the row of the last scan says what a browse scan counts", function()
+  local s = setup()
+  s.A.Set("scanMethod", "browse")
+  s.open()
+  s.button().__scripts.OnClick(s.button())
+  local f = s.tab()
+  H.eq(f.rowNames.auctions:GetText(), "Units listed")
+  s.A.Set("scanMethod", "full")
+  H.eq(f.rowNames.auctions:GetText(), "Auctions read")
 end)
 
 test("the Auction House showing a page of its own sends the tab away", function()
@@ -413,7 +424,7 @@ test("a scan the game would turn away says why under the button", function()
   s.api.ReplicateItems = nil
   s.A.ScanStore.SetRequested(nil)
   f.__scripts.OnUpdate(f, 1)
-  H.truthy(f.status:GetText():find("no full scan", 1, true), "a client with no replicate scan says so: " .. f.status:GetText())
+  H.truthy(f.status:GetText():find("no scan", 1, true), "a client with no scan says so: " .. f.status:GetText())
 end)
 
 test("the options on the page change the options", function()

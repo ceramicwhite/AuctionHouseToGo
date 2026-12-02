@@ -260,9 +260,6 @@ local function auctionatorSeries(key)
   return { key = key, last = entry.m, days = out }
 end
 
--- Auctionator's own series for the key (no other source's days in it), or nil: what Data/Kept.lua copies.
-Adapter.AuctionatorSeries = auctionatorSeries
-
 local function lastDayOf(series)
   local d = series.days[#series.days]
   return d and d.day or -1

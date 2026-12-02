@@ -107,10 +107,12 @@ Sales and purchases from before Auction House To Go was installed cannot be reco
 
 ## Scanning without Auctionator
 
-(Two methods, chosen on the tab: **Browse**, the default, is what Auctionator's own scan does and is described first; **Full list** is the game's whole-list scan, described after it.)
+(Two methods, chosen on the tab: **Browse**, the default, is what Auctionator's own default scan does and is described first; **Full list** is the game's whole-list scan, described after it.)
 
-Auctionator is optional. With no Auctionator installed, Auction House To Go makes a full scan of the Auction House itself
-(`C_AuctionHouse.ReplicateItems`, the game's "replicate" scan, which Auctionator's Full Scan button uses too) and keeps the prices.
+Auctionator is optional. With no Auctionator installed, Auction House To Go scans the Auction House itself and keeps the prices,
+with the **browse** scan (`C_AuctionHouse.SendBrowseQuery`, the scan Auctionator's own default scan makes) or, if you choose it on the
+tab, the **full-list** scan (`C_AuctionHouse.ReplicateItems`, the game's "replicate" scan, which Auctionator's Full Scan button uses
+when it is set to that).
 
 - **The tab.** Auction House To Go adds a tab, **AH To Go**, to the Auction House: after Auctionator's tabs when Auctionator is
   there (it uses the same tab library, LibAHTab, so it behaves as Auctionator's tabs do), or after the game's own tabs. The tab
@@ -133,7 +135,7 @@ Auctionator is optional. With no Auctionator installed, Auction House To Go make
   (what it still cannot say keeps its price under the plain key only). A list in which nothing could be priced is not a scan, and
   changes nothing. Closing the Auction House before the list arrives, or while it is being read, ends the scan; closing it while
   the prices are being saved does not. Reloading or logging out during a scan loses it, and the game's 15 minutes still count.
-- **One scan in 15 minutes.** The game turns away a second full scan sooner than that, so Auction House To Go keeps the same
+- **One full-list scan in 15 minutes** (the full-list method only; a browse scan has no wait). The game turns away a second full scan sooner than that, so Auction House To Go keeps the same
   15 minutes (more than 15, as Auctionator counts them, and remembered across reloads) and tells you how long is left instead of
   asking. The 15 minutes run from the request, so Stop does not give them back.
 - **Auto-scan** works the same way as with Auctionator: when the Auction House opens, and only when the player's interval has
@@ -152,10 +154,12 @@ Auctionator is optional. With no Auctionator installed, Auction House To Go make
   also where its own tab's percentage comes from; Auction House To Go only listens, and a scan it hears nothing more of for two
   minutes stops being shown as running. When Auctionator does not start the scan (its full scan runs once in 15 minutes), the
   tab says so a moment after the button is pressed.
-- **Your last scan is remembered.** After each of Auctionator's scans, a copy of its prices, and the time of the scan, is kept in
-  `AHTG_DB.kept` (replaced by each copy, and read only when Auctionator is not installed, since a disabled addon's saved data is not
-  loaded at all). With Auctionator disabled, "Last scan" and the prices come from it, labelled "saved scan", not from an older
-  source such as Zygor's. `/ahtg reset scans confirm` erases it.
+- **Your last scan is remembered.** The saved-file copy of the prices the addon writes at every logout (Options: "Include a copy of
+  the prices in the saved file") carries the time of the newest scan behind it, and with Auctionator not installed the addon reads it
+  back (a disabled addon's saved data is not loaded at all, so Auctionator's own is not there to read). "Last scan" and the prices
+  then come from it, labelled "saved scan", not from an older source such as Zygor's. It is used only for the realm and faction it
+  was written for, only with that option on, and each logout writes it again with the days past the history window dropped. Nothing
+  is stored twice for this: the addon keeps no second copy of the market.
 - **With Auctionator installed, nothing changes**: Auctionator does the scanning, the tab's button starts its scan, and the
   tab shows the same last-scan details. A scan this addon made earlier, before Auctionator was installed, is still used and is
   merged with Auctionator's prices day by day.

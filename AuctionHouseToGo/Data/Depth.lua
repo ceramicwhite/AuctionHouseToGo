@@ -120,6 +120,18 @@ function Depth.Record(key, low, atLow, total, day, newer)
   return true
 end
 
+-- Forget the count for a key: a scan that cannot say how many sit at the lowest price (a browse scan) has just set its price, so the
+-- count of an earlier scan, shown while the price is the same, would describe the wrong one.
+function Depth.Clear(key)
+  if not root or type(key) ~= "string" then return end
+  local realm = currentRealm()
+  local keys = root.realms[realm]
+  if keys and keys[key] ~= nil then
+    set(realm, key, nil)
+    announce()
+  end
+end
+
 -- Auctionator is about to save `scan`: { [dbKey] = { {price, available}, ... } }. Its saves of these keys come next,
 -- over the following frames. A newer scan replaces an older one: Auctionator stops saving the older one when it starts.
 function Depth.OnScan(scan)

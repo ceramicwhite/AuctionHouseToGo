@@ -338,7 +338,7 @@ function ScanTab.Build()
   f.timing:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, -131)
 
   local y = section(f, -150, "Last scan")
-  f.rows = {}
+  f.rows, f.rowNames = {}, {}
   for _, def in ipairs({ { "when", "When" }, { "auctions", "Auctions read" }, { "items", "Items priced" }, { "took", "Took" },
     { "history", "Price history" } }) do
     local name = Theme.Text(f, "dim", "LEFT")
@@ -348,6 +348,7 @@ function ScanTab.Build()
     value:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 130, y)
     value:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, y)
     f.rows[def[1]] = value
+    f.rowNames[def[1]] = name
     y = y - 16
   end
 
@@ -467,6 +468,7 @@ function ScanTab.Refresh()
   else
     rows.when:SetText(Theme.Colorize("No scan recorded yet", Theme.hex.amber))
   end
+  f.rowNames.auctions:SetText(own and A.Scanner.Method() == "browse" and "Units listed" or "Auctions read")   -- (a browse result is an item and its quantity)
   local run = own and A.ScanStore.Summary() or nil
   rows.auctions:SetText(run and run.auctions and Fmt.Count(run.auctions) or Theme.Colorize("—", Theme.hex.dim))
   rows.items:SetText(Fmt.Count(A.Controller.pricedCount or 0) .. " on " .. tostring(A.Controller.Realm() or "this realm"))

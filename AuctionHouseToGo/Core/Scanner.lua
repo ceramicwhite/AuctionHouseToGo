@@ -1,12 +1,15 @@
 local ADDON, A = ...
 
--- Auction House To Go's own full scan: what lets it show prices with no Auctionator installed. It asks the game for the
--- Auction House's whole list at once (C_AuctionHouse.ReplicateItems, the "replicate" scan Auctionator's Full Scan button uses
--- too), reads it a slice a frame so the game never stalls, keeps the lowest price of each item, and hands the result to
--- Data/ScanStore.lua, which keeps it and adds it to the item's price history.
+-- Auction House To Go's own scan: what lets it show prices with no Auctionator installed. It has two methods (Scanner.Method):
+--  * "browse" (the default): the scan Auctionator's own default scan makes, item by item, page by page (see "The browse scan" below).
+--  * "full": it asks the game for the Auction House's whole list at once (C_AuctionHouse.ReplicateItems, the "replicate" scan
+--    Auctionator's Full Scan button uses when it is set to that), and reads it a slice a frame so the game never stalls. On the
+--    Forever client this list was never sent when it was asked for, which is why browse is the default.
+-- Either way the lowest price of each item is kept and handed to Data/ScanStore.lua, which keeps it and adds it to the item's price
+-- history.
 --
--- The game lets one full scan through every 15 minutes, as Auctionator keeps to as well, so a scan too soon is turned away
--- here with the time left instead of being asked of the server. When Auctionator is installed it scans and this does not (the
+-- The game lets one full-list scan through every 15 minutes, as Auctionator keeps to as well, so a scan too soon is turned away
+-- here with the time left instead of being asked of the server. (A browse scan has no wait.) When Auctionator is installed it scans and this does not (the
 -- Auction House To Go tab's button and the automatic scan both press Auctionator's own button instead: Core/AutoScan.lua);
 -- this file does not look at Auctionator at all.
 --
@@ -169,7 +172,11 @@ local function succeed(r, stats, quiet)
   Scanner.state, Scanner.message = "done", nil
   r.agg, r.gear, r.pending, r.wanted = nil, nil, nil, nil
   if quiet then return end
-  A.Print(string.format("Scan done: %s items priced from %s auctions.", A.Format.Count(stats.items), A.Format.Count(r.auctions)))
+  if r.kind == "browse" then
+    A.Print(string.format("Scan done: %s items priced (%s listed).", A.Format.Count(stats.items), A.Format.Count(r.auctions)))
+  else
+    A.Print(string.format("Scan done: %s items priced from %s auctions.", A.Format.Count(stats.items), A.Format.Count(r.auctions)))
+  end
   changed(1)
   -- the window and everything built from the prices read them again
   if A.Controller and A.Controller.CheckForNewData then A.Controller.CheckForNewData(true) end
@@ -349,7 +356,7 @@ end
 -- The game has sent the list (REPLICATE_ITEM_LIST_UPDATE).
 local function onList()
   local r = run
-  if not r or Scanner.state ~= "waiting" then return end        -- not a scan asked for here (or one given up on)
+  if not r or r.kind == "browse" or Scanner.state ~= "waiting" then return end   -- not a full-list scan asked for here (or one given up on)
   local ok, total = pcall(api().GetNumReplicateItems)
   if not ok then
     fail(r, "The scan stopped on an error: " .. tostring(total))
@@ -420,10 +427,17 @@ local function watch(r)
   timer.After(5, function()
     if run ~= r or not browseActive() then return end
     if now() - r.activity > Scanner.BROWSE_STALL then
-      fail(r, "The Auction House did not answer the scan. Try again in a moment.")
-    else
-      watch(r)
+      if r.retried then
+        fail(r, "The Auction House did not answer the scan. Try again in a moment.")
+        return
+      end
+      -- the first silence: the message may have been dropped (the game drops what it is not ready for), so it is sent once more
+      r.retried, r.activity = true, now()
+      sendWhenReady(r, function()
+        if r.gotFirst then api().RequestMoreBrowseResults() else api().SendBrowseQuery({ searchString = "", sorts = {}, filters = {}, itemClassFilters = {} }) end
+      end)
     end
+    watch(r)
   end)
 end
 
@@ -493,7 +507,9 @@ local function onBrowseUpdated()
   guarded(r, function()
     local ok, results = pcall(api().GetBrowseResults)
     if not ok or type(results) ~= "table" then return end
-    if #results > Scanner.BATCH then return end                    -- not the first batch of a new search
+    -- A list this long is not a new search, the game's list growing: unless it is the first the scan has had, which is taken however long
+    if #results > Scanner.BATCH and r.gotFirst then return end
+    r.gotFirst = true
     r.agg, r.gear, r.seen, r.listed = {}, {}, 0, 0
     Scanner.state = "reading"
     browseRows(r, results)
@@ -545,7 +561,10 @@ function Scanner.Start()
   local r = { id = runs, started = now(), kind = Scanner.Method() }
   run = r
   Scanner.state, Scanner.message = "waiting", nil
-  if r.kind == "browse" then return startBrowse(r) end
+  if r.kind == "browse" then
+    startBrowse(r)
+    return Scanner.state == "failed" and "failed" or "started"      -- (a refused query has already ended it)
+  end
   local asked, err = pcall(api().ReplicateItems)
   if not asked then
     fail(r, "The game refused the scan request" .. (err and (": " .. tostring(err)) or ".") )
@@ -586,7 +605,7 @@ end
 function Scanner.Flush()
   local r = run
   if not r or Scanner.state ~= "saving" or not r.agg or not r.info then return end
-  A.ScanStore.Save(r.agg, r.info, { now = true, onDone = function(stats) succeed(r, stats, true) end })
+  A.ScanStore.Save(r.agg, r.info, { now = true, noDepth = r.kind == "browse", onDone = function(stats) succeed(r, stats, true) end })
 end
 
 -- Listens for the game's answer. Safe to call twice.
