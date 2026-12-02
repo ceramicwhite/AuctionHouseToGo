@@ -352,6 +352,7 @@ test("the progress bar follows the scan", function()
   s.A.FireEvent("REPLICATE_ITEM_LIST_UPDATE")
   s.flush()
   Stub.settle(s.env)
+  f.__scripts.OnUpdate(f, 1)               -- a long frame: the bar has caught up
   H.truthy(f.barFill:GetWidth() > empty, "the bar is full at the end")
   H.near(f.barFill:GetWidth(), f.bar:GetWidth() - 2, 1)
 end)
@@ -532,11 +533,13 @@ test("the tab shows how far Auctionator's scan has got, and the button waits for
   H.falsy(f.stopButton:IsShown(), "Auctionator's scan is not this addon's to stop")
   s.bus.fire(EVENTS.full.ScanProgress, 0.5)
   H.eq(f.status:GetText(), "Auctionator is scanning: 50%")
+  f.__scripts.OnUpdate(f, 1)
   H.near(f.barFill:GetWidth(), math.floor((f.bar:GetWidth() - 2) * 0.5), 1)
   H.truthy(f.barFill:GetWidth() > empty)
   s.bus.fire(EVENTS.full.ScanComplete, {})
   H.eq(f.status:GetText(), "Done.")
   H.truthy(f.scanButton:IsEnabled())
+  f.__scripts.OnUpdate(f, 1)
   H.near(f.barFill:GetWidth(), f.bar:GetWidth() - 2, 1)
 end)
 
@@ -581,4 +584,131 @@ test("when Auctionator turns the request down the page says so, but not when it 
   g.scanButton.__scripts.OnClick(g.scanButton)
   t.flush()
   H.falsy(g.status:GetText():find("did not start", 1, true), g.status:GetText())
+end)
+
+-- ---------------------------------------------------------------------------
+-- The bar: smooth, with the percentage on it
+-- ---------------------------------------------------------------------------
+local function color(texture) return texture.__color end
+local function frames(f, n, dt) for _ = 1, n do f.__scripts.OnUpdate(f, dt or 1 / 60) end end
+local function full(f) return f.bar:GetWidth() - 2 end
+
+test("the bar glides to the scan's progress instead of jumping", function()
+  local s, f = withBus()
+  s.bus.fire(EVENTS.full.ScanStart)
+  frames(f, 3)
+  local before = f.barFill:GetWidth()
+  s.bus.fire(EVENTS.full.ScanProgress, 0.6)
+  H.eq(f.barFill:GetWidth(), before, "an event alone does not move it: the next frame does")
+  local previous = before
+  local reached
+  for frame = 1, 120 do
+    f.__scripts.OnUpdate(f, 1 / 60)
+    local w = f.barFill:GetWidth()
+    H.truthy(w >= previous - 1e-9, "never backwards on the way up")
+    H.truthy(w <= full(f) * 0.6 + 1, "never past where the scan is")
+    if frame == 1 then H.truthy(w > before and w < full(f) * 0.6 - 2, "the first frame is part of the way: " .. w) end
+    if not reached and w >= full(f) * 0.6 - 1 then reached = frame end
+    previous = w
+  end
+  H.truthy(reached and reached > 3 and reached < 60, "it arrives, in a fraction of a second but not at once: " .. tostring(reached))
+end)
+
+test("a long frame, or a slow computer, still ends where the scan is", function()
+  local s, f = withBus()
+  s.bus.fire(EVENTS.full.ScanStart)
+  s.bus.fire(EVENTS.full.ScanProgress, 0.9)
+  f.__scripts.OnUpdate(f, 5)
+  H.near(f.barFill:GetWidth(), math.floor(full(f) * 0.9), 1)
+end)
+
+test("a new scan starts again from the left, not by sliding back", function()
+  local s, f = withBus()
+  s.bus.fire(EVENTS.full.ScanStart)
+  s.bus.fire(EVENTS.full.ScanProgress, 0.95)
+  f.__scripts.OnUpdate(f, 5)
+  s.bus.fire(EVENTS.full.ScanComplete, {})
+  f.__scripts.OnUpdate(f, 5)
+  H.near(f.barFill:GetWidth(), full(f), 1, "full when done")
+  s.bus.fire(EVENTS.full.ScanStart)              -- the page stays open: the next scan starts
+  f.__scripts.OnUpdate(f, 1 / 60)
+  H.truthy(f.barFill:GetWidth() <= 2, "at the start at once, not sliding back: " .. f.barFill:GetWidth())
+end)
+
+test("showing the page draws the bar where the scan is, without growing from nothing", function()
+  local s, f = withBus()
+  s.bus.fire(EVENTS.full.ScanStart)
+  s.bus.fire(EVENTS.full.ScanProgress, 0.7)
+  f:Hide()
+  s.bus.fire(EVENTS.full.ScanProgress, 0.8)
+  f:Show()
+  H.near(f.barFill:GetWidth(), math.floor(full(f) * 0.8), 1)
+end)
+
+test("the percentage is on the bar, and says Failed when the scan did", function()
+  local s, f = withBus()
+  H.eq(f.barText:GetText(), "", "nothing before a scan")
+  s.bus.fire(EVENTS.full.ScanStart)
+  H.eq(f.barText:GetText(), "0%")
+  s.bus.fire(EVENTS.full.ScanProgress, 0.42)
+  H.eq(f.barText:GetText(), "42%", "the scan's own figure, not the one the bar is still gliding to")
+  s.bus.fire(EVENTS.full.ScanComplete, {})
+  H.eq(f.barText:GetText(), "100%")
+  s.bus.fire(EVENTS.full.ScanStart)
+  s.bus.fire(EVENTS.full.ScanFailed)
+  H.eq(f.barText:GetText(), "Failed")
+end)
+
+test("the bar is gold while it scans, green when it is done and red when it failed", function()
+  local s, f = withBus()
+  s.bus.fire(EVENTS.full.ScanStart)
+  local running = color(f.barFill)
+  s.bus.fire(EVENTS.full.ScanComplete, {})
+  local done = color(f.barFill)
+  s.bus.fire(EVENTS.full.ScanStart)
+  s.bus.fire(EVENTS.full.ScanFailed)
+  local failed = color(f.barFill)
+  H.truthy(running and done and failed)
+  H.truthy(done[2] > done[1] and done[2] > done[3], "green")
+  H.truthy(failed[1] > failed[2] and failed[1] > failed[3], "red")
+  H.truthy(running[1] > running[3] and running[2] > running[3], "gold: red and green over blue")
+end)
+
+test("a glint moves along the filled part while a scan runs, and only then", function()
+  local s, f = withBus()
+  H.falsy(f.barGlow:IsShown())
+  s.bus.fire(EVENTS.full.ScanStart)
+  s.bus.fire(EVENTS.full.ScanProgress, 0.5)
+  f.__scripts.OnUpdate(f, 1)
+  H.truthy(f.barGlow:IsShown())
+  local function left() local _, _, _, x = f.barGlow:GetPoint(1); return x end
+  local seen = {}
+  for _ = 1, 40 do
+    f.__scripts.OnUpdate(f, 1 / 30)
+    seen[#seen + 1] = left()
+    H.truthy(f.barGlow:GetWidth() <= f.barFill:GetWidth() + 0.5, "inside the filled part")
+    H.truthy(left() >= 1 - 1e-9 and left() + f.barGlow:GetWidth() <= 1 + f.barFill:GetWidth() + 0.5, "and never past its end")
+  end
+  local moved = false
+  for i = 2, #seen do if seen[i] ~= seen[1] then moved = true end end
+  H.truthy(moved, "it moves")
+  s.bus.fire(EVENTS.full.ScanComplete, {})
+  f.__scripts.OnUpdate(f, 1)
+  H.falsy(f.barGlow:IsShown(), "not on a bar that is done")
+end)
+
+test("the bar of this addon's own scan glides and shows its percentage too", function()
+  local s = setup()
+  s.A.Set("autoScan", false)
+  s.open()
+  s.button().__scripts.OnClick(s.button())
+  Stub.settle(s.env)
+  local f = s.tab()
+  f.scanButton.__scripts.OnClick(f.scanButton)
+  s.A.FireEvent("REPLICATE_ITEM_LIST_UPDATE")
+  H.eq(f.barText:GetText(), "2%", "the list has arrived: reading is about to begin")
+  s.flush()
+  f.__scripts.OnUpdate(f, 1)
+  H.eq(f.barText:GetText(), "100%")
+  H.near(f.barFill:GetWidth(), full(f), 1)
 end)

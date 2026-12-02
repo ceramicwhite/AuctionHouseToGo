@@ -24,6 +24,8 @@ ScanTab.HEADER = "Auction House To Go"      -- the Auction House's title while i
 ScanTab.DELAY, ScanTab.RETRY, ScanTab.ATTEMPTS = 1, 0.5, 10     -- seconds after opening; seconds between tries; how many tries
 ScanTab.HINT_SECONDS = 20                   -- how long a message under the Scan button stays
 ScanTab.SILENCE = 1.5                       -- seconds after pressing Scan with Auctionator before it is taken that it did not start
+ScanTab.EASE = 10                           -- how fast the bar closes on the scan's progress: a tenth of a second to cover most of a gap
+ScanTab.GLINT_SECONDS = 1.6                 -- how long the glint takes to cross the filled part of the bar while a scan runs
 
 local AUCTIONATOR_LAST_TAB = "AuctionatorTabs_Auctionator"     -- LibAHTab's id of the last of Auctionator's tabs
 local PAD = 20
@@ -226,6 +228,46 @@ end
 
 local hint                  -- { text, expires }: a message that stays under the Scan button for a while
 
+-- The bar: where the scan is (target), where the bar has got to (shown, which glides toward it a frame at a time, so the bar does not
+-- jump with each event), and where the glint is on its way along the filled part.
+local barTarget, barShown, glintAt, barState = 0, 0, 0, "idle"
+local ACTIVE = { running = true, waiting = true, reading = true, saving = true }     -- the states of a scan that is under way
+local BAR_RUNNING = { 0.82, 0.62, 0.10, 1 }
+local GLINT = { 1, 1, 1, 0.22 }
+
+local function paintBar(f)
+  local width = math.max(0, (f.bar:GetWidth() or 0) - 2)
+  local w = math.max(1, math.floor(width * barShown))
+  f.barFill:SetWidth(w)
+  if ACTIVE[barState] and w >= 8 then
+    local glow = math.min(48, w)
+    local x = 1 + math.floor((w - glow) * glintAt)
+    f.barGlow:ClearAllPoints()
+    f.barGlow:SetPoint("TOPLEFT", f.bar, "TOPLEFT", x, -1)
+    f.barGlow:SetPoint("BOTTOMLEFT", f.bar, "BOTTOMLEFT", x, 1)
+    f.barGlow:SetWidth(glow)
+    f.barGlow:Show()
+  else
+    f.barGlow:Hide()
+  end
+end
+
+-- One frame of the bar (`dt` seconds): it closes on the scan's progress, and the glint moves on. A scan that starts over (the
+-- progress is behind the bar) starts from the left at once instead of sliding back.
+function ScanTab.Animate(dt)
+  local f = ScanTab.frame
+  if not f then return end
+  dt = tonumber(dt) or 0
+  if barTarget < barShown - 0.02 then
+    barShown = barTarget
+  else
+    local gap = barTarget - barShown
+    if math.abs(gap) < 0.0005 then barShown = barTarget else barShown = barShown + gap * math.min(1, dt * ScanTab.EASE) end
+  end
+  glintAt = (glintAt + dt / ScanTab.GLINT_SECONDS) % 1
+  paintBar(f)
+end
+
 function ScanTab.SetHint(text)
   hint = text and { text = text, expires = now() + ScanTab.HINT_SECONDS } or nil
 end
@@ -265,22 +307,30 @@ function ScanTab.Build()
   f.status:SetPoint("RIGHT", f, "RIGHT", -PAD, 0)
 
   f.bar = CreateFrame("Frame", nil, f)
-  f.bar:SetHeight(12)
-  f.bar:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -110)
-  f.bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, -110)
+  f.bar:SetHeight(18)
+  f.bar:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -108)
+  f.bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, -108)
   Theme.Fill(f.bar, C.track)
   Theme.Border(f.bar, C.borderDim, 1)
   f.barFill = f.bar:CreateTexture(nil, "ARTWORK")
   f.barFill:SetPoint("TOPLEFT", f.bar, "TOPLEFT", 1, -1)
   f.barFill:SetPoint("BOTTOMLEFT", f.bar, "BOTTOMLEFT", 1, 1)
   f.barFill:SetWidth(1)
-  Theme.SetColor(f.barFill, C.gold)
+  Theme.SetColor(f.barFill, BAR_RUNNING)
+  f.barGlow = f.bar:CreateTexture(nil, "ARTWORK")          -- a lighter band that sweeps along the filled part while a scan runs
+  Theme.SetColor(f.barGlow, GLINT)
+  f.barGlow:Hide()
+  f.barText = Theme.Text(f.bar, "small", "CENTER")        -- the percentage, on the bar
+  f.barText:SetPoint("CENTER", f.bar, "CENTER", 0, 0)
+  f.barText:SetTextColor(C.bright[1], C.bright[2], C.bright[3], 1)
+  f.barText:SetShadowColor(0, 0, 0, 1)
+  f.barText:SetShadowOffset(1, -1)
   f.timing = Theme.Text(f, "small", "LEFT")
   f.timing:SetHeight(14)
-  f.timing:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -126)
-  f.timing:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, -126)
+  f.timing:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -131)
+  f.timing:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, -131)
 
-  local y = section(f, -148, "Last scan")
+  local y = section(f, -150, "Last scan")
   f.rows = {}
   for _, def in ipairs({ { "when", "When" }, { "auctions", "Auctions read" }, { "items", "Items priced" }, { "took", "Took" },
     { "history", "Price history" } }) do
@@ -325,6 +375,7 @@ function ScanTab.Build()
 
   local elapsed = 0
   f:SetScript("OnUpdate", function(_, dt)
+    ScanTab.Animate(dt)
     elapsed = elapsed + dt
     if elapsed >= 1 then
       elapsed = 0
@@ -334,6 +385,8 @@ function ScanTab.Build()
   f:SetScript("OnShow", function()
     A.AutoScan.Acknowledge()
     ScanTab.Refresh()
+    barShown = barTarget                 -- drawn where the scan is, not grown from nothing
+    paintBar(f)
   end)
   f:Hide()
   return f
@@ -371,8 +424,17 @@ function ScanTab.Refresh()
   end
   f.status:SetText(status)
   f.stopButton:SetShown(own and (progress.state == "waiting" or progress.state == "reading"))
-  local width = f.bar:GetWidth() or 0
-  f.barFill:SetWidth(math.max(1, math.floor((width - 2) * math.min(1, math.max(0, progress.fraction)))))
+  barTarget = math.min(1, math.max(0, tonumber(progress.fraction) or 0))
+  barState = progress.state
+  local percent = ""
+  if progress.state == "failed" then
+    percent = "Failed"
+  elseif progress.state ~= "idle" then
+    percent = math.floor(barTarget * 100 + 1e-6) .. "%"
+  end
+  f.barText:SetText(percent)
+  Theme.SetColor(f.barFill, progress.state == "done" and C.good or progress.state == "failed" and C.bad or BAR_RUNNING)
+  paintBar(f)
   if own then
     local text
     if why == "cooldown" then
