@@ -41,7 +41,7 @@ local function setup(o)
     },
   })
   s.A, s.env = A, env
-  A.Set("scanReminder", true)                         -- (off until the player turns it on)
+  if not o.reminderDefault then A.Set("scanReminder", true) end      -- (off until the player turns it on)
   env.AuctionHouseFrame = { IsShown = function() return s.shown end }
   -- runs the timers a frame or a few seconds away, and not the minute a scan waits for the game's answer (the fake timer
   -- would run that at once, as if the game never answered)
@@ -153,6 +153,16 @@ test("with auto-scan off the player is asked, in words that do not name Auctiona
   H.eq(s.api.requested, 1)
   s.answer()
   H.eq(s.A.Controller.PriceOf(12359), 11000)
+end)
+
+test("at its default the reminder does not ask, with no prices at all or with old ones", function()
+  local s = setup({ reminderDefault = true })
+  H.eq(s.A.Get("scanReminder"), false)
+  s.A.Set("autoScan", false)
+  s.open()
+  s.flush()
+  H.falsy(reminder(s))
+  H.eq(s.api.requested, 0)
 end)
 
 test("the reminder can be switched off", function()

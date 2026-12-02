@@ -66,7 +66,7 @@ local GAME_RULES = { { "PvPRuleset", "PvP" }, { "RPRuleset", "RP" }, { "Hardcore
 -- The realm as Auctionator names it, for a game with no Auctionator, so that prices stay in the same market whether or not Auctionator
 -- is installed, and the saved-file copy names the same one. Auctionator's name for it is whatever its GetConnectedRealmRoot returns,
 -- and which one runs depends on the client:
---  * WoW: Forever and Classic: Source_LegacyAH's, "<realm name> <faction>" ("PvP Horde" in a debug report from the Forever client:
+--  * WoW: Forever (and Classic, which this addon's TOC does not list): Source_LegacyAH's, "<realm name> <faction>" ("PvP Horde" in a debug report from the Forever client:
 --    Forever matches the game types of both the modern and the legacy sources, and the legacy file loads after the modern one,
 --    so its version of the function is the one that stands).
 --  * Retail: Source_ModernAH's: the ruleset where character names are unique, otherwise the first of the connected realms in sorted

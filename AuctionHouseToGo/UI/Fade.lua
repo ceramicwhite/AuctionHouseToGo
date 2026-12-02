@@ -16,7 +16,8 @@ Fade.EASE = 8           -- how fast the opacity closes on where it should be: a 
 Fade.ticker = nil       -- the frame that runs it, a child of the window so it only runs while the window is open
 
 local moving = false    -- what the game last said
-local alpha = 1         -- the opacity the window has now
+local alpha = 1         -- the opacity the window should have now
+local applied = nil     -- the opacity the window was last given (the game keeps opacity in single precision, so it is not read back to compare)
 local sincePoll = 0
 
 function Fade.Enabled() return A.Get("fadeWhileMoving") ~= false end
@@ -31,8 +32,9 @@ end
 function Fade.IsMoving()
   local speed = A.env.GetUnitSpeed
   if type(speed) ~= "function" then return false end
-  local ok, current = pcall(speed, "player")
-  return ok and type(current) == "number" and current > 0
+  -- the comparison is inside the guard too: a value that cannot be compared raises an error there, and means "not moving"
+  local ok, going = pcall(function() return speed("player") > 0 end)
+  return ok and going == true
 end
 
 -- The opacity the window should have now.
@@ -47,6 +49,7 @@ function Fade.Reset(win)
   sincePoll = 0
   alpha = Fade.Target()
   win:SetAlpha(alpha)
+  applied = alpha
 end
 
 -- One frame (`dt` seconds).
@@ -60,7 +63,10 @@ function Fade.Step(win, dt)
   local target = Fade.Target()
   local gap = target - alpha
   if math.abs(gap) < 0.005 then alpha = target else alpha = alpha + gap * math.min(1, dt * Fade.EASE) end
-  if win:GetAlpha() ~= alpha then win:SetAlpha(alpha) end
+  if applied ~= alpha then
+    win:SetAlpha(alpha)
+    applied = alpha
+  end
 end
 
 A.UI.Window.AddBuilder(function(win)

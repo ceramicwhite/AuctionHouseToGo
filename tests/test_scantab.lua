@@ -543,6 +543,25 @@ test("the tab shows how far Auctionator's scan has got, and the button waits for
   H.near(f.barFill:GetWidth(), f.bar:GetWidth() - 2, 1)
 end)
 
+test("pressing Scan after a scan has ended, when Auctionator turns the request down, says so", function()
+  local s, f = withBus()
+  s.bus.fire(EVENTS.full.ScanStart)
+  s.bus.fire(EVENTS.full.ScanComplete, {})
+  H.eq(f.status:GetText(), "Done.")
+  f.scanButton.__scripts.OnClick(f.scanButton)                  -- inside Auctionator's 15 minutes: it fires nothing
+  H.eq(s.frame.started, 1)
+  s.flush()
+  H.truthy(f.status:GetText():find("Auctionator did not start a scan", 1, true), f.status:GetText())
+  H.truthy(f.scanButton:IsEnabled())
+  -- and the same after a scan that failed
+  local t, g = withBus()
+  t.bus.fire(EVENTS.full.ScanStart)
+  t.bus.fire(EVENTS.full.ScanFailed)
+  g.scanButton.__scripts.OnClick(g.scanButton)
+  t.flush()
+  H.truthy(g.status:GetText():find("Auctionator did not start a scan", 1, true), g.status:GetText())
+end)
+
 test("a browse scan's progress shows the same way, and a failed one says so", function()
   local s, f = withBus()
   s.bus.fire(EVENTS.browse.ScanStart)
@@ -672,6 +691,20 @@ test("the bar is gold while it scans, green when it is done and red when it fail
   H.truthy(done[2] > done[1] and done[2] > done[3], "green")
   H.truthy(failed[1] > failed[2] and failed[1] > failed[3], "red")
   H.truthy(running[1] > running[3] and running[2] > running[3], "gold: red and green over blue")
+end)
+
+test("a bar with nothing to do is not redrawn every frame", function()
+  local s, f = withBus()
+  f.__scripts.OnUpdate(f, 1)
+  local draws = 0
+  local setWidth = f.barFill.SetWidth
+  f.barFill.SetWidth = function(self, w) draws = draws + 1; return setWidth(self, w) end
+  frames(f, 120, 1 / 200)                    -- under a second: the page's once-a-second refresh is not in it
+  H.eq(draws, 0)
+  s.bus.fire(EVENTS.full.ScanStart)
+  s.bus.fire(EVENTS.full.ScanProgress, 0.5)
+  frames(f, 3)
+  H.truthy(draws > 0, "but it is while a scan runs")
 end)
 
 test("a glint moves along the filled part while a scan runs, and only then", function()

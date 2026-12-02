@@ -148,7 +148,7 @@ local function create()
   y = y - 40
 
   Settings_.scanReminderCheck = W.Checkbox(f, "Ask me to scan when the prices are more than a day old",
-    function() return A.Get("scanReminder") ~= false end, function(v) A.Set("scanReminder", v) end, { width = inner })
+    function() return A.Get("scanReminder") == true end, function(v) A.Set("scanReminder", v) end, { width = inner })
   Settings_.scanReminderCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
   y = y - 24
   Settings_.scanTabCheck = W.Checkbox(f, "Show the Auction House To Go tab on the Auction House",

@@ -47,21 +47,40 @@ local function maxSize()
   return math.floor(UIParent:GetWidth() * 0.96), math.floor(UIParent:GetHeight() * 0.94)
 end
 
+-- How much of a window must be on the screen to be found and dragged back: 80 pixels across and 40 down.
+local SEEN_X, SEEN_Y = 80, 40
+
+-- How far the interval a..b (in either order) overlaps c..d.
+local function overlap(a, b, c, d)
+  return math.min(math.max(a, b), math.max(c, d)) - math.max(math.min(a, b), math.min(c, d))
+end
+
+-- Whether enough of the window `f` is on the screen. The edges are asked of the placed frame (so it is right for any anchor), and both
+-- intervals of an axis come from the same getters, so it holds whichever way the game counts up the screen. If the layout has not
+-- been worked out yet there is nothing to say against it.
+local function reachable(f)
+  local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+  local sl, sr, st, sb = UIParent:GetLeft(), UIParent:GetRight(), UIParent:GetTop(), UIParent:GetBottom()
+  if not (l and r and t and b and sl and sr and st and sb) then return true end
+  return overlap(l, r, sl, sr) >= SEEN_X and overlap(t, b, st, sb) >= SEEN_Y
+end
+
 local function applyGeometry(f)
   local g = (A.db and A.db.window) or {}
   local maxW, maxH = maxSize()
   f:SetSize(clamp(tonumber(g.w) or Window.DEFAULT_W, Window.MIN_W, maxW),
             clamp(tonumber(g.h) or Window.DEFAULT_H, Window.MIN_H, maxH))
   f:ClearAllPoints()
-  -- The window may be dragged part way off the screen, so the saved position is kept as it was left, unless it is a whole screen or
-  -- more from where it is anchored: that window could not be found again (a changed resolution or a screen taken away does it) and
-  -- is put back in the middle. (/ahtg reset window does the same by hand.)
+  -- The window may be dragged part way off the screen, so the saved position is kept as it was left, unless too little of the window
+  -- would be on the screen to find it and drag it back (a changed resolution, or a screen taken away, does that): then it is put back
+  -- in the middle. (/ahtg reset window does the same by hand.)
   local x, y = tonumber(g.x), tonumber(g.y)
-  if g.point and x and y and math.abs(x) < UIParent:GetWidth() and math.abs(y) < UIParent:GetHeight() then
+  if g.point and x and y then
     f:SetPoint(g.point, UIParent, g.relPoint or g.point, x, y)
-  else
-    f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    if reachable(f) then return end
+    f:ClearAllPoints()
   end
+  f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 end
 
 -- Back to the default size, centered.

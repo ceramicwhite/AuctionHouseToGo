@@ -139,6 +139,33 @@ test("a game with no GetUnitSpeed, or one that raises an error, simply never fad
   H.eq(t.alpha(), 1)
 end)
 
+test("a speed the game gives in a form that cannot be compared is no speed, and raises no error", function()
+  local s = setup()
+  s.open()
+  s.env.GetUnitSpeed = function() return {} end
+  H.nothrows(function() s.frames(60) end)
+  H.eq(s.alpha(), 1)
+  s.env.GetUnitSpeed = function() return nil end
+  H.nothrows(function() s.frames(60) end)
+  H.eq(s.alpha(), 1)
+end)
+
+test("a window that is already where it should be is not told its opacity again every frame", function()
+  local s = setup()
+  s.open()
+  s.speed = 7
+  s.frames(240)
+  local sets = 0
+  local original = s.win.SetAlpha
+  s.win.SetAlpha = function(self, a) sets = sets + 1; return original(self, a) end
+  s.frames(120)
+  H.eq(sets, 0)
+  s.speed = 0
+  s.frames(240)
+  H.truthy(sets > 0 and sets < 240, "it is told while it moves: " .. sets)
+  H.eq(s.alpha(), 1)
+end)
+
 test("a window shown while the player is moving is faded from the start, and not when they are still", function()
   local s = setup()
   s.speed = 7

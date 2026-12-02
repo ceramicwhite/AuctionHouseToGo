@@ -203,6 +203,9 @@ local function duration(seconds)
 end
 
 local function onScan()
+  -- a scan that ended is over: if Auctionator now turns the request down and fires nothing, the page must not go on showing the end
+  -- of the last one, or the "did not start" message would never come
+  A.AutoScan.Acknowledge()
   local result, left = A.AutoScan.ScanNow()
   if result == "started" then
     ScanTab.SetHint(nil)                      -- the progress shows in the bar
@@ -257,6 +260,7 @@ end
 function ScanTab.Animate(dt)
   local f = ScanTab.frame
   if not f then return end
+  if not ACTIVE[barState] and barShown == barTarget then return end    -- nothing to catch up on: Refresh draws the bar, once a second
   dt = tonumber(dt) or 0
   if barTarget < barShown - 0.02 then
     barShown = barTarget
@@ -317,7 +321,7 @@ function ScanTab.Build()
   f.barFill:SetPoint("BOTTOMLEFT", f.bar, "BOTTOMLEFT", 1, 1)
   f.barFill:SetWidth(1)
   Theme.SetColor(f.barFill, BAR_RUNNING)
-  f.barGlow = f.bar:CreateTexture(nil, "ARTWORK")          -- a lighter band that sweeps along the filled part while a scan runs
+  f.barGlow = f.bar:CreateTexture(nil, "ARTWORK", nil, 1)  -- a lighter band (over the fill, whichever was made first) that sweeps along the filled part while a scan runs
   Theme.SetColor(f.barGlow, GLINT)
   f.barGlow:Hide()
   f.barText = Theme.Text(f.bar, "small", "CENTER")        -- the percentage, on the bar
@@ -350,7 +354,7 @@ function ScanTab.Build()
   f.autoCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
   y = y - 22
   f.remindCheck = W.Checkbox(f, "Ask me to scan when the prices are more than a day old",
-    function() return A.Get("scanReminder") ~= false end, function(v) A.Set("scanReminder", v) end, { width = 420 })
+    function() return A.Get("scanReminder") == true end, function(v) A.Set("scanReminder", v) end, { width = 420 })
   f.remindCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
   y = y - 26
   f.intervalCycle = W.Cycle(f, "Scan automatically no more than every", INTERVALS, function(v) A.Set("scanInterval", v) end,

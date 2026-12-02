@@ -67,6 +67,27 @@ test("it listens to both of Auctionator's scans on its event bus, once", functio
   H.eq(s.bus.calls, 1, "asking again does not register again")
 end)
 
+test("on the client where Auctionator's legacy source replaces the full scan's event names, those are the ones listened to", function()
+  local A, env = Boot.boot({ raw = true })
+  local bus = newBus()
+  local a = env.Auctionator
+  -- Source_LegacyAH/FullScan/Events.lua, which loads after the modern file and replaces its table
+  a.EventBus = bus
+  a.FullScan = { Events = { ScanStart = "get_all_scan_start", ScanProgress = "get_all_scan_progress",
+    ScanComplete = "get_all_scan_complete", ScanFailed = "get_all_scan_failed" } }
+  a.IncrementalScan = { Events = BROWSE }
+  A.Main.InitModules(nil); A.Main.Setup(); A.Controller.Reload(); env.C_Timer.flush()
+  H.truthy(A.AutoScan.listening)
+  H.truthy(bus.registered["get_all_scan_progress"], "the names it has now")
+  H.falsy(bus.registered["replicate_scan_progress"], "not the modern ones")
+  bus.fire("get_all_scan_start")
+  bus.fire("get_all_scan_progress", 0.3)
+  H.eq(A.AutoScan.Progress().text, "Auctionator is scanning: 30%")
+  bus.fire(BROWSE.ScanStart)
+  bus.fire(BROWSE.ScanProgress, 0.6)
+  H.eq(A.AutoScan.Progress().text, "Auctionator is scanning: 60%", "and the browse scan too")
+end)
+
 test("a full scan's progress is followed from its start to its end", function()
   local s = setup()
   H.eq(s.A.AutoScan.Progress().state, "idle")

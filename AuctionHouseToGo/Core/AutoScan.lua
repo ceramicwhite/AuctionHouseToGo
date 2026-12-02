@@ -140,7 +140,7 @@ end
 -- than a day old, or there are none.
 function AutoScan.Remind(result)
   if result == "started" or AutoScan.dismissed or not A.Controller.ready then return end
-  if A.Get("scanReminder") == false then return end
+  if A.Get("scanReminder") ~= true then return end             -- (opt-in)
   if inCombat() then return end                            -- not a window to answer mid-fight
   local dlg = A.UI.Widgets.confirmFrame
   if dlg and dlg:IsShown() then return end                 -- never replace a question already on screen

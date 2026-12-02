@@ -127,6 +127,41 @@ test("a saved position a whole screen or more away is not kept: the window could
   end
 end)
 
+test("a saved position is kept while enough of the window can be seen, for whatever point it is anchored by", function()
+  local function placed(g)
+    local A, env = boot(g)
+    local win = A.UI.Window.Get()
+    local point, _, _, x, y = win:GetPoint(1)
+    return point, x, y
+  end
+  -- 80 pixels across and 40 down are enough to find the window and drag it back
+  H.eq({ placed({ point = "TOPLEFT", relPoint = "TOPLEFT", x = -900, y = -60, w = 1000, h = 620 }) }, { "TOPLEFT", -900, -60 },
+    "100 pixels of it show on the left")
+  H.eq({ placed({ point = "TOPLEFT", relPoint = "TOPLEFT", x = 1800, y = -60, w = 1000, h = 620 }) }, { "TOPLEFT", 1800, -60 },
+    "120 pixels of it show on the right")
+  H.eq({ placed({ point = "CENTER", relPoint = "CENTER", x = 1300, y = 0, w = 1000, h = 620 }) }, { "CENTER", 1300, 0 },
+    "centred 1300 to the right: its left edge is at 960 + 1300 - 500 = 1760, so 160 show")
+end)
+
+test("a saved position from which none of the window could be seen is not kept, whatever point it is anchored by", function()
+  local function placed(g)
+    local A, env = boot(g)
+    local win = A.UI.Window.Get()
+    local point, _, _, x, y = win:GetPoint(1)
+    return point, x, y
+  end
+  local CENTER_GONE = { "CENTER", 0, 0 }
+  -- a CENTER offset below a screen's width is still off the screen when the window is wide: 960 + 1500 - 500 is past 1920
+  H.eq({ placed({ point = "CENTER", relPoint = "CENTER", x = 1500, y = 0, w = 1000, h = 620 }) }, CENTER_GONE)
+  H.eq({ placed({ point = "CENTER", relPoint = "CENTER", x = -1500, y = 0, w = 1000, h = 620 }) }, CENTER_GONE)
+  H.eq({ placed({ point = "CENTER", relPoint = "CENTER", x = 0, y = -1000, w = 1000, h = 620 }) }, CENTER_GONE, "below the screen")
+  H.eq({ placed({ point = "CENTER", relPoint = "CENTER", x = 0, y = 1000, w = 1000, h = 620 }) }, CENTER_GONE, "above it")
+  H.eq({ placed({ point = "TOPLEFT", relPoint = "TOPLEFT", x = -1500, y = -60, w = 1000, h = 620 }) }, CENTER_GONE, "off the left")
+  H.eq({ placed({ point = "TOPLEFT", relPoint = "TOPLEFT", x = 1850, y = -60, w = 1000, h = 620 }) }, CENTER_GONE, "only 70 pixels show")
+  H.eq({ placed({ point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = 1700, y = 20, w = 1000, h = 620 }) }, CENTER_GONE, "off the right")
+  H.eq({ placed({ point = "TOPLEFT", relPoint = "TOPLEFT", x = 50, y = -1060, w = 1000, h = 620 }) }, CENTER_GONE, "only 20 pixels show at the bottom")
+end)
+
 test("saved geometry is restored and clamped to sane bounds", function()
   local A, env = boot({ w = 1100, h = 700, point = "TOPLEFT", x = 50, y = -60 })
   local win = A.UI.Window.Get()
