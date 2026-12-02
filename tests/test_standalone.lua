@@ -327,6 +327,18 @@ test("diagnostics describe the own scan and do not call a missing Auctionator a 
   H.truthy(table.concat(s.A.Debug.Lines(), "\n"):find("Own scan: 3 items", 1, true))
 end)
 
+test("the own-scan diagnostics line counts units listed for a browse scan and auctions for a full-list one", function()
+  local s = setup()
+  s.open(); s.flush(); s.answer()
+  local line = s.A.ScanStore.DebugLine()
+  H.truthy(line:find("auctions", 1, true), line)
+  H.falsy(line:find("units listed", 1, true), line)
+  s.A.Set("scanMethod", "browse")
+  line = s.A.ScanStore.DebugLine()
+  H.truthy(line:find("units listed", 1, true), line)
+  H.falsy(line:find("auctions", 1, true), line)
+end)
+
 -- ---------------------------------------------------------------------------
 -- With Auctionator it is still Auctionator that scans
 -- ---------------------------------------------------------------------------

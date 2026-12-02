@@ -300,5 +300,6 @@ function ScanStore.DebugLine()
   local at, summary = ScanStore.LastScan(), ScanStore.Summary()
   if not at then return "Own scan: none saved for " .. bucketKey() .. " yet" end
   return string.format("Own scan: %d items from the scan of %s%s", ScanStore.Count(), A.Format.DateTime(at),
-    summary and summary.auctions and (" (" .. A.Format.Count(summary.auctions) .. " auctions)") or "")
+    summary and summary.auctions and (" (" .. A.Format.Count(summary.auctions) ..
+      (A.Scanner and A.Scanner.Method() == "browse" and " units listed)" or " auctions)")) or "")   -- (as the tab words it)
 end
