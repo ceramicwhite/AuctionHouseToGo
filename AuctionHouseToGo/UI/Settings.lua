@@ -154,6 +154,14 @@ local function create()
   Settings_.scanTabCheck = W.Checkbox(f, "Show the Auction House To Go tab on the Auction House",
     function() return A.Get("scanTab") ~= false end, function(v) A.Set("scanTab", v) end, { width = inner })
   Settings_.scanTabCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
+  y = y - 24
+  Settings_.ahPanelCheck = W.Checkbox(f, "Show a price history panel beside the Auction House",
+    function() return A.Get("ahPanel") ~= false end, function(v) A.Set("ahPanel", v) end, { width = inner })
+  Settings_.ahPanelCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
+  y = y - 24
+  Settings_.keepBagsCheck = W.Checkbox(f, "Keep my bags closed when the Auction House opens",
+    function() return A.Get("keepBagsClosed") == true end, function(v) A.Set("keepBagsClosed", v) end, { width = inner })
+  Settings_.keepBagsCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
   y = y - 32
 
   Settings_.zygorCheck = W.Checkbox(f, "Also use Zygor Guides' scan, if it is installed",
@@ -263,6 +271,8 @@ function Settings_.Toggle()
     Settings_.autoScanNote:SetText(scanNote())
     Settings_.scanReminderCheck:Refresh()
     Settings_.scanTabCheck:Refresh()
+    Settings_.ahPanelCheck:Refresh()
+    Settings_.keepBagsCheck:Refresh()
     Settings_.zygorCheck:Refresh()
     Settings_.siteExportCheck:Refresh()
     Settings_.minimapCheck:Refresh()

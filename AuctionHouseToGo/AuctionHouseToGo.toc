@@ -2,7 +2,7 @@
 ## Title: Auction House To Go
 ## Notes: Browse your Auction House prices anywhere, from Auctionator's scans or its own: search, price history, your sales and purchases, and where you own an item.
 ## Author: jazzy
-## Version: 2.1.0
+## Version: 2.2.0
 ## OptionalDeps: Auctionator, ZygorGuidesViewerForever
 ## SavedVariables: AHTG_DB
 ## IconTexture: Interface\AddOns\AuctionHouseToGo\Media\logo.tga
@@ -49,10 +49,12 @@ UI\Detail.lua
 UI\Home.lua
 UI\Settings.lua
 UI\ScanTab.lua
+UI\AHPanel.lua
 UI\DebugWindow.lua
 UI\Minimap.lua
 Core\Tooltip.lua
 Core\AutoScan.lua
+Core\AHBags.lua
 Core\Scanner.lua
 Core\Export.lua
 Core\Debug.lua

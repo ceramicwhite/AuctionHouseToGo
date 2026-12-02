@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0
+
+- **A price history panel beside the Auction House.** Click an item at the Auction House (in the Buy tab's list, in Auctionator's Shopping results, an item you pick to sell, on the game's Sell tab or Auctionator's Selling tab, or one in your Auctions) and a panel opens on the right edge of its window with that item's details, the same as the window's own: the price history graph, lowest price, average, 7-day change, range, how many are listed and how many at the lowest price, your sales and purchases of it, and where you own it. Gear opens on the version you clicked.
+- The **x** at the panel's top right closes it, and picking an item opens it again. It is attached to the Auction House (it moves with it, and is put on its left when the screen has no room on the right), and has its own item, so the window's selection is left alone.
+- On by default. Options has a box, *Show a price history panel beside the Auction House*, to turn it off. `/ahtg debug` says whether the panel is hooked into the Auction House.
+- **Keep my bags closed when the Auction House opens** (Options, off to start with). The game's own Auction House opens all your bags every time it opens, and has no setting for it; with this on, the bags it opened are closed again. Bags you had open yourself, or that the mailbox or a vendor opened, are left alone.
+
 ## 2.1.0
 
 - **Auctionator is optional.** With no Auctionator installed, Auction House To Go scans the Auction House itself, keeps the prices (per faction and realm, day by day, up to 7, 14, 21 or 30 days) and shows them everywhere it showed Auctionator's: search, price history, the Overview, the Top 500, your watchlist. It scans the way Auctionator's own scan does, item by item (the "Browse" method, which can be repeated as often as you like), or, if you choose "Full list" on the tab, takes the game's whole list at once (the game allows one of those every 15 minutes, and Auction House To Go tells you how long is left). With Auctionator installed, Auctionator still does the scanning and nothing about your prices changes.

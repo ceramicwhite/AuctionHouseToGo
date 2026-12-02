@@ -1,7 +1,8 @@
 local ADDON, A = ...
 
--- The right-hand panel, open while an item is selected on either page: a header, key numbers and
--- three tabs. Also home to watching: the Watch button here, and the star beside items in every list.
+-- The item view: a header, key numbers and three tabs. The window's right-hand panel shows one while an item is selected on
+-- either page, and the panel beside the Auction House (UI/AHPanel.lua) shows another; each view has its own item. Also home
+-- to watching: the Watch button here, and the star beside items in every list.
 local Theme = A.UI.Theme
 local W = A.UI.Widgets
 local Fmt = A.Format
@@ -11,7 +12,6 @@ A.UI.Detail = Detail
 
 local HEADER_H, STATS_H, STAT_ROW_H = 58, 78, 38
 local QUESTION_MARK = 134400
-local dirty = true
 
 local STATS = {
   { "lowest", "Lowest now", 1, 0 },
@@ -30,6 +30,8 @@ local TABS = {
 
 local DASH = "—"
 
+local views = {}     -- every item view made: the window's, and the Auction House panel's
+
 function Detail.Subtitle(info)
   if not info or info.class == nil then return "" end
   local item = C_Item
@@ -45,7 +47,7 @@ local function setStat(iv, key, text)
   iv.stat[key].value:SetText(text)
 end
 
-local function buildHeader(iv)
+local function buildHeader(iv, opts)
   local header = CreateFrame("Frame", nil, iv)
   header:SetHeight(HEADER_H)
   header:SetPoint("TOPLEFT", iv, "TOPLEFT", 6, -6)
@@ -55,8 +57,12 @@ local function buildHeader(iv)
   iv.icon:SetSize(40, 40)
   iv.icon:SetPoint("TOPLEFT", header, "TOPLEFT", 0, -2)
 
-  -- Closing the panel hands its room back to the list beside it, which never went away.
-  iv.backButton = W.Button(header, "Close", function() A.Controller.Select(nil) end, { width = 56, height = 20 })
+  -- Closing the window's panel hands its room back to the list beside it, which never went away. The Auction House's has an x.
+  if opts.x then
+    iv.backButton = W.Button(header, "x", opts.onClose, { width = 24, height = 20, plainText = true })
+  else
+    iv.backButton = W.Button(header, "Close", opts.onClose, { width = 56, height = 20 })
+  end
   iv.backButton:SetPoint("TOPRIGHT", header, "TOPRIGHT", 0, 0)
 
   iv.name = Theme.Text(header, "title", "LEFT")
@@ -68,11 +74,12 @@ local function buildHeader(iv)
   iv.subtitle:SetPoint("RIGHT", header, "RIGHT", 0, 0)
 
   iv.linkButton = W.Button(header, "Link", function()
-    if A.Controller.state.selected then A.UI.Results.InsertLink(A.Controller.state.selected) end
+    local id = iv.getItem()
+    if id then A.UI.Results.InsertLink(id) end
   end, { width = 44, height = 20 })
   iv.linkButton:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", 0, 0)
 
-  iv.watchButton = W.Button(header, "Watch", function() Detail.ToggleWatch() end, { width = 70, height = 20 })
+  iv.watchButton = W.Button(header, "Watch", function() Detail.ToggleWatch(iv.getItem()) end, { width = 70, height = 20 })
   iv.watchButton:SetPoint("RIGHT", iv.linkButton, "LEFT", -4, 0)
   iv.watchButton:HookScript("OnEnter", function(self)
     if not self.tip then return end
@@ -118,7 +125,10 @@ local function buildStats(iv)
 end
 
 local tabUpdaters = {
-  history = function(iv, id) A.UI.TabHistory.Update(iv.history, id) end,
+  history = function(iv, id)
+    A.UI.TabHistory.Update(iv.history, id, iv.versionHint)
+    iv.versionHint = nil          -- (asked for once: the version selector is the player's after that)
+  end,
   activity = function(iv, id) A.UI.TabActivity.Update(iv.activity, id) end,
   owned = function(iv, id) A.UI.TabOwned.Update(iv.owned, id) end,
 }
@@ -127,7 +137,7 @@ local function showTab(iv, key)
   for k, view in pairs({ history = iv.history, activity = iv.activity, owned = iv.owned }) do
     view:SetShown(k == key)
   end
-  local id = A.Controller.state.selected
+  local id = iv.getItem()
   if id and tabUpdaters[key] then tabUpdaters[key](iv, id) end
 end
 
@@ -135,15 +145,20 @@ local WATCH_TIP = "Add this item to your Watchlist on the Overview, where you ca
   .. "moves from today. Auction House To Go also keeps its price history for months, well past the few weeks a scan keeps."
 local UNWATCH_TIP = "Stop watching this item and take it off your Watchlist."
 
-function Detail.UpdateWatch()
-  local win = Detail.win
-  local id = A.Controller.state.selected
-  if not (win and id) then return end
+local function paintWatch(iv, id)
   local watching = A.History.IsWatched(id)
-  local button = win.itemView.watchButton
+  local button = iv.watchButton
   button:SetLabel(watching and "Watching" or "Watch")
   button:SetActive(watching)
   button.tip = watching and UNWATCH_TIP or WATCH_TIP
+end
+
+-- Every view's Watch button, each for its own item.
+function Detail.UpdateWatch()
+  for _, iv in ipairs(views) do
+    local id = iv.getItem()
+    if id then paintWatch(iv, id) end
+  end
 end
 
 -- Watch or stop watching an item (the selected one when id is nil). It says so in chat as well as
@@ -228,45 +243,76 @@ local function fillHeaderAndStats(iv, id)
     setStat(iv, "vendor", (sell and sell > 0) and Fmt.Money(sell) or DASH)
   end
   if not s then setStat(iv, "vendor", (info.sell and info.sell > 0) and Fmt.Money(info.sell) or DASH) end
-  Detail.UpdateWatch()
+  paintWatch(iv, id)
 end
 
 -- reason == "inventory" means only ownership changed, so the price views are left alone; "depth" means only the
--- market counts changed, which live in the stats row.
-function Detail.Update(reason)
-  local win = Detail.win
-  if not win then return end
-  if not win:IsVisible() then
-    dirty = true
+-- market counts changed, which live in the stats row. A view whose host is not showing is only marked, and redrawn when it is.
+function Detail.UpdateView(iv, reason)
+  if not iv.host:IsVisible() then
+    iv.dirty = true
     return
   end
-  dirty = false
-  local id = A.Controller.state.selected
+  iv.dirty = false
+  local id = iv.getItem()
   if not id then
-    win.itemView:Hide()
+    iv:Hide()
     return
   end
-  win.itemView:Show()
-  if reason == "inventory" and win.itemView.tabs.selected ~= "owned" then return end
+  iv:Show()
+  if reason == "inventory" and iv.tabs.selected ~= "owned" then return end
   if reason == "depth" then
-    setStat(win.itemView, "quantity", Detail.DepthText(id))
+    setStat(iv, "quantity", Detail.DepthText(id))
     return
   end
-  fillHeaderAndStats(win.itemView, id)
-  showTab(win.itemView, win.itemView.tabs.selected or "history")
+  fillHeaderAndStats(iv, id)
+  showTab(iv, iv.tabs.selected or "history")
 end
 
-A.UI.Window.AddBuilder(function(win)
-  Detail.win = win
-  local panel = win.detailPanel
+-- Brings the views up to date. `onlySelection`: just those showing the window's selected item.
+local function updateAll(reason, onlySelection)
+  for _, iv in ipairs(views) do
+    if iv.followsSelection or not onlySelection then Detail.UpdateView(iv, reason) end
+  end
+end
 
-  local iv = CreateFrame("Frame", nil, panel)
-  iv:SetPoint("TOPLEFT", panel, "TOPLEFT", 1, -1)
-  iv:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -1, 1)
+-- The listeners every view shares, registered when the first view is made (as they were when the window made its one), which
+-- keeps them after the ones the modules that start earlier have for the same events.
+local wired = false
+local function wire()
+  if wired then return end
+  wired = true
+  for _, event in ipairs({ "DATA_RELOADED", "LEDGER_UPDATED", "WATCH_CHANGED" }) do
+    A.Bus.On(event, function() updateAll() end)
+  end
+  A.Bus.On("DEPTH_UPDATED", function() updateAll("depth") end)
+  A.Bus.On("INVENTORY_UPDATED", function() updateAll("inventory") end)
+  -- Names arrive in many small batches while the item cache fills; refresh at most every 1.5s.
+  local namesQueued = false
+  A.Bus.On("ITEM_NAMES_UPDATED", function()
+    if namesQueued then return end
+    namesQueued = true
+    A.After(1.5, function()
+      namesQueued = false
+      updateAll()
+    end)
+  end)
+  A.Bus.On("WINDOW_SHOWN", function()
+    for _, iv in ipairs(views) do
+      if iv.dirty and iv.followsSelection then Detail.UpdateView(iv) end
+    end
+  end)
+end
+
+-- opts: host (the frame whose being shown lets the view draw), getItem (the item it shows, nil for none), onClose (what its close
+-- control does), x (a small x for a close control, not a Close button), followsSelection (it shows the window's selected item).
+function Detail.NewView(parent, opts)
+  wire()
+  local iv = CreateFrame("Frame", nil, parent)
+  iv.host, iv.getItem, iv.followsSelection = opts.host or parent, opts.getItem, opts.followsSelection
   iv:Hide()
-  win.itemView = iv
 
-  iv.header = buildHeader(iv)
+  iv.header = buildHeader(iv, opts)
   iv.statsRow = buildStats(iv)
 
   iv.tabs = W.Tabs(iv, TABS, function(key) showTab(iv, key) end)
@@ -281,24 +327,21 @@ A.UI.Window.AddBuilder(function(win)
   iv.activity = A.UI.TabActivity.Build(iv.content)
   iv.owned = A.UI.TabOwned.Build(iv.content)
   iv.tabs:Select("history")
+  iv.dirty = true
+  views[#views + 1] = iv
+  return iv
+end
 
-  for _, event in ipairs({ "SELECTION_CHANGED", "DATA_RELOADED", "LEDGER_UPDATED", "WATCH_CHANGED" }) do
-    A.Bus.On(event, function() Detail.Update() end)
-  end
-  A.Bus.On("DEPTH_UPDATED", function() Detail.Update("depth") end)
-  A.Bus.On("INVENTORY_UPDATED", function() Detail.Update("inventory") end)
-  -- Names arrive in many small batches while the item cache fills; refresh at most every 1.5s.
-  local namesQueued = false
-  A.Bus.On("ITEM_NAMES_UPDATED", function()
-    if namesQueued then return end
-    namesQueued = true
-    A.After(1.5, function()
-      namesQueued = false
-      Detail.Update()
-    end)
-  end)
-  A.Bus.On("WINDOW_SHOWN", function()
-    if dirty then Detail.Update() end
-  end)
-  Detail.Update()
+A.UI.Window.AddBuilder(function(win)
+  local iv = Detail.NewView(win.detailPanel, {
+    host = win, followsSelection = true,
+    getItem = function() return A.Controller.state.selected end,
+    onClose = function() A.Controller.Select(nil) end,
+  })
+  iv:SetPoint("TOPLEFT", win.detailPanel, "TOPLEFT", 1, -1)
+  iv:SetPoint("BOTTOMRIGHT", win.detailPanel, "BOTTOMRIGHT", -1, 1)
+  win.itemView = iv
+  -- (registered here, after the window's own listener has laid the panel out, which the redraw needs)
+  A.Bus.On("SELECTION_CHANGED", function() updateAll(nil, true) end)
+  Detail.UpdateView(iv)
 end)

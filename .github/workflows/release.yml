@@ -77,7 +77,10 @@ jobs:
             flags=()
             case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
             {
-              echo "**Install:** download \`AuctionHouseToGo-$VERSION.zip\` below and unzip it into your game's AddOns folder (for WoW Forever that is \`World of Warcraft/_forever_/Interface/AddOns\`), so that you end up with \`Interface/AddOns/AuctionHouseToGo/\`. It needs the Auctionator addon. In the game, type \`/ahtg\`."
+              echo "**Install:** download \`AuctionHouseToGo-$VERSION.zip\` below and unzip it into your game's AddOns folder (for WoW Forever that is \`World of Warcraft/_forever_/Interface/AddOns\`), so that you end up with \`Interface/AddOns/AuctionHouseToGo/\`. It works with the Auctionator addon (it reads Auctionator's scans) or without it (it scans the Auction House itself). In the game, type \`/ahtg\`."
+              echo
+              # what is new in this version, from the changelog the zip carries
+              awk -v v="$VERSION" '$1 == "##" { on = ($2 == v); next } on' AuctionHouseToGo/CHANGELOG.md
             } > release-notes.md
             gh release create "$GITHUB_REF_NAME" "$ZIP" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Auction House To Go $VERSION" --notes-file release-notes.md --generate-notes "${flags[@]}"
           fi

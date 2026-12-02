@@ -92,6 +92,8 @@ function Debug.Lines()
   add(A.Kept.DebugLine())
   for _, line in ipairs(A.Scanner.DebugLines()) do add(line) end
   for _, line in ipairs(A.UI.ScanTab.DebugLines()) do add(line) end
+  for _, line in ipairs(A.UI.AHPanel.DebugLines()) do add(line) end
+  for _, line in ipairs(A.AHBags.DebugLines()) do add(line) end
   local scanFrame = A.AutoScan.Status()
   local scanName = scanFrame.mode == "full" and "full scan" or "browse scan"
   if scanFrame.state == "ok" and scanFrame.mode == "own" then

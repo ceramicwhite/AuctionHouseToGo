@@ -169,6 +169,33 @@ The game cannot be run from the development machine, so the scan and the tab fol
 (`C_AuctionHouse.GetReplicateItemInfo`, LibAHTab) and have only been tested against a stand-in for the game. `/ahtg debug` is the
 first thing to try if the tab does not appear or a scan does not start.
 
+## The panel beside the Auction House
+
+Click an item at the Auction House and a panel opens on the right edge of its window with that item's details, the same as the
+window's own: lowest price now, average, 7-day change, range, how many are listed and how many at the lowest price, vendor
+price, and the Price History, My Activity and Where I Own It tabs, with Watch and Link. It opens for an item you click in the
+Buy tab's list, a row you click in Auctionator's Shopping results, an item you pick to sell (the game's Sell tab, and Auctionator's
+Selling tab), and an item you pick in the Auctions tab. For gear, it opens on the version with the level you clicked when
+there are prices for it.
+
+- The **x** at its top right closes it. Pick an item and it opens again. Auctionator searching again on its Selling tab (after a
+  post, or when it refreshes) is not a pick and does not bring it back.
+- It is on by default. Options > *Show a price history panel beside the Auction House* turns it off.
+- It is attached to the Auction House: it moves with it, goes when it closes, and is not there when you open the Auction House
+  again until an item is picked. If the screen has no room on the Auction House's right it is put on its left.
+- It has its own item. The window's selection is never changed by a click at the Auction House, and the window's never changes it.
+- Battle pets are not shown (Auction House To Go keeps no prices for them).
+- It only listens: the game's own functions for picking an item are hooked with `hooksecurefunc`, which runs after the game's call
+  and cannot change it, and a fault in the panel is never an error in the Auction House. `/ahtg debug` says whether it is hooked
+  and what it hears.
+
+### Your bags at the Auction House
+
+The game's own Auction House opens all your bags every time it opens, and has no setting to stop it. Auction House To Go does not do it. If you would rather the bags stayed shut, turn on Options > *Keep my bags closed when the Auction House opens*: the bags the Auction House opened are closed again. Bags you had open yourself, or that the mailbox or a vendor opened, are left as they are. It is off to start with, and takes effect at once. `/ahtg debug` says whether it is hooked.
+
+It follows the game's own Auction House code (`AuctionHouseFrame:SelectBrowseResult`, `:SetPostItem`,
+`AuctionsFrame:SelectItemKey`) and Auctionator's events for its Shopping and Selling tabs, and has only been tested against a stand-in for the game.
+
 ## Zygor Guides (optional)
 
 If you also run Zygor Guides (Forever), Auction House To Go reads the Auction House scan Zygor saves and uses it beside

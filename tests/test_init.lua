@@ -12,6 +12,8 @@ test("InitDB(nil) returns defaults", function()
   H.eq(db.settings.autoScan, true, "scanning when the Auction House opens is on")
   H.eq(db.settings.minimap, true)
   H.eq(db.settings.scanReminder, false, "the day-old reminder is opt-in")
+  H.eq(db.settings.keepBagsClosed, false, "the bags are left to the game until the player says otherwise")
+  H.eq(db.settings.ahPanel, true, "the panel beside the Auction House is on")
   H.eq(A.DB_VERSION, 3)
 end)
 

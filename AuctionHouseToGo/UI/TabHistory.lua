@@ -124,10 +124,13 @@ local function ensureVariantCycle(view, keys)
   cycle:Show()
 end
 
-function TabHistory.Update(view, id)
+-- wantKey: a version of the item (one of Controller.Variants(id)) to show, as the player's choice from the version selector would.
+function TabHistory.Update(view, id, wantKey)
   if view.itemID ~= id then
     view.itemID, view.variantKey = id, nil
   end
+  if wantKey then view.variantKey = wantKey end
+  view.range = validRange(A.Get("historyRange"))       -- (the setting is shared: a range chosen in another view of the item shows here too)
   for range, b in pairs(view.rangeButtons) do b:SetActive(range == view.range) end
 
   local Ct = A.Controller

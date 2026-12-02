@@ -48,6 +48,8 @@ function A.NewDB()
       tooltips = false,        -- price and ownership lines on item tooltips: opt-in
       autoScan = true,         -- scan when the Auction House opens (Auctionator's scan, or this addon's own without Auctionator)
       scanTab = true,          -- a tab on the Auction House with the scan button and the scan's details (UI/ScanTab.lua)
+      ahPanel = true,          -- a panel beside the Auction House with the price history of the item clicked there (UI/AHPanel.lua)
+      keepBagsClosed = false,  -- close the bags the game's Auction House opens when it opens (Core/AHBags.lua)
       scanReminder = false,    -- ask for a scan when this realm's prices are more than a day old (Core/AutoScan.lua): opt-in
       scanMethod = "browse",   -- this addon's own scan: "browse" (as Auctionator's default scan) or "full" (the game's whole list at once)
       scanInterval = 15,       -- minutes: this addon's own auto-scan waits at least this long after the last scan
