@@ -48,6 +48,51 @@ function F.Money(copper, opts)
   return (negative and "-" or "") .. table.concat(parts, " ")
 end
 
+F.MAX_MONEY = 100000000000       -- copper: the most a price can be (10,000,000g), the same limit the scans keep to
+
+local UNIT_VALUE = { g = 10000, s = 100, c = 1 }
+local UNIT_RANK = { g = 1, s = 2, c = 3 }
+
+-- A number at `pos`: "12", "12.5" or ".5" (not "5."). Returns it as text with the position after it, or nil.
+local function readNumber(s, pos)
+  local n, after = s:match("^(%d*%.%d+)()", pos)
+  if n then return n, after end
+  return s:match("^(%d+)()", pos)
+end
+
+local function toCopper(amount)
+  if amount ~= amount then return nil end
+  local copper = floor(amount + 0.5)
+  if copper < 1 or copper > F.MAX_MONEY then return nil end
+  return copper
+end
+
+-- What a player typed as a price, in copper: "12g 50s 3c", "12g50s", "40c", "1,250g". The units go gold, silver, copper, each at most once and any
+-- of them left out; a bare number is gold ("12.5" is 12g 50s), and decimals are for a single amount ("1.5g", not "1.5g 20s"). nil for
+-- anything else, for no money at all, and for more than the game's limit (F.MAX_MONEY).
+function F.ParseMoney(text)
+  if type(text) ~= "string" then return nil end
+  local s = text:lower():gsub(",(%d%d%d)%f[%D]", "%1")       -- thousands separators, only where a group of three digits ends
+  s = s:match("^%s*(.-)%s*$")
+  if s == "" then return nil end
+
+  local number, after = readNumber(s, 1)
+  if number and after > #s then return toCopper(tonumber(number) * UNIT_VALUE.g) end
+
+  local total, previous, pos, count, decimal = 0, 0, 1, 0, false
+  while pos <= #s do
+    number, after = readNumber(s, pos)
+    if not number then return nil end
+    local unit, nextPos = s:match("^%s*([gsc])%s*()", after)
+    if not unit or UNIT_RANK[unit] <= previous then return nil end
+    if number:find(".", 1, true) then decimal = true end
+    total = total + tonumber(number) * UNIT_VALUE[unit]
+    previous, pos, count = UNIT_RANK[unit], nextPos, count + 1
+  end
+  if count > 1 and decimal then return nil end
+  return toCopper(total)
+end
+
 -- ---------------------------------------------------------------------------
 -- Time
 -- ---------------------------------------------------------------------------
@@ -133,6 +178,19 @@ function F.Count(n)
   local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
   out = out:gsub("^,", "")
   return (n < 0 and "-" or "") .. out
+end
+
+-- A rate per day, in the fewest digits that are true: "0", "<0.1", "2.5", "576", "1,235". A dash for what is not a number.
+function F.PerDay(n)
+  if type(n) ~= "number" or n ~= n or n == math.huge or n == -math.huge then return DASH end
+  if n <= 0 then return "0" end
+  if n < 0.05 then return "<0.1" end
+  if n < 9.95 then
+    local tenths = floor(n * 10 + 0.5) / 10
+    local s = string.format("%.1f", tenths)
+    return (s:gsub("%.0$", ""))
+  end
+  return F.Count(floor(n + 0.5))
 end
 
 -- ---------------------------------------------------------------------------

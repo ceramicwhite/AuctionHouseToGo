@@ -37,14 +37,15 @@ Every item row, on every page and in every full list, has a **star** left of its
 - **Categories** on the left mirror the Auction House list; empty categories are hidden.
 - **On AH** is how many were listed in the latest scan and **At lowest** how many of those were at the lowest price (see "What it tracks" for where that comes from; a dimmed On AH is Auctionator's count for the day instead). Narrow lists drop Seen, Own and Change before these.
 - **Click a column header** to sort. Shift-click or right-click an item to link it in chat.
-- **Select an item** for its detail panel: lowest price now, average, 7-day change, range, how many are listed and how many at the lowest price, and vendor price, then three tabs:
-  - **Price History** - gold line is the daily lowest price, shaded bars the day's low to high, grey bars the quantity. Hover for exact numbers; your sales, purchases and postings appear as markers. Ranges: 7d, 21d, 90d, All.
+- **Select an item** for its detail panel: lowest price now, average, 7-day change, range, how many are listed and how many at the lowest price, vendor price, and an estimate of how many sell each day, then three tabs:
+  - **Price History** - gold line is the daily lowest price, shaded bars the day's low to high, grey bars the quantity. Hover for exact numbers; your sales, purchases and postings appear as markers. Ranges: 7d, 21d, 90d, All. Click the graph to set a price alert at the price you clicked.
   - **My Activity** - what you posted, sold, bought, and had expire or cancel, with totals and net.
   - **Where I Own It** - every character and location (bags, bank, mail, equipped, active auctions, warband and guild bank), when each was last seen, and the stack's value at the lowest price.
-- **The Overview page** is seven short tables across the whole window, Watchlist first. **Click any heading** (it says "View all") to open that table on its own, with a search box, filters and every row; "< Overview" takes you back. An item opened from a table shows beside it, so the table stays put. Columns appear as there is room for them (On AH and At lowest from 460 pixels, the rest from 600), in the short tables and the full lists alike.
+- **The Overview page** is eight short tables across the whole window, Watchlist first. **Click any heading** (it says "View all") to open that table on its own, with a search box, filters and every row; "< Overview" takes you back. An item opened from a table shows beside it, so the table stays put. Columns appear as there is room for them (On AH and At lowest from 460 pixels, the rest from 600), in the short tables and the full lists alike.
   - **Biggest movers (7 days)** and **Below their average** have a **Confidence** column (see below).
   - **New finds** - items Auctionator saw for the first time on the last scan, rarest first. Built to spot new rare items turning up on the Auction House.
   - **Watchlist** - items you watch (a row's star, or the **Watch** button on any item), with how they have moved since you added them.
+  - **Price alerts** - the items you have an alert for, with the price now, the prices you set, and **Hit low** or **Hit high** once an alert has gone off (it stays quiet until the price has crossed back).
   - **Recent activity** - your sales and purchases; the full list also has postings, expiries and cancellations, and a search.
   - **Your inventory** and your Auctionator **Shopping lists** with current prices.
   - Every column header is a button: click to sort, click again to reverse.
@@ -53,7 +54,11 @@ Every item row, on every page and in every full list, has a **star** left of its
 - **Not locked to the screen.** The window, the options and the diagnostics window can be dragged part way off the edge of the screen. A saved position a whole screen or more from where it is anchored (after a change of resolution or screen) is put back in the middle when the window opens, and `/ahtg reset window` does it by hand.
 - **Fade while you move** (Options, on by default). While the game says you are moving (`GetUnitSpeed("player")` above 0, asked ten times a second) the window eases down to the opacity set with the slider under the option (10% to 100%, 40% to start with), and eases back to fully opaque when you stop. A window opened while you are moving opens already faded. It only affects Auction House To Go's own window.
 
-Item tooltips can also get a line with the lowest price and who owns the item (off by default; turn on in Options).
+Item tooltips can also get lines (off by default; turn on **Add lines to item tooltips** in Options, where each kind of line has its own box):
+
+- **Lowest price:** the lowest price in the latest scan and how old it is.
+- **Selling value:** what selling the item would pay. **Auction House, after the 5% cut** is the lowest price less the cut the Auction House keeps; **Vendor** is what a vendor pays. The one that pays more is green (nothing is green when there is only one way, or both pay the same). Over a stack in your bags, both are for the whole stack, with its size beside them (`x20`), and the cut comes off the stack's price as a whole, as the game takes it. The cut is 5% to start with, which is what the faction Auction Houses keep; the neutral ones keep 15%, and the game does not say which kind a scan came from, so choose **Auction House cut** in Options if you use a neutral one. The deposit is not counted, since it comes back when the auction sells. The stack's size is read from the bag slot under the cursor (as only a stand-in game has checked so far), and anywhere else the values are for one.
+- **Where I own it:** which of your characters have it, and how many.
 
 **Auto-scan:** when the Auction House opens, Auction House To Go asks Auctionator to run the scan the Full Scan button would (or, with
 no Auctionator, runs its own scan: see "Scanning without Auctionator"), so you do not have to click it. It only asks when Auctionator says a scan is due (its auto-scan interval, 15 minutes by default, and the
@@ -69,6 +74,15 @@ top of the Overview, whether or not the reminder is on.
 
 **Link** puts the item's link into chat. If no chat box is open it opens one with the link in it.
 **Watch** (or a row's star) adds the item to your Watchlist (it says so in chat) and keeps its price history beyond Auctionator's 21 days; watched items wear a filled star in every list.
+**Alert** sets a price alert (see the next section); it reads **Alert on** while the item has one.
+
+## Price alerts
+
+An alert tells you when a scan finds an item's lowest price **at or below** a price you chose (a bargain), **at or above** one (time to sell), or either. Click **Alert** in an item's details (in the window, or in the panel beside the Auction House), or click the price history graph at the price you want: that opens the same small window with the price you clicked filled in, as at or above when it is over the price now and at or below when it is not. Type prices as gold, silver and copper (`12g 50s`, `40c`, `1,250g`; a bare number is gold, so `12.5` is 12g 50s), then **Save**. Leave one box empty to watch for the other price only. **Remove** takes the alert away. The graph draws an item's alerts as lines (green for at or below, amber for at or above) when they are among the prices it shows, the Overview has a **Price alerts** table, and `/ahtg alerts` lists them in chat.
+
+An alert goes off once. When a scan finds the lowest price at the line, Auction House To Go says so in chat (a line for each item, the first five, then a count of the rest), in a message on the screen (click an item in it to open it; it goes away after 12 seconds, or on a right click) and with a sound. Options has a box for each of the three. After that the alert is quiet until a scan has found the price on the other side of the line, so a scan every few minutes does not say the same thing again. Setting an alert again makes it ready again, and an alert set while the price is already at the line says so when a scan finds it there.
+
+What is looked at is the lowest price a scan finds for the item (for gear and anything else with several versions, the lowest of them all). With Auctionator that is each scan Auctionator makes: a search at the Auction House is one too, and an item it did not list is left as it was, since not hearing about an item is not the price going back up. A search shows only a page of what is listed, so for gear (weapons, armor and profession equipment, which come in many versions) it can say the price is low but never that it is high or went back up; a whole scan can. Without Auctionator it is Auction House To Go's own scans. The prices copied from Zygor Guides are not looked at. Alerts are kept for each faction and realm, are saved with everything else, and `/ahtg reset alerts confirm` erases them all. Price alerts have so far only been checked against stand-ins for the game.
 
 ## How Confidence works
 
@@ -102,6 +116,8 @@ individual auctions. Auctionator does not record sales or purchases, so Auction 
 | Long price history | Daily copies of Auctionator's data for items you own, trade or watch, kept up to a year | Auctionator itself only keeps 21 days. |
 | New finds | The first scan day Auction House To Go saw each item, remembered even after Auctionator forgets it | Needs scans on two different days before it can say anything is new. |
 | At lowest | Every scan hands each auction's price and size to `Auctionator.Database:ProcessScan`, which then saves each item with `SetPrice`. Auction House To Go listens to both and, for each item saved from that scan, keeps how many were listed at the lowest price and in all, per realm | Auctionator itself saves only a total. Any other save of an item's price (a posting, a one-item search) makes its count unknown ("—") until the next scan. Before an item's first scan with Auction House To Go 1.5, **On AH** is Auctionator's count for the day (the most it saw listed that day) and is shown dimmed. `/ahtg debug` says whether Auction House To Go is listening. With the optional Zygor Guides scan (see below) the counts come from that scan instead. |
+| Price alerts | The alerts you set, with whether each has gone off. Each scan's lowest price for an item with an alert is compared with its line: from Auctionator's scans (heard through the same `ProcessScan` as above) and from Auction House To Go's own scans | An alert is only as current as the last scan, and a scan that does not list an item says nothing about it. Zygor Guides' prices are not looked at. `/ahtg reset alerts confirm` erases them. |
+| Est. sold / day | Every time a scan shows how many of an item are listed (Auctionator's scans are heard through the same `ProcessScan` as above; Auction House To Go's own scan looks at each item it saves), that is compared with the last look. What left between two looks no more than 12 hours apart is counted, and so is an item that was listed at its last look and is in no whole scan since (Auctionator's full and browse scans, or a scan Auction House To Go made itself: a search does not count, and a scan that saw fewer than half of what was listed is not trusted). The rate is the units gone over the last 7 days divided by the time actually looked over, and needs 3 hours of that before it shows | An estimate: cancelled and expired auctions count as sold, and new listings in between hide some sales. Items are followed by their id, so a piece of gear's levels and suffixes are counted together (a search for gear shows only some of them and is not counted, and pets are not followed), to keep the saved file small (one short line per item, a week of days). `/ahtg reset sold confirm` erases it, and `/ahtg debug` says how many items are followed and how the last whole scan went. |
 
 Sales and purchases from before Auction House To Go was installed cannot be recovered.
 
@@ -173,7 +189,7 @@ first thing to try if the tab does not appear or a scan does not start.
 
 Click an item at the Auction House and a panel opens on the right edge of its window with that item's details, the same as the
 window's own: lowest price now, average, 7-day change, range, how many are listed and how many at the lowest price, vendor
-price, and the Price History, My Activity and Where I Own It tabs, with Watch and Link. It opens for an item you click in the
+price, the estimated sales per day, and the Price History, My Activity and Where I Own It tabs, with Alert, Watch and Link. It opens for an item you click in the
 Buy tab's list, a row you click in Auctionator's Shopping results, an item you pick to sell (the game's Sell tab, and Auctionator's
 Selling tab), and an item you pick in the Auctions tab. For gear, it opens on the version with the level you clicked when
 there are prices for it.
@@ -236,8 +252,9 @@ Auctionator exposed and how much Auction House To Go has stored. The Forever cli
 /ahtg options              open the options
 /ahtg scan                 scan the Auction House (while you are at it)
 /ahtg refresh              re-read the saved prices
+/ahtg alerts               list your price alerts
 /ahtg debug                feature and data report, in a window you can copy from (Ctrl+C)
-/ahtg reset <ledger|inventory|history|items|discovery|searches|zygor|scans> confirm
+/ahtg reset <ledger|inventory|history|items|discovery|searches|zygor|scans|sold|alerts> confirm
 /ahtg reset window         put the window back in the middle
 ```
 

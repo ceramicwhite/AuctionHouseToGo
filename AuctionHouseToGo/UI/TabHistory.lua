@@ -1,6 +1,7 @@
 local ADDON, A = ...
 
--- "Price History" tab: the chart, range buttons, and a day-by-day table.
+-- "Price History" tab: the chart, range buttons, and a day-by-day table. The chart shows the item's price alerts as lines, and a click on
+-- it opens the alert window (UI/AlertEditor.lua) with the price clicked.
 local Theme = A.UI.Theme
 local W = A.UI.Widgets
 local Table = A.UI.Table
@@ -42,6 +43,14 @@ local function markersFor(id)
   return out
 end
 
+-- The item's price alerts as the chart wants them ({ below = price, above = price }), or nil for none. An alert is for the item, its
+-- lowest price over all its versions, so a chart of one version (`versioned`), which is another series, has none of its lines.
+local function alertsFor(id, versioned)
+  if versioned then return nil end
+  local below, above = A.Alerts.Get(id)
+  if below or above then return { below = below, above = above } end
+end
+
 function TabHistory.Build(parent)
   local view = CreateFrame("Frame", nil, parent)
   view:SetAllPoints(parent)
@@ -51,6 +60,11 @@ function TabHistory.Build(parent)
   view.graph.frame:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 0)
   view.graph.frame:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, 0)
   view.graph.frame:SetHeight(GRAPH_MIN)
+  view.graph.clickHint = "Click to set a price alert at this price."
+  view.onAlertClick = function(price)
+    if view.itemID then A.UI.AlertEditor.Open(view.itemID, { price = price }) end
+  end
+  view.graph.onClick = view.onAlertClick
 
   view.rangeRow = CreateFrame("Frame", nil, view)
   view.rangeRow:SetHeight(24)
@@ -124,6 +138,14 @@ local function ensureVariantCycle(view, keys)
   cycle:Show()
 end
 
+-- The chart's alert lines, redrawn after the item's alerts changed.
+function TabHistory.RefreshAlerts(view)
+  local graph, id = view.graph, view.itemID
+  if not (graph and graph.opts and id) then return end
+  graph.opts.alerts = alertsFor(id, view.versioned)
+  graph:Redraw()
+end
+
 -- wantKey: a version of the item (one of Controller.Variants(id)) to show, as the player's choice from the version selector would.
 function TabHistory.Update(view, id, wantKey)
   if view.itemID ~= id then
@@ -140,14 +162,16 @@ function TabHistory.Update(view, id, wantKey)
   local all = Ct.Series(id)
   local baseKey = all and all.live and all.live.key
   local series
-  if view.variantKey and view.variantKey ~= baseKey then
+  view.versioned = view.variantKey ~= nil and view.variantKey ~= baseKey
+  if view.versioned then
     series = A.Adapter.GetSeries(view.variantKey)
   else
     series = all and all.merged
   end
   local today = Ct.Today()
+  view.graph.onClick = (not view.versioned) and view.onAlertClick or nil     -- (a price clicked on a version's chart is not the item's)
   view.graph:SetSeries(series, {
-    range = view.range, today = today, markers = markersFor(id), dayToTime = A.Adapter.DayToTime,
+    range = view.range, today = today, markers = markersFor(id), dayToTime = A.Adapter.DayToTime, alerts = alertsFor(id, view.versioned),
   })
 
   local rows = {}

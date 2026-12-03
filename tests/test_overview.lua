@@ -34,7 +34,7 @@ test("the overview has its sections in a fixed order", function()
   local A = rich()
   local keys = {}
   for _, def in ipairs(A.Overview.Sections()) do keys[#keys + 1] = def.key end
-  H.eq(keys, { "watchlist", "movers", "deals", "newfinds", "activity", "inventory", "shopping" }, "the Watchlist first")
+  H.eq(keys, { "watchlist", "alerts", "movers", "deals", "newfinds", "activity", "inventory", "shopping" }, "the Watchlist first")
   for _, def in ipairs(A.Overview.Sections()) do
     H.truthy(def.title and def.title ~= "", def.key .. " has a title")
     H.truthy(#def.columns >= 2, def.key .. " has columns")

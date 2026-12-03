@@ -22,6 +22,8 @@ function Main.InitModules(saved)
   A.Discovery.Init(A.db)
   A.Recents.Init(A.db)
   A.Depth.Init(A.db)
+  A.Sold.Init(A.db)
+  A.Alerts.Init(A.db)
 end
 
 -- Event hooks and widgets that exist from login on. Safe to call twice.
@@ -55,6 +57,7 @@ end
 function Main.OnDataReloaded()
   A.Depth.Install()                       -- in case Auctionator made its Database some way the mixin hook did not cover
   A.Depth.Prune(A.Adapter.Today() - A.Adapter.HistoryDays())
+  A.Sold.Prune()                          -- days past a week, and items nobody has looked at for as long
   local added = A.Ledger.ImportPosting(A.Adapter)
   local keep = A.Get("ledgerKeepDays")
   local pruned = (keep and keep > 0) and A.Ledger.Prune(keep, now()) or 0
@@ -102,7 +105,7 @@ function Main.OnLogin()
   wait()
 end
 
--- what: ledger | inventory | history | items | discovery | searches | zygor | scans
+-- what: ledger | inventory | history | items | discovery | searches | zygor | scans | sold | alerts
 function Main.Reset(what)
   if what == "ledger" then
     A.Ledger.Reset()
@@ -124,6 +127,11 @@ function Main.Reset(what)
   elseif what == "scans" then
     A.ScanStore.Reset()
     A.Controller.CheckForNewData(true)
+  elseif what == "sold" then
+    A.Sold.Reset()
+    A.Bus.Fire("SOLD_UPDATED")
+  elseif what == "alerts" then
+    A.Alerts.Reset()                      -- (tells the lists, by ALERTS_CHANGED)
   elseif what == "zygor" then
     A.Zygor.Reset()
     A.Controller.CheckForNewData(true)

@@ -2,8 +2,8 @@ local ADDON, A = ...
 
 -- Price history chart: the daily lowest price as a gold line, the day's low-to-high
 -- as a shaded band, quantity as bars along the bottom, and your sales, purchases
--- and postings as markers. `Graph.Layout` is pure geometry (unit tested);
--- `Graph.New` draws it with pooled lines and textures and handles hover.
+-- and postings as markers, and the player's price alerts as lines. `Graph.Layout` is pure geometry (unit tested);
+-- `Graph.New` draws it with pooled lines and textures and handles hover and a click.
 local Theme = A.UI.Theme
 local C = Theme.color
 local Graph = {}
@@ -30,7 +30,7 @@ end
 -- Geometry
 -- ---------------------------------------------------------------------------
 -- days: ascending { {day, low, high, qty} }. opts: { range = 7|21|90|0 (all), today = day,
--- markers = { {day, kind, text} }, dayToTime = function(day) }.
+-- markers = { {day, kind, text} }, dayToTime = function(day), alerts = { below = price, above = price } }.
 -- Returns nil when nothing falls in the window. Coordinates are plot-local with the
 -- origin at the bottom left.
 function Graph.Layout(days, opts, W, H)
@@ -122,7 +122,24 @@ function Graph.Layout(days, opts, W, H)
     return a.kind < b.kind
   end)
   layout.markers = order
+
+  -- a price alert is drawn only where it falls within what the chart shows: the chart is scaled to the prices, not to the alerts
+  if type(opts.alerts) == "table" then
+    for _, side in ipairs({ "below", "above" }) do
+      local value = opts.alerts[side]
+      if type(value) == "number" and value == value and value >= yMin and value <= yMax then
+        layout.alerts = layout.alerts or {}
+        layout.alerts[side] = { value = value, y = yOf(value) }
+      end
+    end
+  end
   return layout
+end
+
+-- The price at a height in the plot (0 at the bottom, layout.H at the top), held to what the chart shows; nil when there is no chart.
+function Graph.PriceAt(layout, y)
+  if not layout or type(y) ~= "number" or y ~= y then return nil end
+  return layout.yMin + max(0, min(1, y / layout.H)) * (layout.yMax - layout.yMin)
 end
 
 function Graph.NearestPoint(layout, x)
@@ -198,6 +215,7 @@ function Graph.New(parent)
   g.markerLines = pool(plot, "rect", rect("ARTWORK"))
   g.markerDiamonds = pool(plot, "rect", rect("ARTWORK"))
   g.segments = pool(plot, "line", line("ARTWORK"))
+  g.alertLines = pool(plot, "line", line("OVERLAY"))
   g.dots = pool(plot, "rect", rect("OVERLAY"))
   g.labels = pool(plot, "label", label)
 
@@ -221,7 +239,7 @@ function Graph.New(parent)
   -- because child frames may not have been re-laid-out yet when it fires.
   function g:Redraw(W, H)
     W, H = W or plot:GetWidth(), H or plot:GetHeight()
-    for _, p in ipairs({ self.grid, self.bars, self.bands, self.markerLines, self.markerDiamonds, self.segments, self.dots, self.labels }) do
+    for _, p in ipairs({ self.grid, self.bars, self.bands, self.markerLines, self.markerDiamonds, self.segments, self.alertLines, self.dots, self.labels }) do
       p.reset()
     end
     self.cross:Hide(); self.hit:Hide()
@@ -302,6 +320,20 @@ function Graph.New(parent)
         dot:SetPoint("CENTER", plot, "BOTTOMLEFT", p.x, p.yLow)
       end
     end
+
+    for side, alert in pairs(layout.alerts or {}) do
+      local colour = side == "below" and C.good or C.amber
+      local l = self.alertLines.next()
+      l:SetThickness(1)
+      setColor(l, colour, 0.9)
+      l:SetStartPoint("BOTTOMLEFT", plot, 0, alert.y)
+      l:SetEndPoint("BOTTOMLEFT", plot, W, alert.y)
+      local fs = self.labels.next()
+      fs:ClearAllPoints()
+      fs:SetPoint("BOTTOMRIGHT", plot, "BOTTOMLEFT", W - 4, alert.y + 2)
+      fs:SetText((side == "below" and "alert: at or below " or "alert: at or above ") .. money(alert.value))
+      fs:SetTextColor(colour[1], colour[2], colour[3], 1)
+    end
   end
 
   -- -------------------------------------------------------------------------
@@ -336,6 +368,7 @@ function Graph.New(parent)
         for _, ev in ipairs(mk.events) do GameTooltip:AddLine(ev.text, c[1], c[2], c[3], true) end
       end
     end
+    if self.onClick and self.clickHint then GameTooltip:AddLine(self.clickHint, C.dim[1], C.dim[2], C.dim[3]) end
     GameTooltip:Show()
   end
 
@@ -351,6 +384,19 @@ function Graph.New(parent)
     local x = GetCursorPosition()
     return x / scale - plot:GetLeft()
   end
+
+  -- A click on the chart reports the price at the height clicked: g.onClick(price). The chart does not do anything with it itself.
+  local function cursorY()
+    local scale = plot:GetEffectiveScale()
+    local _, y = GetCursorPosition()
+    return y / scale - plot:GetBottom()
+  end
+
+  plot:SetScript("OnMouseUp", function(_, button)
+    if button ~= "LeftButton" or not g.onClick or not g.layout then return end
+    local price = Graph.PriceAt(g.layout, cursorY())
+    if price then g.onClick(price) end
+  end)
 
   plot:SetScript("OnEnter", function()
     plot:SetScript("OnUpdate", function() g:HoverAt(cursorX()) end)

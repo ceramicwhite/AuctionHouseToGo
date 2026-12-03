@@ -2,7 +2,8 @@ local ADDON, A = ...
 
 -- The item view: a header, key numbers and three tabs. The window's right-hand panel shows one while an item is selected on
 -- either page, and the panel beside the Auction House (UI/AHPanel.lua) shows another; each view has its own item. Also home
--- to watching: the Watch button here, and the star beside items in every list.
+-- to watching (the Watch button here, and the star beside items in every list) and to the Alert button, which opens the price alert
+-- window (UI/AlertEditor.lua).
 local Theme = A.UI.Theme
 local W = A.UI.Widgets
 local Fmt = A.Format
@@ -10,7 +11,7 @@ local C = Theme.color
 local Detail = {}
 A.UI.Detail = Detail
 
-local HEADER_H, STATS_H, STAT_ROW_H = 58, 78, 38
+local HEADER_H, STATS_H, STAT_ROW_H = 58, 116, 38
 local QUESTION_MARK = 134400
 
 local STATS = {
@@ -20,6 +21,10 @@ local STATS = {
   { "range", "Range", 1, 1 },
   { "quantity", "On AH / at lowest", 2, 1 },
   { "vendor", "Vendor price", 3, 1 },
+  { "sold", "Est. sold / day", 1, 2,
+    "How many of this item left the Auction House each day over the last week, as far as your scans can tell. "
+      .. "That counts the ones that sold, and also cancelled and expired ones, and new listings in between hide some sales, "
+      .. "so it is an estimate. It shows once scans have covered a few hours." },
 }
 
 local TABS = {
@@ -81,13 +86,20 @@ local function buildHeader(iv, opts)
 
   iv.watchButton = W.Button(header, "Watch", function() Detail.ToggleWatch(iv.getItem()) end, { width = 70, height = 20 })
   iv.watchButton:SetPoint("RIGHT", iv.linkButton, "LEFT", -4, 0)
-  iv.watchButton:HookScript("OnEnter", function(self)
-    if not self.tip then return end
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine(self.tip, 1, 1, 1, true)
-    GameTooltip:Show()
-  end)
-  iv.watchButton:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  iv.alertButton = W.Button(header, "Alert", function()
+    local id = iv.getItem()
+    if id then A.UI.AlertEditor.Open(id) end
+  end, { width = 64, height = 20 })
+  iv.alertButton:SetPoint("RIGHT", iv.watchButton, "LEFT", -4, 0)
+  for _, button in ipairs({ iv.watchButton, iv.alertButton }) do
+    button:HookScript("OnEnter", function(self)
+      if not self.tip then return end
+      GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+      GameTooltip:AddLine(self.tip, 1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    button:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  end
   return header
 end
 
@@ -111,6 +123,16 @@ local function buildStats(iv)
     value:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -2)
     value:SetPoint("RIGHT", cell, "RIGHT", -4, 0)
     iv.stat[def[1]] = { cell = cell, label = label, value = value, column = def[3], line = def[4] }
+    if def[5] then
+      cell:EnableMouse(true)
+      cell:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(def[2], 1, 1, 1)
+        GameTooltip:AddLine(def[5], 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+      end)
+      cell:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
   end
 
   row:SetScript("OnSizeChanged", function(_, width)
@@ -151,6 +173,19 @@ local function paintWatch(iv, id)
   button:SetLabel(watching and "Watching" or "Watch")
   button:SetActive(watching)
   button.tip = watching and UNWATCH_TIP or WATCH_TIP
+end
+
+local ALERT_TIP = "Set a price alert: be told when a scan finds this item's lowest price at or below, or at or above, "
+  .. "a price you choose."
+
+-- The Alert button says whether the item has an alert, and what it watches for.
+local function paintAlert(iv, id)
+  local below, above = A.Alerts.Get(id)
+  local on = below ~= nil or above ~= nil
+  local button = iv.alertButton
+  button:SetLabel(on and "Alert on" or "Alert")
+  button:SetActive(on)
+  button.tip = on and ("Price alert on: " .. A.Alerts.Describe(below, above) .. ". Click to change or remove it.") or ALERT_TIP
 end
 
 -- Every view's Watch button, each for its own item.
@@ -211,6 +246,12 @@ function Detail.DepthText(id)
   return listed .. " / " .. (atLow and Fmt.Count(atLow) or DASH)
 end
 
+-- The units sold per day over the last week (Data/Sold.lua), or a dash until there are a few hours of scans behind it.
+function Detail.SoldText(id)
+  local rate = A.Sold.ForItem(id)
+  return rate and Fmt.PerDay(rate) or DASH
+end
+
 local function fillHeaderAndStats(iv, id)
   local info = A.Items.Ensure(id)
   iv.icon:SetTexture(info.icon or QUESTION_MARK)
@@ -243,11 +284,14 @@ local function fillHeaderAndStats(iv, id)
     setStat(iv, "vendor", (sell and sell > 0) and Fmt.Money(sell) or DASH)
   end
   if not s then setStat(iv, "vendor", (info.sell and info.sell > 0) and Fmt.Money(info.sell) or DASH) end
+  setStat(iv, "sold", Detail.SoldText(id))
   paintWatch(iv, id)
+  paintAlert(iv, id)
 end
 
 -- reason == "inventory" means only ownership changed, so the price views are left alone; "depth" means only the
--- market counts changed, which live in the stats row. A view whose host is not showing is only marked, and redrawn when it is.
+-- market counts changed, "sold" only the sales counted, which live in the stats row, and "alerts" only the price alerts (the Alert button
+-- and the lines on the chart). A view whose host is not showing is only marked, and redrawn when it is.
 function Detail.UpdateView(iv, reason)
   if not iv.host:IsVisible() then
     iv.dirty = true
@@ -263,6 +307,15 @@ function Detail.UpdateView(iv, reason)
   if reason == "inventory" and iv.tabs.selected ~= "owned" then return end
   if reason == "depth" then
     setStat(iv, "quantity", Detail.DepthText(id))
+    return
+  end
+  if reason == "sold" then
+    setStat(iv, "sold", Detail.SoldText(id))
+    return
+  end
+  if reason == "alerts" then
+    paintAlert(iv, id)
+    if iv.history:IsShown() then A.UI.TabHistory.RefreshAlerts(iv.history) end
     return
   end
   fillHeaderAndStats(iv, id)
@@ -286,6 +339,8 @@ local function wire()
     A.Bus.On(event, function() updateAll() end)
   end
   A.Bus.On("DEPTH_UPDATED", function() updateAll("depth") end)
+  A.Bus.On("SOLD_UPDATED", function() updateAll("sold") end)
+  A.Bus.On("ALERTS_CHANGED", function() updateAll("alerts") end)
   A.Bus.On("INVENTORY_UPDATED", function() updateAll("inventory") end)
   -- Names arrive in many small batches while the item cache fills; refresh at most every 1.5s.
   local namesQueued = false

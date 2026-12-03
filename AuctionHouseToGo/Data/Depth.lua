@@ -132,10 +132,50 @@ function Depth.Clear(key)
   end
 end
 
+-- The ids (as text) of the items a scan has an entry for one of the versions of: "g:123:200" (an item level) or "gr:123:of the Bear"
+-- (a suffix). A scan that is not a whole one (a search) may show only some versions of such an item, and the entry for the plain id
+-- ("123", which adds them all up) is then not what is listed.
+function Depth.VersionedIds(scan)
+  local ids = {}
+  for key in pairs(scan) do
+    if type(key) == "string" then
+      local id = key:match("^g:(%d+):") or key:match("^gr:(%d+):")
+      if id then ids[id] = true end
+    end
+  end
+  return ids
+end
+
+-- Whether an item is gear: a weapon, armor or profession equipment, the items Auctionator keeps a price for by version. A scan that is
+-- not a whole one shows a page of what is listed, so for these the entry under the plain id may be only some of the versions, even when
+-- the scan names none of them (a version gets its own key only from item level 168). An item whose class the game will not say is
+-- taken for a plain one.
+function Depth.IsGear(id)
+  local c = A.env.C_Item
+  if type(id) ~= "number" or not (c and c.GetItemInfoInstant) then return false end
+  local _, _, _, _, _, _, class = pcall(c.GetItemInfoInstant, id)
+  local item = A.env.Enum and A.env.Enum.ItemClass
+  return class == (item and item.Weapon or 2) or class == (item and item.Armor or 4) or class == (item and item.Profession or 19)
+end
+
 -- Auctionator is about to save `scan`: { [dbKey] = { {price, available}, ... } }. Its saves of these keys come next,
 -- over the following frames. A newer scan replaces an older one: Auctionator stops saving the older one when it starts.
 function Depth.OnScan(scan)
-  if not root or type(scan) ~= "table" then return end
+  if type(scan) ~= "table" then return end
+  -- Data/Sold.lua looks at how many of each item are listed in all, and Data/Alerts.lua at their lowest prices, whatever becomes of the
+  -- counts below
+  local whole = false
+  if A.Sold then
+    local ok, result = pcall(A.Sold.IsWhole, scan)
+    whole = ok and result
+    local looked, err = pcall(A.Sold.OnScan, scan, whole)
+    if not looked then A.Sold.lastError = tostring(err) end
+  end
+  if A.Alerts then
+    local ok, err = pcall(A.Alerts.OnScan, scan, whole)
+    if not ok then A.Alerts.lastError = tostring(err) end
+  end
+  if not root then return end
   local left = 0
   for _ in pairs(scan) do left = left + 1 end
   scanning = left > 0 and { scan = scan, saved = {}, left = left, realm = currentRealm(), day = A.Adapter.Today() } or nil

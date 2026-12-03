@@ -93,6 +93,22 @@ test("Checkbox reads state, writes the opposite on click and refreshes", functio
   H.truthy(c.check:IsShown())
 end)
 
+test("Enter commits what is typed, and an empty box only when it was asked to", function()
+  local A, env = boot()
+  local W = A.UI.Widgets
+  local commits = {}
+  local function onCommit(text) commits[#commits + 1] = text end
+  local search = W.EditBox(host(env, 300, 100), "Search", nil, { onCommit = onCommit })
+  Stub.fire(search.edit, "OnEnterPressed")
+  H.eq(#commits, 0, "Enter in an empty search box means nothing")
+  search:SetText("herb")
+  Stub.fire(search.edit, "OnEnterPressed")
+  H.eq(commits[1], "herb")
+  local price = W.EditBox(host(env, 300, 100), "none", nil, { onCommit = onCommit, commitEmpty = true })
+  Stub.fire(price.edit, "OnEnterPressed")
+  H.eq(commits[2], "", "a box where empty is an answer")
+end)
+
 test("EditBox reports typing, shows its placeholder only when empty, and clears", function()
   local A, env = boot()
   local got = {}

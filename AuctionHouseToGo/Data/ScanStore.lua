@@ -125,6 +125,16 @@ local function clean(key, row)
   return low, atLow, listed
 end
 
+-- Data/Sold.lua counts what left the Auction House between two scans, and Data/Alerts.lua checks each price against the player's
+-- alerts. A fault in either is kept there for /ahtg debug and never stops a save.
+local function sideCall(module, name, ...)
+  if not module then return end
+  local ok, err = pcall(module[name], ...)
+  if not ok then module.lastError = tostring(err) end
+end
+local function soldCall(name, ...) sideCall(A.Sold, name, ...) end
+local function alertsCall(name, ...) sideCall(A.Alerts, name, ...) end
+
 -- Add one scan: results[key] = { lowest unit price, how many sit at it, how many are listed in all }, and info = { time, day,
 -- auctions, seconds }. Each key's day is added to its series (see Export.AddDay), the count at the lowest price goes to
 -- Data/Depth.lua, and afterwards every key the scan did not see is aged out. The work is a slice a frame; opts.now does it all
@@ -174,6 +184,8 @@ function ScanStore.Save(results, info, opts)
     if A.Depth then
       if opts.noDepth then A.Depth.Clear(key) else A.Depth.Record(key, low, atLow, listed, day, newer) end
     end
+    soldCall("Observe", key, listed, info.time)
+    alertsCall("Observe", key, low)
     stats.items = stats.items + 1
   end
 
@@ -203,6 +215,8 @@ function ScanStore.Save(results, info, opts)
       end
     end
     s.runs[name] = { time = info.time, auctions = info.auctions, items = stats.items, seconds = info.seconds }
+    soldCall("Sweep", info.time, info.time, { now = opts.now })       -- every item this scan did not see, and that was listed before, has sold out
+    alertsCall("Announce")                                           -- and the alerts it set off are told together
     ScanStore.last = stats
     inflight, aborter = nil, nil
     finished = true

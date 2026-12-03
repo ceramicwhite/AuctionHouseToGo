@@ -550,7 +550,7 @@ A.UI.Window.AddBuilder(function(win)
   win.topView:SetPoint("BOTTOMRIGHT", win.topPanel, "BOTTOMRIGHT", -1, 1)
   Home.topView = win.topView
 
-  for _, event in ipairs({ "DATA_RELOADED", "LEDGER_UPDATED", "INVENTORY_UPDATED", "WATCH_CHANGED", "DEPTH_UPDATED" }) do
+  for _, event in ipairs({ "DATA_RELOADED", "LEDGER_UPDATED", "INVENTORY_UPDATED", "WATCH_CHANGED", "ALERTS_CHANGED", "DEPTH_UPDATED" }) do
     A.Bus.On(event, Home.Refresh)
   end
   -- names arrive in many small batches while the item cache fills; redraw at most every 1.5s

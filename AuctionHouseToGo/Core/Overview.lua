@@ -1,6 +1,6 @@
 local ADDON, A = ...
 
--- What the overview shows, as data: seven sections (watchlist, movers, deals, new finds,
+-- What the overview shows, as data: eight sections (watchlist, price alerts, movers, deals, new finds,
 -- recent activity, inventory, shopping lists), each a table with columns, rows, a sort,
 -- optional filters and a search. The window draws them; nothing here touches a widget.
 --
@@ -143,6 +143,7 @@ A.Bus.On("INVENTORY_UPDATED", function()
   Overview.Invalidate("top500")       -- its Own column
 end)
 A.Bus.On("WATCH_CHANGED", function() Overview.Invalidate("watchlist") end)
+A.Bus.On("ALERTS_CHANGED", function() Overview.Invalidate("alerts") end)
 A.Bus.On("DEPTH_UPDATED", function() Overview.RefreshDepth() end)
 A.Bus.On("ITEM_NAMES_UPDATED", function()
   resolved = {}
@@ -300,6 +301,40 @@ add({
       local row = { id = id, s = s, price = s and s.last, added = w.price, day = w.day, change = s and s.change7d }
       if s and s.last and w.price and w.price > 0 then row.since = s.last / w.price - 1 end
       rows[#rows + 1] = row
+    end
+    return rows
+  end,
+})
+
+-- ----- Price alerts -----
+add({
+  key = "alerts", title = "Price alerts",
+  hint = "Items you asked to be told about when a scan finds their lowest price at or below, or at or above, a price you chose. "
+    .. "Set one with the Alert button on an item or a click on its price chart. An alert goes off once; Hit low or Hit high means it did, "
+    .. "and it stays quiet until the price has crossed back.",
+  empty = "No price alerts yet. Click Alert on any item, or click its price chart, to be told when a scan finds it at your price.",
+  sort = { "item", true },
+  columns = {
+    itemColumn(),
+    moneyColumn("price", "Price", "price", 62, { wide = Overview.QTY_WIDE }),     -- (the alert prices and the status come first when there is little room)
+    moneyColumn("below", "Alert low", "below", 72),
+    moneyColumn("above", "Alert high", "above", 72),
+    {
+      key = "status", title = "Status", width = 72, align = "RIGHT", defaultAsc = true,
+      value = function(row) return row.hit == "below" and 1 or (row.hit == "above" and 2 or 3) end,
+      text = function(row)
+        if row.hit == "below" then return colorize("Hit low", hex("good")) end
+        if row.hit == "above" then return colorize("Hit high", hex("amber")) end
+        return colorize("Watching", hex("dim"))
+      end,
+    },
+  },
+  build = function()
+    local rows = {}
+    for _, id in ipairs(A.Alerts.List()) do
+      local below, above, hit = A.Alerts.Get(id)
+      local s = Ct().summaries[id]
+      rows[#rows + 1] = { id = id, s = s, price = s and s.last, below = below, above = above, hit = hit }
     end
     return rows
   end,

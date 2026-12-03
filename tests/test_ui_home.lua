@@ -67,7 +67,7 @@ test("the overview has a clickable heading for each section, in order", function
   for _, line in ipairs(A.UI.Home.Lines()) do
     if line.kind == "title" then keys[#keys + 1] = line.key end
   end
-  H.eq(keys, { "watchlist", "movers", "deals", "newfinds", "activity", "inventory", "shopping" }, "the Watchlist first")
+  H.eq(keys, { "watchlist", "alerts", "movers", "deals", "newfinds", "activity", "inventory", "shopping" }, "the Watchlist first")
   H.eq(A.UI.Home.Lines()[1].kind, "text", "starts with a hint")
   H.truthy(plain(A.UI.Home.Lines()[1].text):lower():find("click", 1, true))
 end)
@@ -635,6 +635,9 @@ test("the compact tables fit at every window size", function()
   A.Inventory.SetLocation("Thornwick-Whitemane", "bags", { [12359] = 14, [12363] = 1 }, 1)
   A.Bus.Fire("INVENTORY_UPDATED")
   A.History.Watch(20001, true, { price = 1000, day = 1000 })
+  A.Alerts.Set(12359, 9000, 30000)
+  A.Alerts.Seen(12359, 8000)
+  A.Alerts.Announce()
   env.C_Timer.flush()
 
   local MIN_NAME = 60

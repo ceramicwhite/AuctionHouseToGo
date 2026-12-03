@@ -41,14 +41,15 @@ Every item in every list has a **star** left of its icon. Click it and the item 
 ![The Search page: a search for "recipe: great", the category tree on the left, the matching items in the middle, and the Recipe: Great Rage Potion's details and price history on the right.](docs/screenshots/search.png)
 
 ### Details for every item
-- **Price History:** a graph of the daily lowest price with the day's low-to-high band and the quantity on offer. Hover for exact numbers. Your own sales, purchases and postings appear as markers. Ranges: 7 days, 21 days, 90 days, or everything.
-- Lowest price now, average, 7-day change, price range, how many are listed and how many at the lowest price, and vendor price.
+- **Price History:** a graph of the daily lowest price with the day's low-to-high band and the quantity on offer. Hover for exact numbers. Your own sales, purchases and postings appear as markers. Ranges: 7 days, 21 days, 90 days, or everything. Click the graph to set a price alert at that price.
+- Lowest price now, average, 7-day change, price range, how many are listed and how many at the lowest price, vendor price, and an estimate of how many sell per day (counted between your scans).
 - **My Activity:** everything you posted, sold, bought, and had expire or be cancelled for that item, with totals and your net.
 - **Where I Own It:** every character and location (bags, bank, mail, equipped, active auctions, guild bank and warband bank), how old each snapshot is, and what the stack is worth at the lowest price.
 - **Watch** an item to follow it, and **Link** to put it in chat.
+- **Alert** sets a price alert: be told, in chat, in a message on the screen and with a sound (each can be turned off), when a scan finds the item at or below a price you choose, at or above one, or either. An alert goes off once and is quiet until the price has crossed back. The graph draws your alerts as lines, and the Overview lists them.
 
 ### An overview that does the looking for you
-The Overview page shows seven tables, **Watchlist first**. **Click any heading to open that table on its own**, with a search box, filters, and every row. Every column header sorts. The page uses the whole window, so the tables show more: how many are **On AH** and **At lowest** for every item, plus the extra columns that used to need the full list. With an item open beside the page, the least important columns step aside first.
+The Overview page shows eight tables, **Watchlist first**. **Click any heading to open that table on its own**, with a search box, filters, and every row. Every column header sorts. The page uses the whole window, so the tables show more: how many are **On AH** and **At lowest** for every item, plus the extra columns that used to need the full list. With an item open beside the page, the least important columns step aside first.
 
 - **Watchlist:** the items you watch, and how they have moved since you added them.
 - **Biggest movers (7 days):** items whose lowest price changed the most, with a Confidence score (below).
@@ -102,7 +103,7 @@ If you also run Zygor Guides (Forever), Auction House To Go reads the Auction Ho
 - **Not locked to the screen:** drag the window (or the options) half off the edge of the screen if you like. `/ahtg reset window` puts it back in the middle.
 - **Fades while you move** (on by default): the window turns see-through while you run, so you can see where you are going, and comes back when you stop. Turn it off in Options, or choose how see-through with the slider (10% to 100% opaque, 40% to start with).
 - Drag the divider beside an item's details to resize them, or hide the list beside them with the button on the divider to give the details the whole window.
-- Minimap button, key binding, and optional price and ownership lines on item tooltips (off until you turn them on in Options).
+- Minimap button, key binding, and optional lines on item tooltips (off until you turn them on in Options): the lowest price, what selling it would pay (the Auction House after its cut against a vendor, the better one in green, for the whole stack when you hover one in your bags) and where you own it.
 - Starts a scan for you when the Auction House opens (Auctionator's, or its own without Auctionator), so there is no Full Scan button to click. On by default; turn it off in Options.
 - Optional, and off until you turn it on in Options: if no scan starts and your prices are more than a day old, Auction House To Go offers to scan when you open the Auction House, with a **Scan Now** button. Dismiss it and it waits until your next login.
 - Every erase button in Options asks for confirmation and says exactly what will be lost.
@@ -125,8 +126,9 @@ Pushing a tag such as `v2.0.0` (the same version as `## Version` in `AuctionHous
 - `/ahtg options` opens the options
 - `/ahtg scan` scans the Auction House (while you are at it)
 - `/ahtg refresh` re-reads the saved prices
+- `/ahtg alerts` lists your price alerts
 - `/ahtg debug` opens a report of which game features were found, in a window you can copy from
-- `/ahtg reset <ledger|inventory|history|items|discovery|searches|zygor|scans> confirm` erases stored data
+- `/ahtg reset <ledger|inventory|history|items|discovery|searches|zygor|scans|sold|alerts> confirm` erases stored data
 - `/ahtg reset window` puts the window back in the middle
 
 ## Questions

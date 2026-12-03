@@ -45,11 +45,18 @@ function A.NewDB()
       minimap = true,
       fadeWhileMoving = true,  -- the window fades while the player moves (UI/Fade.lua)
       fadeOpacity = 0.4,       -- how opaque it is while they move
-      tooltips = false,        -- price and ownership lines on item tooltips: opt-in
+      tooltips = false,        -- lines on item tooltips (Core/Tooltip.lua): opt-in...
+      tooltipPrice = true,     -- ...the lowest price, when they are on
+      tooltipCashOut = true,   -- ...what selling it would pay: the Auction House after its cut, or a vendor
+      tooltipOwned = true,     -- ...where you own it
+      ahCut = 5,               -- percent the Auction House keeps of a sale: 5 (faction houses) or 15 (neutral ones) (Data/Fees.lua)
       autoScan = true,         -- scan when the Auction House opens (Auctionator's scan, or this addon's own without Auctionator)
       scanTab = true,          -- a tab on the Auction House with the scan button and the scan's details (UI/ScanTab.lua)
       ahPanel = true,          -- a panel beside the Auction House with the price history of the item clicked there (UI/AHPanel.lua)
       keepBagsClosed = false,  -- close the bags the game's Auction House opens when it opens (Core/AHBags.lua)
+      alertChat = true,        -- a price alert that goes off says so in chat (Data/Alerts.lua, UI/AlertToast.lua)...
+      alertToast = true,       -- ...in a message on the screen...
+      alertSound = true,       -- ...and with a sound
       scanReminder = false,    -- ask for a scan when this realm's prices are more than a day old (Core/AutoScan.lua): opt-in
       scanMethod = "browse",   -- this addon's own scan: "browse" (as Auctionator's default scan) or "full" (the game's whole list at once)
       scanInterval = 15,       -- minutes: this addon's own auto-scan waits at least this long after the last scan
@@ -72,6 +79,8 @@ function A.NewDB()
     discovery = { first = {} },   -- [itemID] = the first scan day Auction House To Go saw it; floor = first day of data
     recents = { entries = {}, seq = 0, head = "" },   -- searches made here and in Auctionator, newest first by seq (see Data/Recents.lua)
     depth = { realms = {} },    -- [realm][Auctionator key] = "lowest unit price,count at it,count in all,day" (Data/Depth.lua)
+    sold = { realms = {} },     -- [faction - realm][item id] = "last look,listed then|day,sold,seconds looked over;..." (Data/Sold.lua)
+    alerts = { realms = {} },   -- [faction - realm][item id] = { below = copper, above = copper, hit = "below"|"above" } (Data/Alerts.lua)
     zygor = { realms = {}, scans = {}, seen = {} },   -- copied from Zygor's scan (Data/Zygor.lua): realms[faction - realm][item key] =
                                                       -- "last|day,low,high,qty;...", scans[...] = when the newest copied scan was
                                                       -- made, seen[...] = the newest scan looked at (to tell scans apart)

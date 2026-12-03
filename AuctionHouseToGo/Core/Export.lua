@@ -6,7 +6,7 @@ local ADDON, A = ...
 -- that moment the previous block is kept, never wiped.
 --
 -- AHTG_DB.export = {
---   format = 1, generatedAt = <unix>, addon = "2.2.0", realm = "...", faction = "Horde"|"Alliance"|nil,
+--   format = 1, generatedAt = <unix>, addon = "2.3.0", realm = "...", faction = "Horde"|"Alliance"|nil,
 --   character = "Name-Realm", house = nil (reserved: "faction" | "neutral"), today = <Auctionator day>, lastScan = <unix>,
 --   market = { ["19019"] = "last|day,low,high,qty;day,low,high,qty", ["g:123:200"] = "..." },
 -- }
@@ -223,6 +223,7 @@ end
 -- copied first, all at once, so the file carries it. An error there must not stop the file being written.
 A.RegisterEvent("PLAYER_LOGOUT", function()
   if A.Scanner then pcall(A.Scanner.Flush) end                  -- and a scan of this addon's own that is still being saved
+  if A.Sold then pcall(A.Sold.Flush) end                        -- and the looks at scans that were waiting for a frame
   if A.Zygor and A.Get("siteExport") ~= false then pcall(A.Zygor.Sync, { now = true }) end
   Export.Write()
 end)

@@ -228,6 +228,16 @@ function listener:ReceiveEvent(event, data)
   pcall(function()
     local role = roleOf[event]
     if not role then return end
+    -- a scan of the whole Auction House (these events fire for no other) is what tells Data/Sold.lua that an item missing from it has sold out
+    local sold = A.Sold
+    if sold then
+      local call = role == "start" and sold.FullScanStarted or role == "complete" and sold.FullScanCompleted
+        or role == "failed" and sold.FullScanFailed or nil
+      if call then
+        local ok, err = pcall(call, now())
+        if not ok then sold.lastError = tostring(err) end
+      end
+    end
     if role == "start" then
       mirror.state, mirror.fraction = "running", 0
     elseif role == "progress" then

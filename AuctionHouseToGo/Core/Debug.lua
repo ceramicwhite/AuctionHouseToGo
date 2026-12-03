@@ -132,6 +132,8 @@ function Debug.Lines()
   add("Items with long-term history: " .. ext)
   add("Items remembered for New finds: " .. A.Discovery.Count())
   add("Items with a count at their lowest price: " .. A.Depth.Count())
+  for _, line in ipairs(A.Sold.DebugLines()) do add(line) end
+  for _, line in ipairs(A.Alerts.DebugLines()) do add(line) end
   return lines
 end
 

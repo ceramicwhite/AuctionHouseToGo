@@ -203,10 +203,27 @@ local function create()
     function(v) A.Set("minimap", v) end, { width = inner })
   Settings_.minimapCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
   y = y - 24
-  Settings_.tooltipCheck = W.Checkbox(f, "Add price and ownership lines to item tooltips", function() return A.Get("tooltips") == true end,
+  Settings_.tooltipCheck = W.Checkbox(f, "Add lines to item tooltips", function() return A.Get("tooltips") == true end,
     function(v) A.Set("tooltips", v) end, { width = inner })
   Settings_.tooltipCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
   y = y - 24
+  -- which lines, side by side to save the room a row each would take
+  local third = math.floor((inner - 20) / 3)
+  local function lineCheck(slot, label, key)
+    local check = W.Checkbox(f, label, function() return A.Get(key) ~= false end, function(v) A.Set(key, v) end, { width = third })
+    check:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 20 + slot * third, y)
+    return check
+  end
+  Settings_.tooltipPriceCheck = lineCheck(0, "Lowest price", "tooltipPrice")
+  Settings_.tooltipCashOutCheck = lineCheck(1, "Selling value", "tooltipCashOut")
+  Settings_.tooltipOwnedCheck = lineCheck(2, "Where I own it", "tooltipOwned")
+  y = y - 26
+  Settings_.cutCycle = W.Cycle(f, "Auction House cut", {
+    { value = 5, label = "5%" }, { value = 15, label = "15% (neutral house)" },
+  }, function(v) A.Set("ahCut", v) end, { width = inner, height = 24, plain = true })
+  Settings_.cutCycle:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
+  Settings_.cutCycle:SetValue(A.Fees.Percent())
+  y = y - 30
   Settings_.fadeCheck = W.Checkbox(f, "Fade the window while you are moving",
     function() return A.Get("fadeWhileMoving") ~= false end,
     function(v)
@@ -224,6 +241,20 @@ local function create()
   Settings_.fadeSlider:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 20, y)
   Settings_.fadeSlider:SetShown(A.Get("fadeWhileMoving") ~= false)
   y = y - 44
+
+  y = section(f, y, "Price alerts")
+  Settings_.alertNote = Theme.Text(f, "dim", "LEFT")
+  Settings_.alertNote:SetWordWrap(true)
+  Settings_.alertNote:SetJustifyV("TOP")
+  Settings_.alertNote:SetHeight(30)
+  Settings_.alertNote:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
+  Settings_.alertNote:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, y)
+  Settings_.alertNote:SetText("Set an alert with the Alert button on an item. When a scan finds an item at its price, tell me:")
+  y = y - 34
+  Settings_.alertChatCheck = lineCheck(0, "In chat", "alertChat")
+  Settings_.alertToastCheck = lineCheck(1, "On the screen", "alertToast")
+  Settings_.alertSoundCheck = lineCheck(2, "With a sound", "alertSound")
+  y = y - 34
 
   y = section(f, y, "History")
   local function cycle(title_, options, key)
@@ -262,11 +293,23 @@ local function create()
   return f
 end
 
+-- A screen too short for the dialog shrinks it to fit, so that its last buttons can be reached.
+local function fitToScreen(f)
+  local screen = UIParent and UIParent:GetHeight()
+  local height = f:GetHeight()
+  local scale = 1
+  if type(screen) == "number" and screen > 0 and type(height) == "number" and height > screen - 20 then
+    scale = math.max(0.5, (screen - 20) / height)
+  end
+  f:SetScale(scale)
+end
+
 function Settings_.Toggle()
   local f = Settings_.frame or create()
   if f:IsShown() then
     f:Hide()
   else
+    fitToScreen(f)
     Settings_.autoScanCheck:Refresh()
     Settings_.autoScanNote:SetText(scanNote())
     Settings_.scanReminderCheck:Refresh()
@@ -277,6 +320,13 @@ function Settings_.Toggle()
     Settings_.siteExportCheck:Refresh()
     Settings_.minimapCheck:Refresh()
     Settings_.tooltipCheck:Refresh()
+    Settings_.tooltipPriceCheck:Refresh()
+    Settings_.tooltipCashOutCheck:Refresh()
+    Settings_.tooltipOwnedCheck:Refresh()
+    Settings_.alertChatCheck:Refresh()
+    Settings_.alertToastCheck:Refresh()
+    Settings_.alertSoundCheck:Refresh()
+    Settings_.cutCycle:SetValue(A.Fees.Percent())
     Settings_.fadeCheck:Refresh()
     Settings_.fadeSlider:Refresh()
     Settings_.fadeSlider:SetShown(A.Get("fadeWhileMoving") ~= false)

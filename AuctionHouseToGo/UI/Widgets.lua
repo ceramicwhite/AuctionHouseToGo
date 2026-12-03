@@ -182,7 +182,8 @@ end
 -- opts.suggest(typed) -> a longer text to complete what the player has typed to (autofill), or nil. The completion appears after the
 --   typed text, highlighted, as it does in Auctionator's search box: typing on goes past it, Backspace removes it, Enter or leaving
 --   the box accepts it, and Escape drops it. onChange only ever hears the typed text until the completion is accepted.
--- opts.onCommit(text) runs when the player presses Enter in a non-empty box, the one clear sign that a search was meant.
+-- opts.onCommit(text) runs when the player presses Enter in a non-empty box, the one clear sign that a search was meant; with
+--   opts.commitEmpty also in an empty one, for a box where leaving it empty is an answer (the price alert's two prices).
 -- opts.onFocus() runs when the box gets the keyboard.
 -- opts.reserveRight: extra room kept free at the right, beside the clear button, for something the caller adds.
 function W.EditBox(parent, placeholder, onChange, opts)
@@ -231,7 +232,7 @@ function W.EditBox(parent, placeholder, onChange, opts)
 
   local function commit()
     local text = edit:GetText()
-    if opts.onCommit and text ~= "" then opts.onCommit(text) end
+    if opts.onCommit and (text ~= "" or opts.commitEmpty) then opts.onCommit(text) end
   end
 
   edit:SetScript("OnTextChanged", function(self, userInput)
