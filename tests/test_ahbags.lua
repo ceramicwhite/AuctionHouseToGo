@@ -63,7 +63,7 @@ test("by default the Auction House opens the bags as the game does: nothing is c
   H.eq(s.A.Get("keepBagsClosed"), false, "off until the player turns it on")
   s.talk()
   H.truthy(s.bagsOpen, "the game's own behavior is left alone")
-  H.eq(s.closes, 0, "no bag is closed by Auction House To Go")
+  H.eq(s.closes, 0, "no bag is closed by Auctionator To Go")
 end)
 
 test("with the option on, the bags the Auction House opened are closed again", function()
@@ -116,11 +116,11 @@ test("a fault in the bags' own function is never an error in the Auction House",
   local s = setup({ on = true })
   s.failClose = true
   H.nothrows(function() s.talk() end)
-  H.truthy(s.A.AHBags.lastError and s.A.AHBags.lastError:find("broke CloseAllBags", 1, true), "it is kept for /ahtg debug")
+  H.truthy(s.A.AHBags.lastError and s.A.AHBags.lastError:find("broke CloseAllBags", 1, true), "it is kept for /atg debug")
   H.truthy(table.concat(s.A.AHBags.DebugLines(), "\n"):find("broke CloseAllBags", 1, true))
 end)
 
-test("a client without OpenAllBags or hooksecurefunc loads, and /ahtg debug says why", function()
+test("a client without OpenAllBags or hooksecurefunc loads, and /atg debug says why", function()
   local noOpen = setup({ on = true, noOpen = true })
   H.nothrows(function() noOpen.talk() end)
   H.truthy(noOpen.A.AHBags.DebugLines()[1]:find("no OpenAllBags", 1, true), noOpen.A.AHBags.DebugLines()[1])
@@ -130,7 +130,7 @@ test("a client without OpenAllBags or hooksecurefunc loads, and /ahtg debug says
   H.truthy(noHook.bagsOpen, "nothing was done")
 end)
 
-test("/ahtg debug says what happens to the bags", function()
+test("/atg debug says what happens to the bags", function()
   local s = setup()
   H.eq(plain(s.A.AHBags.DebugLines()[1]), "Bags at the Auction House: the game opens them (left alone)")
   s.A.Set("keepBagsClosed", true)
@@ -150,7 +150,7 @@ test("Options has the box, off to start with", function()
   H.falsy(s.bagsOpen, "and it works")
 end)
 
-test("in combat nothing is closed: the game's bag frames are not touched by Auction House To Go then", function()
+test("in combat nothing is closed: the game's bag frames are not touched by Auctionator To Go then", function()
   local s = setup({ on = true })
   s.inCombat = true
   s.talk()

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Regenerates the addon's textures (AuctionHouseToGo/Media/*.tga) from the SVGs in branding/.
+# Regenerates the addon's textures (AuctionatorToGo/Media/*.tga) from the SVGs in branding/.
 # The game cannot load SVG or PNG reliably, so these are uncompressed 32-bit TGAs with a
 # bottom-left origin, a power-of-two size and straight (non-premultiplied) alpha.
 # Needs: rsvg-convert, ImageMagick (magick), python3.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-out="$root/AuctionHouseToGo/Media"
+out="$root/AuctionatorToGo/Media"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$out"
@@ -30,6 +30,6 @@ PY
 }
 
 tga "$root/branding/minimap-icon.svg" 128 minimap
-tga "$root/branding/auction-house-to-go-logo.svg" 128 logo
+tga "$root/branding/auctionator-to-go-logo.svg" 128 logo
 tga "$root/branding/star.svg" 32 star
 tga "$root/branding/star-empty.svg" 32 star-empty

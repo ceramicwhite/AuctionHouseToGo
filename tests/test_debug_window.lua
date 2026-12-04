@@ -4,7 +4,7 @@ local Boot = require("boot_ui")
 local Fx = require("fixtures")
 local test = H.test
 
--- /ahtg debug opens a window with the whole report in a box the player can select and copy (Ctrl+C): the game has no
+-- /atg debug opens a window with the whole report in a box the player can select and copy (Ctrl+C): the game has no
 -- way to put text on the clipboard, and chat cannot be selected.
 local function plain(s)
   s = s:gsub("|c%x%x%x%x%x%x%x%x", "")
@@ -26,12 +26,12 @@ local function boot(extra)
   return A, e, out
 end
 
-test("/ahtg debug opens a window holding every line of the report, selected and ready to copy", function()
+test("/atg debug opens a window holding every line of the report, selected and ready to copy", function()
   local A, env, out = boot()
   A.Slash.Handle("debug")
   local D = A.UI.DebugWindow
   H.truthy(D.frame and D.frame:IsShown(), "the window is open")
-  H.eq(D.frame:GetName(), "AuctionHouseToGoDebug")
+  H.eq(D.frame:GetName(), "AuctionatorToGoDebug")
   H.eq(D.edit:GetText(), table.concat(A.Debug.Lines(), "\n"), "the box holds the report, one line per line")
   H.truthy(D.edit:GetText():find("Auctionator: ready", 1, true))
   H.truthy(D.edit.__focused, "the box has the keyboard, so Ctrl+C copies at once")
@@ -56,7 +56,7 @@ test("Escape closes it, from the window and from the box", function()
   A.Slash.Handle("debug")
   local D = A.UI.DebugWindow
   local found = false
-  for _, n in ipairs(env.UISpecialFrames) do if n == "AuctionHouseToGoDebug" then found = true end end
+  for _, n in ipairs(env.UISpecialFrames) do if n == "AuctionatorToGoDebug" then found = true end end
   H.truthy(found, "the game closes it on Escape")
   Stub.fire(D.edit, "OnEscapePressed")
   H.falsy(D.frame:IsShown(), "and so does Escape typed in the box, in one press")
@@ -125,7 +125,7 @@ end)
 
 test("the report shows the addon version, and what Zygor is doing when it is installed", function()
   local A, env = boot({ GetAddOnMetadata = function(_, field) if field == "Version" then return "9.9.9" end end })
-  H.truthy(table.concat(A.Debug.Lines(), "\n"):find("Auction House To Go 9.9.9", 1, true))
+  H.truthy(table.concat(A.Debug.Lines(), "\n"):find("Auctionator To Go 9.9.9", 1, true))
   H.truthy(table.concat(A.Debug.Lines(), "\n"):find("Zygor Guides: not installed", 1, true))
 end)
 

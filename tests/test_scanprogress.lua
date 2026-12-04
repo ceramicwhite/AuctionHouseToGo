@@ -5,7 +5,7 @@ local test = H.test
 
 -- Progress of a scan Auctionator makes (Core/AutoScan.lua). Auctionator fires events on its own event bus as a scan goes: for the
 -- full (replicate) scan and for the browse (incremental) scan, a start, a progress with a fraction from 0 to 1, a completion and a
--- failure. Auction House To Go listens to them, and shows the progress on its tab and on the window's status strip, as Auctionator's
+-- failure. Auctionator To Go listens to them, and shows the progress on its tab and on the window's status strip, as Auctionator's
 -- own tab does. The bus below is shaped like Source/Utilities/EventBusMixin.lua.
 
 local FULL = { ScanStart = "replicate_scan_start", ScanProgress = "replicate_scan_progress",

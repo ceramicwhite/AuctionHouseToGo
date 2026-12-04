@@ -15,6 +15,12 @@ local ROWS = {
 
 local function plain(s) return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
+-- True when the text sends the player to the other addon. The addon's own name, Auctionator To Go, has the word in it, so
+-- that name is taken out first: what is looked for is the word anywhere else.
+local function namesAuctionator(text)
+  return text:gsub("Auctionator To Go", ""):find("Auctionator", 1, true) ~= nil
+end
+
 -- o.rows: what the Auction House lists. o.auctionator = true keeps Auctionator in the game.
 local function setup(o)
   o = o or {}
@@ -89,8 +95,8 @@ test("with no Auctionator it starts ready, with no prices, and says how to get t
   H.truthy(A.Controller.ready, "nothing to wait for")
   H.truthy(A.Controller.NoPrices())
   local message = A.Controller.NoPricesMessage()
-  H.truthy(message:find("Auction House To Go tab", 1, true), message)
-  H.falsy(message:find("Auctionator", 1, true), "it does not send the player to an addon they do not have")
+  H.truthy(message:find("ATG tab", 1, true), message)
+  H.falsy(namesAuctionator(message), "it does not send the player to an addon they do not have")
 end)
 
 test("login does not wait for, or complain about, an Auctionator that is not there", function()
@@ -110,7 +116,7 @@ test("the window, the status strip and the empty list say what to do, without na
   H.truthy(status:find("No scan recorded yet", 1, true), status)
   H.truthy(win.emptyText:IsShown())
   local empty = plain(win.emptyText:GetText())
-  H.truthy(empty:find("Scan", 1, true) and not empty:find("Auctionator", 1, true), empty)
+  H.truthy(empty:find("Scan", 1, true) and not namesAuctionator(empty), empty)
 end)
 
 -- ---------------------------------------------------------------------------
@@ -155,7 +161,7 @@ test("with the default method, opening the Auction House starts a browse scan, a
   H.truthy(s.text():find("Scan done: 2 items priced (28 listed)", 1, true), s.text())
 end)
 
-test("Scan Now and /ahtg scan start a browse scan too, and the reminder asks for one", function()
+test("Scan Now and /atg scan start a browse scan too, and the reminder asks for one", function()
   local s = setup({ browse = true })
   s.A.Set("autoScan", false)
   s.open()
@@ -186,7 +192,7 @@ test("with auto-scan off the player is asked, in words that do not name Auctiona
   H.truthy(dlg, "no prices at all: the reminder shows")
   local text = dlg.message:GetText()
   H.truthy(text:find("has not been scanned on this realm", 1, true), text)
-  H.falsy(text:find("Auctionator", 1, true), text)
+  H.falsy(namesAuctionator(text), text)
   H.eq(s.api.requested, 0)
   dlg.confirmButton:Click()
   H.eq(s.api.requested, 1)
@@ -254,7 +260,7 @@ test("a scan that was asked for by hand does not start a second one when the Auc
   H.eq(s.api.requested, 1)
 end)
 
-test("/ahtg scan scans, and says why when it cannot", function()
+test("/atg scan scans, and says why when it cannot", function()
   local s = setup()
   s.shown = false
   s.A.Slash.Handle("scan")
@@ -272,7 +278,7 @@ test("a client with no full scan says so instead of failing", function()
   s.A.Set("autoScan", false)
   H.eq(s.A.AutoScan.ScanNow(), "unsupported")
   s.A.Slash.Handle("scan")
-  H.truthy(s.text():find("no scan that Auction House To Go can use", 1, true), s.text())
+  H.truthy(s.text():find("no scan that Auctionator To Go can use", 1, true), s.text())
   s.open(); s.flush()
   H.eq(s.A.AutoScan.last, nil, "auto-scan is off here")
   s.A.Set("autoScan", true)
@@ -304,7 +310,7 @@ test("the scan survives a reload of the game", function()
   H.eq(again.A.Scanner.Remaining(), 900, "and so does the game's 15 minutes")
 end)
 
-test("/ahtg reset scans erases the prices it saved", function()
+test("/atg reset scans erases the prices it saved", function()
   local s = setup()
   s.open(); s.flush(); s.answer()
   s.A.Slash.Handle("reset scans")
@@ -319,7 +325,7 @@ test("diagnostics describe the own scan and do not call a missing Auctionator a 
   local s = setup()
   local text = table.concat(s.A.Debug.Lines(), "\n")
   H.truthy(text:find("Auctionator: not installed (optional", 1, true), text)
-  H.truthy(text:find("Scanner: Auction House To Go's own", 1, true), text)
+  H.truthy(text:find("Scanner: Auctionator To Go's own", 1, true), text)
   H.truthy(text:find("Own scan: none saved", 1, true), text)
   H.falsy(text:find("Count at lowest price: MISSING", 1, true), "the count at the lowest price comes from its own scans")
   H.falsy(text:find("Auctionator scan frame", 1, true), "there is no Auctionator scan frame to be missing")

@@ -2,7 +2,7 @@ local H = require("harness")
 local Fx = require("fixtures")
 local test = H.test
 
--- Auction House To Go's own scan (Data/ScanStore.lua): what it keeps of a scan it made itself, as one more source of prices
+-- Auctionator To Go's own scan (Data/ScanStore.lua): what it keeps of a scan it made itself, as one more source of prices
 -- beside Auctionator's and Zygor's, and the Adapter working without Auctionator at all.
 
 local FILES = { "Core/Init.lua", "Core/Format.lua", "Data/Adapter.lua", "Data/Zygor.lua", "Data/ScanStore.lua", "Data/Depth.lua",

@@ -6,27 +6,27 @@ If you are a session working on either repository and you are about to change an
 
 ## What travels
 
-A player uploads one file, as it is, from `WTF\Account\<account>\SavedVariables\AuctionHouseToGo.lua`. It holds one global, `AHTG_DB`, written by the game in its usual saved-variables shape. (Versions of the addon from before it was renamed wrote the same data under an older global and file name. The website still accepts those uploads; the addon never writes them.) The website never runs the Lua: it reads the file with its own table parser, so only plain data counts (strings, numbers, booleans, tables).
+A player uploads one file, as it is, from `WTF\Account\<account>\SavedVariables\AuctionatorToGo.lua`. It holds one global, `ATG_DB`, written by the game in its usual saved-variables shape. (Versions of the addon from before it was renamed wrote the same data under older globals and file names: `ALMANAC_DB` in `AuctionatorAlmanac.lua` before 2.0.0, and `AHTG_DB` in `AuctionHouseToGo.lua` from 2.0.0 to 2.4.0. The website must still accept those uploads; the addon never writes them.) **The global and the file's name changed in 2.5.0, so by "Changing it" below the website goes first: it has to accept `ATG_DB` before 2.5.0 is released.** Nothing inside the table changed. Players who update lose nothing: the addon carries their data over from the old file the first time it runs (`tests/test_migration.lua`), so the first file a player uploads from 2.5.0 holds everything the last old one did. The website never runs the Lua: it reads the file with its own table parser, so only plain data counts (strings, numbers, booleans, tables).
 
-| Key in `AHTG_DB` | What it is | Written by | Used by the website for |
+| Key in `ATG_DB` | What it is | Written by | Used by the website for |
 |---|---|---|---|
-| `export` | The prices block, below | `AuctionHouseToGo/Core/Export.lua` (at logout and `/reload`) | The market: price history per item |
+| `export` | The prices block, below | `AuctionatorToGo/Core/Export.lua` (at logout and `/reload`) | The market: price history per item |
 | `items` | Item facts the game told us, one positional row per item: name, quality, icon, class, subclass, inventory type, vendor price, minimum level, item level | `Data/Items.lua` | Names, types and levels on item pages and lists |
 | `ledger.entries` | Sales, purchases, postings, expiries and cancellations | `Tracker/Ledger.lua` | The uploader's own sales and activity |
 | `chars`, `guilds`, `warband` | Where the player's items are, by place, with the time each place was last seen | `Tracker/Inventory.lua` | Inventory and "where do I keep it" |
-| `history.items`, `history.watched` | Auction House To Go's own long-term daily copies of prices, and the watch list | `Tracker/History.lua` | Fills days the export no longer has; the watchlist |
-| `zygor` | Auction House To Go's own copy of the optional Zygor Guides addon's last Auction House scan: per faction and realm, one packed price list per item (the same text as `export.market`), up to 21 days. Weapons and armor are never in it | `Data/Zygor.lua` | Nothing: the website ignores it. Its prices reach the website through `export.market`, merged with Auctionator's. About 3 MB for 7,000 items, in the saved file on top of `export` |
-| `scan` | Auction House To Go's own copy of the prices from the full scans it makes itself (`Core/Scanner.lua`), used when Auctionator is not installed: per faction and realm, one packed price list per item (the same text as `export.market`), up to the history days the player chose (7, 14, 21 or 30), plus the time of the newest scan, a summary of it and the time a scan was last asked of the game. It exists only once the addon has scanned | `Data/ScanStore.lua` | Nothing: the website ignores it. Its prices reach the website through `export.market`, merged with Auctionator's and Zygor's, so the saved file holds them twice (about 6 MB for 10,000 items at 21 days) |
-| `sold` | Auction House To Go's own count of what left the Auction House between scans, for "Est. sold / day": per faction and realm, per plain item id (the same id as Auctionator's plain key, so a piece of gear's versions are together; never the `g:`, `gr:` or `p:` keys), one short text (`last look,listed then\|day,sold,seconds looked over;...`), a week of days | `Data/Sold.lua` | Nothing: the website ignores it. About 1 MB for 7,500 items, in the saved file on top of `export` |
+| `history.items`, `history.watched` | Auctionator To Go's own long-term daily copies of prices, and the watch list | `Tracker/History.lua` | Fills days the export no longer has; the watchlist |
+| `zygor` | Auctionator To Go's own copy of the optional Zygor Guides addon's last Auction House scan: per faction and realm, one packed price list per item (the same text as `export.market`), up to 21 days. Weapons and armor are never in it | `Data/Zygor.lua` | Nothing: the website ignores it. Its prices reach the website through `export.market`, merged with Auctionator's. About 3 MB for 7,000 items, in the saved file on top of `export` |
+| `scan` | Auctionator To Go's own copy of the prices from the full scans it makes itself (`Core/Scanner.lua`), used when Auctionator is not installed: per faction and realm, one packed price list per item (the same text as `export.market`), up to the history days the player chose (7, 14, 21 or 30), plus the time of the newest scan, a summary of it and the time a scan was last asked of the game. It exists only once the addon has scanned | `Data/ScanStore.lua` | Nothing: the website ignores it. Its prices reach the website through `export.market`, merged with Auctionator's and Zygor's, so the saved file holds them twice (about 6 MB for 10,000 items at 21 days) |
+| `sold` | Auctionator To Go's own count of what left the Auction House between scans, for "Est. sold / day": per faction and realm, per plain item id (the same id as Auctionator's plain key, so a piece of gear's versions are together; never the `g:`, `gr:` or `p:` keys), one short text (`last look,listed then\|day,sold,seconds looked over;...`), a week of days | `Data/Sold.lua` | Nothing: the website ignores it. About 1 MB for 7,500 items, in the saved file on top of `export` |
 | `alerts` | The player's price alerts: per faction and realm, per item id, the price to be at or below and/or at or above (copper) and which side has gone off (`hit`) | `Data/Alerts.lua` | Nothing: the website ignores it. A few bytes per alert |
 | `discovery.first`, `discovery.floor` | The day each item was first seen, and the earliest day that can be trusted | `Data/Discovery.lua` | "New finds" |
 
-Everything else in `AHTG_DB` (settings, search history, UI state) is the addon's own business. It may change freely. The website ignores keys it does not know.
+Everything else in `ATG_DB` (settings, search history, UI state) is the addon's own business. It may change freely. The website ignores keys it does not know.
 
-## The prices block, `AHTG_DB.export`
+## The prices block, `ATG_DB.export`
 
 ```lua
-AHTG_DB.export = {
+ATG_DB.export = {
   format = 1,                    -- integer; see "Versions"
   generatedAt = <unix seconds>,
   addon = "1.4.0",               -- informational
@@ -44,11 +44,11 @@ AHTG_DB.export = {
 - **Keys** are Auctionator's: `"123"` (plain item), `"g:123:200"` (gear at item level 200), `"gr:123:suffix"` (legacy suffix gear). Any other key is rejected by the site.
 - **Bounds the site enforces**: item id 1 to 99,999,999; price up to 100,000,000,000 copper; quantity up to 10,000,000; day 0 to 7305; `low <= high`; days ascending. A row outside them is dropped and counted, and never stored.
 - **Market naming**: WoW: Forever has no realms to pick from, so the website groups uploads by `realm` and `faction`. `realm` is the market's name as Auctionator keeps it, which on Forever is the realm name and the faction ("PvP Horde"), and the addon writes the same string whether or not Auctionator is installed (`Adapter.Realm`).
-- **Where a price comes from is not recorded.** Auction House To Go reads Auctionator's saved prices (Auctionator is optional: with none installed the prices are those of the scan Auction House To Go makes itself, `Data/ScanStore.lua`, which uses the same keys and the same text) and, when the optional Zygor Guides addon is installed, the Auction House scan it saves (`Data/Zygor.lua`), merged day by day with Auctionator's the way two scans on one day merge in Auctionator itself (lowest low, highest high, larger quantity). Items only Zygor has seen are written under plain keys (`"123"`). Zygor stores no item level or suffix, so weapons and armor are never taken from it. All of it is the uploader's own scan, in the same `format = 1`; the website needs nothing new and cannot tell the sources apart.
+- **Where a price comes from is not recorded.** Auctionator To Go reads Auctionator's saved prices (Auctionator is optional: with none installed the prices are those of the scan Auctionator To Go makes itself, `Data/ScanStore.lua`, which uses the same keys and the same text) and, when the optional Zygor Guides addon is installed, the Auction House scan it saves (`Data/Zygor.lua`), merged day by day with Auctionator's the way two scans on one day merge in Auctionator itself (lowest low, highest high, larger quantity). Items only Zygor has seen are written under plain keys (`"123"`). Zygor stores no item level or suffix, so weapons and armor are never taken from it. All of it is the uploader's own scan, in the same `format = 1`; the website needs nothing new and cannot tell the sources apart.
 - `lastScan` is when the newest scan behind `market` was made (Auctionator's, Zygor's or the addon's own, whichever was newest). The addon reads its own saved block back without Auctionator installed (`Data/Kept.lua`: a disabled addon's saved data is not loaded), so the market and its last scan survive Auctionator being disabled. The website does not need it.
 - A file from before addon 1.3.0 has no `export`. The website still takes the rest of it (sales, inventory, watch list) and stores no prices.
 
-The code is the final word on field shapes. The addon side is `AuctionHouseToGo/Core/Export.lua` and the modules in the table. The website side is `src/lib/export/` (`normalize.ts`, `pack.ts`, `types.ts`) in the website repository.
+The code is the final word on field shapes. The addon side is `AuctionatorToGo/Core/Export.lua` and the modules in the table. The website side is `src/lib/export/` (`normalize.ts`, `pack.ts`, `types.ts`) in the website repository.
 
 ## Versions
 
@@ -72,11 +72,11 @@ The website's tests read saved files that the addon's own test harness writes, s
 lua scripts/make-fixture.lua ../AuctionatorAlmanacWeb/tests/fixtures
 ```
 
-It boots the real addon with a generated market, records sales, purchases, inventory and a watch list through the addon's own modules, lets it write its export block, and writes `AuctionHouseToGo.lua` and `AuctionHouseToGo.small.lua` (with `.meta.json` files holding the counts). The output is seeded and reproducible. Then run the website's tests (`npx vitest run tests/export tests/ingest tests/upload`). A failure there means the change was not additive.
+It boots the real addon with a generated market, records sales, purchases, inventory and a watch list through the addon's own modules, lets it write its export block, and writes `AuctionatorToGo.lua` and `AuctionatorToGo.small.lua` (with `.meta.json` files holding the counts). The output is seeded and reproducible. Then run the website's tests (`npx vitest run tests/export tests/ingest tests/upload`). A failure there means the change was not additive.
 
 ## The Top 500 list goes the other way
 
-The addon's Top 500 page shows the same items as the website's. The list lives in the website (`src/lib/top/data.ts`, with the notes in `src/lib/top/notes.ts`) and the addon carries a copy, `AuctionHouseToGo/Data/Top500.lua`, written from it by:
+The addon's Top 500 page shows the same items as the website's. The list lives in the website (`src/lib/top/data.ts`, with the notes in `src/lib/top/notes.ts`) and the addon carries a copy, `AuctionatorToGo/Data/Top500.lua`, written from it by:
 
 ```sh
 lua scripts/make-top500.lua ../AuctionatorAlmanacWeb

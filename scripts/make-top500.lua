@@ -1,4 +1,4 @@
--- Writes AuctionHouseToGo/Data/Top500.lua from the website's Top 500 list, so the addon's Top 500 page shows the
+-- Writes AuctionatorToGo/Data/Top500.lua from the website's Top 500 list, so the addon's Top 500 page shows the
 -- same items as the website's. Run it from the repository root whenever the website's list changes:
 --
 --   lua scripts/make-top500.lua [path to the website's checkout, default ../AuctionatorAlmanacWeb]
@@ -6,7 +6,7 @@
 -- It reads src/lib/top/data.ts (the items) and src/lib/top/notes.ts (a line about some of them) and stops with an error on
 -- anything it does not understand rather than write a partial list.
 local web = arg[1] or "../AuctionatorAlmanacWeb"
-local OUT = "AuctionHouseToGo/Data/Top500.lua"
+local OUT = "AuctionatorToGo/Data/Top500.lua"
 
 local function read(path)
   local f = assert(io.open(web .. "/" .. path, "r"), "cannot open " .. web .. "/" .. path)

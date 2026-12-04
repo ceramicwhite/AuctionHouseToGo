@@ -34,7 +34,7 @@ test("the deal message is part of the addon, and its window is not made until th
   for _, name in ipairs(leaks) do H.falsy(name:find("Deal"), "no globals at load: " .. name) end
   H.truthy(A.UI.DealToast)
   H.eq(A.UI.DealToast.frame, nil)
-  H.eq(A.UI.DealToast.NAME, "AuctionHouseToGoDealToast")
+  H.eq(A.UI.DealToast.NAME, "AuctionatorToGoDealToast")
   H.truthy(A.UI.DealToast.NAME ~= A.UI.AlertToast.NAME, "a window of its own")
 end)
 

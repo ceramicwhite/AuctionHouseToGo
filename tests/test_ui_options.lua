@@ -25,9 +25,9 @@ test("the Options button opens a dialog that Escape closes", function()
   win.optionsButton:Click()
   local S = A.UI.Settings
   H.truthy(S.frame:IsShown())
-  H.eq(S.frame:GetName(), "AuctionHouseToGoOptions")
+  H.eq(S.frame:GetName(), "AuctionatorToGoOptions")
   local found = false
-  for _, n in ipairs(env.UISpecialFrames) do if n == "AuctionHouseToGoOptions" then found = true end end
+  for _, n in ipairs(env.UISpecialFrames) do if n == "AuctionatorToGoOptions" then found = true end end
   H.truthy(found)
   win.optionsButton:Click()
   H.falsy(S.frame:IsShown(), "Options toggles")
@@ -106,7 +106,7 @@ test("the Auction House tab is on by default and the day-old scan reminder is of
   H.falsy(S.scanTabCheck.check:IsShown())
 end)
 
-test("the scan note says who scans: Auctionator, or Auction House To Go when Auctionator is not installed", function()
+test("the scan note says who scans: Auctionator, or Auctionator To Go when Auctionator is not installed", function()
   local A, env = Boot.boot()
   A.UI.Settings.Toggle()
   H.truthy(plain(A.UI.Settings.autoScanNote:GetText()):find("Auctionator's own scan", 1, true))

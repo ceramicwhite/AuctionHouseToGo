@@ -9,7 +9,7 @@ local M = {}
 -- File list straight from the TOC, so the load order the game will use is the one tested.
 function M.tocFiles()
   local files = {}
-  for raw in io.lines(H.addonDir .. "/AuctionHouseToGo.toc") do
+  for raw in io.lines(H.addonDir .. "/AuctionatorToGo.toc") do
     local line = raw:gsub("\r", "")
     if line ~= "" and not line:match("^#") then
       files[#files + 1] = (line:gsub("\\", "/"))
@@ -29,7 +29,7 @@ M.ITEMS = {
 local CLASS = { [2] = "Weapon", [4] = "Armor", [7] = "Trade Goods" }
 local SUB = { [7] = { [7] = "Metal & Stone", [12] = "Enchanting" }, [4] = { [1] = "Cloth" } }
 
--- opts.fixture: overrides for the Auctionator fixture; opts.saved: saved AHTG_DB; opts.noReload: skip data load
+-- opts.fixture: overrides for the Auctionator fixture; opts.saved: saved ATG_DB; opts.noReload: skip data load
 function M.boot(opts)
   opts = opts or {}
   local env = Stub.new()
@@ -134,7 +134,7 @@ function M.search(A, env, w, h)
 end
 
 -- A scan saved the way Auctionator saves one: Database:ProcessScan with every auction, then Database:SetPrice per key
--- with the lowest unit price and the count listed. Auction House To Go hears both (Data/Depth.lua); the timers are run after.
+-- with the lowest unit price and the count listed. Auctionator To Go hears both (Data/Depth.lua); the timers are run after.
 function M.scan(A, env, scan)
   A.Depth.OnScan(scan)
   local keys = {}

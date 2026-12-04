@@ -95,7 +95,7 @@ local function setup(o)
     s.ahf:SelectBrowseResult({ itemKey = itemKey(id, level), minPrice = 100 })
     s.settle()
   end
-  function s.panel() return e.AuctionHouseToGoSidePanel end
+  function s.panel() return e.AuctionatorToGoSidePanel end
   function s.view() return A.UI.AHPanel.view end
   function s.text() return table.concat(s.lines, "\n") end
   return s
@@ -489,7 +489,7 @@ test("an error while the panel draws never reaches the Auction House's own call"
   H.nothrows(function() s.ahf:SetPostItem({ key = itemKey(12359) }) end)
   H.nothrows(function() s.ahf.AuctionsFrame:SelectItemKey(itemKey(12359)) end)
   H.eq({ s.browse, s.posted, s.keys }, { 1, 1, 1 })
-  H.truthy(s.A.UI.AHPanel.lastError, "kept for /ahtg debug")
+  H.truthy(s.A.UI.AHPanel.lastError, "kept for /atg debug")
 end)
 
 test("an Auction House that is made after the first try gets its hooks when it appears", function()

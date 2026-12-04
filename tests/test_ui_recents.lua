@@ -254,7 +254,7 @@ test("opening a result with nothing searched, or linking one in chat, remembers 
   H.eq(A.Recents.List(), {})
 end)
 
-test("/ahtg search remembers its search", function()
+test("/atg search remembers its search", function()
   local A, env = Boot.boot()
   A.Slash.Handle("search thorium bar")
   H.eq(A.Recents.List(), { "thorium bar" })
@@ -379,7 +379,7 @@ test("the options dialog erases the search history, after asking", function()
   b:Click()
   local dlg = A.UI.Widgets.confirmFrame
   local text = plain(dlg.message:GetText()):lower()
-  H.truthy(text:find("the 2 searches auction house to go", 1, true), text)
+  H.truthy(text:find("the 2 searches auctionator to go", 1, true), text)
   H.truthy(text:find("auctionator's own", 1, true), "it says Auctionator's list is untouched")
   H.truthy(text:find("cannot be undone", 1, true))
   dlg.cancelButton:Click()
@@ -393,7 +393,7 @@ test("the options dialog erases the search history, after asking", function()
   H.truthy(win)
 end)
 
-test("/ahtg reset searches asks to be confirmed, then erases", function()
+test("/atg reset searches asks to be confirmed, then erases", function()
   local out = {}
   local A = Boot.boot({ env = { print = function(m) out[#out + 1] = plain(tostring(m)) end } })
   A.Recents.Add("thorium bar")

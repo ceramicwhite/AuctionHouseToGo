@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install Auction House To Go into a WoW AddOns folder.
+# Install Auctionator To Go (and the small stub folder that carries saved data across the rename) into a WoW AddOns folder.
 #
 #   scripts/deploy.sh [--copy] [--force] [ADDONS_DIR]
 #
@@ -23,30 +23,50 @@ for arg in "$@"; do
   esac
 done
 
-src="$(cd "$(dirname "$0")/.." && pwd)/AuctionHouseToGo"
-dest="$target/AuctionHouseToGo"
+root="$(cd "$(dirname "$0")/.." && pwd)"
 
-[ -d "$src" ] || { echo "cannot find $src" >&2; exit 1; }
 [ -d "$target" ] || { echo "AddOns folder not found: $target" >&2; exit 1; }
-[ -d "$target/Auctionator" ] || echo "warning: $target/Auctionator is missing; Auction House To Go needs Auctionator installed there" >&2
+[ -d "$target/Auctionator" ] || echo "note: $target/Auctionator is missing; Auctionator To Go will use the prices of its own scans" >&2
 
-if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$src" ] && [ "$mode" = link ]; then
-  echo "already linked: $dest -> $src"
-  exit 0
+# The addon, and the stub with the addon's old name that lets the game read the old saved file once (see CLAUDE.md, "Names").
+names="AuctionatorToGo AuctionHouseToGo"
+
+# Look at both before touching either: one installed and the other not would leave the old addon and the new one both running.
+if [ "$force" -ne 1 ]; then
+  refused=0
+  for name in $names; do
+    dest="$target/$name"
+    if { [ -e "$dest" ] || [ -L "$dest" ]; } && ! { [ -L "$dest" ] && [ "$(readlink "$dest")" = "$root/$name" ] && [ "$mode" = link ]; }; then
+      echo "$dest already exists; use --force to replace it" >&2
+      refused=1
+    fi
+  done
+  [ "$refused" = 0 ] || exit 1
 fi
 
-if [ -e "$dest" ] || [ -L "$dest" ]; then
-  if [ "$force" -ne 1 ]; then
-    echo "$dest already exists; use --force to replace it" >&2
-    exit 1
+for name in $names; do
+  src="$root/$name"
+  dest="$target/$name"
+  [ -d "$src" ] || { echo "cannot find $src" >&2; exit 1; }
+
+  if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$src" ] && [ "$mode" = link ]; then
+    echo "already linked: $dest -> $src"
+    continue
   fi
-  rm -rf "$dest"
-fi
 
-if [ "$mode" = link ]; then
-  ln -s "$src" "$dest"
-  echo "linked $dest -> $src"
-else
-  cp -R "$src" "$dest"
-  echo "copied $src -> $dest"
-fi
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    if [ "$force" -ne 1 ]; then
+      echo "$dest already exists; use --force to replace it" >&2
+      exit 1
+    fi
+    rm -rf "$dest"
+  fi
+
+  if [ "$mode" = link ]; then
+    ln -s "$src" "$dest"
+    echo "linked $dest -> $src"
+  else
+    cp -R "$src" "$dest"
+    echo "copied $src -> $dest"
+  fi
+done

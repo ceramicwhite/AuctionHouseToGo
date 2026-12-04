@@ -2,7 +2,7 @@ local H = require("harness")
 local Fx = require("fixtures")
 local test = H.test
 
--- How many were listed at the lowest price: Auction House To Go listens to Auctionator saving each scan (Data/Depth.lua), and the
+-- How many were listed at the lowest price: Auctionator To Go listens to Auctionator saving each scan (Data/Depth.lua), and the
 -- controller and the search use what it heard.
 local FILES = {
   "Core/Init.lua", "Core/Format.lua", "Data/Adapter.lua", "Data/Stats.lua", "Data/Items.lua", "Data/Categories.lua",
@@ -10,7 +10,7 @@ local FILES = {
   "Core/Controller.lua",
 }
 
--- Auctionator's Database, as far as Auction House To Go sees it (Auctionator/Source/Database/Mixin.lua): ProcessScan takes every
+-- Auctionator's Database, as far as Auctionator To Go sees it (Auctionator/Source/Database/Mixin.lua): ProcessScan takes every
 -- auction of a scan and starts saving it a few keys a frame (here: when the test calls Save); a newer scan cancels the
 -- saving of an older one; SetPrice saves a key's lowest price and, when it knows it, the count listed.
 local function newMixin()
@@ -88,7 +88,7 @@ local function boot(opts)
   return A, env, realm, errors
 end
 
--- Auction House To Go installed, and Auctionator's Database made at login from the (hooked) mixin.
+-- Auctionator To Go installed, and Auctionator's Database made at login from the (hooked) mixin.
 local function listening(opts)
   local A, env, realm, errors = boot(opts)
   A.Depth.Install()
@@ -284,7 +284,7 @@ end)
 -- ---------------------------------------------------------------------------
 -- Hooking Auctionator
 -- ---------------------------------------------------------------------------
-test("Install hooks the mixin, so the Database Auctionator makes at login reports to Auction House To Go, once", function()
+test("Install hooks the mixin, so the Database Auctionator makes at login reports to Auctionator To Go, once", function()
   local A, env, realm = boot()
   H.truthy(A.Depth.Install())
   H.eq(A.Depth.Status(), "waiting", "the mixin is hooked; no Database yet")
@@ -355,7 +355,7 @@ test("the count at the lowest price shows while the save it came from set the it
   H.eq({ A.Controller.Depth(424242) }, { nil, nil, false }, "an item Auctionator does not know")
 end)
 
-test("gear is read from the key Auction House To Go shows its price from", function()
+test("gear is read from the key Auctionator To Go shows its price from", function()
   local A, env, db = listening()
   scanAndSave(db, { ["19019"] = { { price = 5000000, available = 1 } }, ["g:19019:60"] = { { price = 5200000, available = 2 } } })
   scanAndSave(db, { ["gr:15001:of the Eagle"] = { { price = 900, available = 3 } } })

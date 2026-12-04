@@ -2,7 +2,7 @@ local H = require("harness")
 local Fx = require("fixtures")
 local test = H.test
 
--- Auction House To Go's own full scan (Core/Scanner.lua): the game's replicate list read a slice a frame into one lowest price per
+-- Auctionator To Go's own full scan (Core/Scanner.lua): the game's replicate list read a slice a frame into one lowest price per
 -- item, kept by Data/ScanStore.lua. The fake below answers like C_AuctionHouse does: GetReplicateItemInfo(i) (i from 0) returns
 -- name, texture, count, quality, usable, level, levelType, minBid, minIncrement, buyoutPrice, bidAmount, highBidder,
 -- bidderFullName, owner, ownerFullName, saleStatus, itemID, hasAllInfo.

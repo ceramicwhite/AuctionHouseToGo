@@ -339,7 +339,7 @@ test("the full activity list holds everything and can be filtered by type", func
   H.eq(#Ov.View("activity", { expanded = true, filters = { type = "expired" } }), 1)
 end)
 
-test("activity can be searched by item name, including items Auction House To Go could not identify", function()
+test("activity can be searched by item name, including items Auctionator To Go could not identify", function()
   local A = rich()
   seedLedger(A)
   local Ov = A.Overview
@@ -432,7 +432,7 @@ test("new finds are rebuilt after the first-seen memory is updated, not before",
   local A = rich()
   local before = A.Overview.Rows("newfinds")
   A.Main.OnDataReloaded()
-  H.truthy(A.Overview.Rows("newfinds") ~= before, "rebuilt once Auction House To Go has noted what it saw")
+  H.truthy(A.Overview.Rows("newfinds") ~= before, "rebuilt once Auctionator To Go has noted what it saw")
 end)
 
 test("a list built before anything was remembered is corrected, not stuck", function()
@@ -609,7 +609,7 @@ test("rows carry the counts from the latest scan, and a recorded scan refreshes 
   A.History.Watch(20001, true)
   local row = A.Overview.View("watchlist")[1]
   H.eq(row.onAH, 40, "Auctionator's count for the newest day")
-  H.eq(row.atMin, nil, "not known until Auction House To Go has seen a scan")
+  H.eq(row.atMin, nil, "not known until Auctionator To Go has seen a scan")
   H.eq(plain(column(A, "watchlist", "atmin").text(row)), "—")
   Boot.scan(A, env, { ["20001"] = { { price = 1300, available = 6 }, { price = 1400, available = 30 } } })
   env.C_Timer.flush()

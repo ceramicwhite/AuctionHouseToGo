@@ -4,7 +4,7 @@ local Fx = require("fixtures")
 local Stub = require("ui_stub")
 local test = H.test
 
--- The Auction House To Go tab on the Auction House (UI/ScanTab.lua): where it goes, what it does when it is clicked, and what it
+-- The ATG tab on the Auction House (UI/ScanTab.lua): where it goes, what it does when it is clicked, and what it
 -- shows. The Auction House here is a stub frame with three tabs of the game's own, like the real one's `Tabs`.
 
 local ROWS = {
@@ -134,8 +134,8 @@ local function setup(o)
   end
   function s.open() A.FireEvent("AUCTION_HOUSE_SHOW"); s.flush() end
   function s.text() return table.concat(s.lines, "\n") end
-  function s.tab() return env.AuctionHouseToGoScanTab end
-  function s.button() return env.AuctionHouseToGoScanTabButton end
+  function s.tab() return env.AuctionatorToGoScanTab end
+  function s.button() return env.AuctionatorToGoScanTabButton end
   return s
 end
 
@@ -148,7 +148,7 @@ test("with no Auctionator the tab is made beside the last of the game's own, in 
   s.open()
   local b = s.button()
   H.truthy(b, "the tab's button")
-  H.eq(b:GetText(), "AH To Go")
+  H.eq(b:GetText(), "ATG")
   H.eq(#s.calls.resize, 1, "sized to its text")
   local root = b:GetParent()
   local point, relativeTo, relativePoint = root:GetPoint(1)
@@ -165,7 +165,7 @@ test("clicking the tab shows its page the way LibAHTab shows one", function()
   s.button().__scripts.OnClick(s.button())
   H.eq(s.ahf.modes[#s.ahf.modes], {}, "the game's own page is cleared")
   H.eq(s.ahf.displayMode, nil)
-  H.eq(s.ahf.titles[#s.ahf.titles], "Auction House To Go")
+  H.eq(s.ahf.titles[#s.ahf.titles], "Auctionator To Go")
   H.truthy(s.tab():IsShown())
   H.eq(s.calls.select[#s.calls.select], s.button())
   for _, t in ipairs(s.ahf.Tabs) do
@@ -293,10 +293,10 @@ test("with Auctionator and LibAHTab it waits for Auctionator's tabs and is made 
   H.eq(#s.lib.order, 0, "not before Auctionator's last tab is there")
   s.auctionatorTabs()
   s.flush()
-  H.eq(s.lib.order[5], "AuctionHouseToGoScan", "the fifth tab, after Auctionator's four")
-  local made = s.lib.ids.AuctionHouseToGoScan
-  H.eq(made.label, "AH To Go")
-  H.eq(made.header, "Auction House To Go")
+  H.eq(s.lib.order[5], "AuctionatorToGoScan", "the fifth tab, after Auctionator's four")
+  local made = s.lib.ids.AuctionatorToGoScan
+  H.eq(made.label, "ATG")
+  H.eq(made.header, "Auctionator To Go")
   H.eq(made.frame, s.tab())
   H.falsy(s.button(), "no tab of this addon's own is made beside the library's")
   H.truthy(table.concat(s.A.Debug.Lines(), "\n"):find("made with LibAHTab", 1, true))
@@ -305,14 +305,14 @@ end)
 test("with LibAHTab but no Auctionator (another addon brought it) the library is used and nothing waits", function()
   local s = setup({ lib = true })
   s.open()
-  H.eq(s.lib.order, { "AuctionHouseToGoScan" })
+  H.eq(s.lib.order, { "AuctionatorToGoScan" })
 end)
 
 test("if Auctionator never makes its tabs the tab is made anyway after a few tries", function()
   local s = setup({ auctionator = true, lib = true })
   s.A.AutoScan.dismissed = true
   s.open()
-  H.eq(s.lib.order, { "AuctionHouseToGoScan" })
+  H.eq(s.lib.order, { "AuctionatorToGoScan" })
 end)
 
 -- ---------------------------------------------------------------------------
@@ -329,8 +329,8 @@ test("Scan starts the scan, shows its progress, and the prices appear when it is
   local s = setup()
   s.A.Set("autoScan", false)
   local f = pick(s)
-  H.eq(f.title:GetText(), "Auction House To Go")
-  H.eq(f.mode:GetText(), "Scanning with Auction House To Go")
+  H.eq(f.title:GetText(), "Auctionator To Go")
+  H.eq(f.mode:GetText(), "Scanning with Auctionator To Go")
   H.eq(f.status:GetText(), "")
   H.truthy(f.timing:GetText():find("Ready", 1, true))
   H.truthy(f.scanButton:IsEnabled())
@@ -348,7 +348,7 @@ test("Scan starts the scan, shows its progress, and the prices appear when it is
   H.truthy(f.rows.items:GetText():find("2 on TestRealm", 1, true), f.rows.items:GetText())
   H.eq(f.rows.auctions:GetText(), "2")
   H.truthy(f.rows.when:GetText():find("0s ago", 1, true) or f.rows.when:GetText():find("ago", 1, true), f.rows.when:GetText())
-  H.truthy(plain(f.rows.when:GetText()):find("Auction House To Go", 1, true))
+  H.truthy(plain(f.rows.when:GetText()):find("Auctionator To Go", 1, true))
   H.truthy(f.rows.took:GetText():find("second", 1, true), f.rows.took:GetText())
   H.eq(f.rows.history:GetText(), "21 days")
   H.truthy(f.timing:GetText():find("next full scan in 15:00", 1, true), f.timing:GetText())
@@ -496,7 +496,7 @@ test("with Auctionator the button presses its Full Scan, and the page says Aucti
   s.A.FireEvent("AUCTION_HOUSE_SHOW")
   s.auctionatorTabs()
   s.flush()
-  s.lib:SetSelected("AuctionHouseToGoScan")
+  s.lib:SetSelected("AuctionatorToGoScan")
   local f = s.tab()
   Stub.settle(s.env)
   H.eq(f.mode:GetText(), "Scanning with Auctionator")
@@ -534,7 +534,7 @@ local function withBus()
   s.A.FireEvent("AUCTION_HOUSE_SHOW")
   s.auctionatorTabs()
   s.flush()
-  s.lib:SetSelected("AuctionHouseToGoScan")
+  s.lib:SetSelected("AuctionatorToGoScan")
   Stub.settle(s.env)
   return s, s.tab()
 end

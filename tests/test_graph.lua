@@ -7,7 +7,7 @@ local function load()
   A.UI = { Theme = { color = setmetatable({}, { __index = function() return { 1, 1, 1, 1 } end }), hex = {} } }
   local f = assert(loadfile(H.addonDir .. "/UI/Graph.lua"))
   H.graphLoader = f
-  local ok, err = pcall(f, "AuctionHouseToGo", A)
+  local ok, err = pcall(f, "AuctionatorToGo", A)
   if not ok then error(err) end
   return A.UI.Graph, A
 end

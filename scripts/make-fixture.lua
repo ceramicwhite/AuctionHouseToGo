@@ -1,10 +1,10 @@
--- Builds realistic AuctionHouseToGo.lua saved files for the website's tests.
+-- Builds realistic AuctionatorToGo.lua saved files for the website's tests.
 --
 --   lua scripts/make-fixture.lua <output dir>        (run from the repository root)
 --
 -- It boots the real addon in the test harness with a generated Auctionator market, records sales,
--- purchases, inventory and a watch list through the addon's own modules, lets Auction House To Go 1.3 write its
--- export block, then writes AHTG_DB the way WoW writes SavedVariables (tabs, ["key"] = value,
+-- purchases, inventory and a watch list through the addon's own modules, lets Auctionator To Go 1.3 write its
+-- export block, then writes ATG_DB the way WoW writes SavedVariables (tabs, ["key"] = value,
 -- positional values with "-- [n]" comments). Everything is seeded, so the output is reproducible.
 package.path = "tests/?.lua;" .. package.path
 local Boot = require("boot_ui")
@@ -317,7 +317,7 @@ local function build(name, count, days, withPersonal, withZygor)
 
   local file = io.open(outDir .. "/" .. name .. ".lua", "w")
   assert(file, "cannot write to " .. outDir)
-  file:write(serialize("AHTG_DB", A.db))
+  file:write(serialize("ATG_DB", A.db))
   file:close()
 
   local keys, parts = {}, {}
@@ -333,5 +333,5 @@ local function build(name, count, days, withPersonal, withZygor)
   print(string.format("%s: %d priced items, export of %d, %d ledger entries", name, meta.pricedItems, meta.exportItems, meta.ledger or 0))
 end
 
-build("AuctionHouseToGo", 600, 21, true, true)
-build("AuctionHouseToGo.small", 25, 3, true)
+build("AuctionatorToGo", 600, 21, true, true)
+build("AuctionatorToGo.small", 25, 3, true)

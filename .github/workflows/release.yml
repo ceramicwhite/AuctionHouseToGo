@@ -30,10 +30,10 @@ jobs:
       - name: Check the tag is this version of the addon
         if: github.ref_type == 'tag'
         run: |
-          toc_version="$(sed -n 's/^## Version: *//p' AuctionHouseToGo/AuctionHouseToGo.toc | tr -d '\r')"
+          toc_version="$(sed -n 's/^## Version: *//p' AuctionatorToGo/AuctionatorToGo.toc | tr -d '\r')"
           tag_version="${GITHUB_REF_NAME#v}"
           if [ "${tag_version%%-*}" != "$toc_version" ]; then
-            echo "The tag $GITHUB_REF_NAME is version ${tag_version%%-*} but AuctionHouseToGo.toc says Version $toc_version. Change ## Version in the TOC, or push the right tag." >&2
+            echo "The tag $GITHUB_REF_NAME is version ${tag_version%%-*} but AuctionatorToGo.toc says Version $toc_version. Change ## Version in the TOC, or push the right tag." >&2
             exit 1
           fi
 
@@ -41,24 +41,25 @@ jobs:
         id: build
         run: |
           scripts/package.sh
-          version="$(sed -n 's/^## Version: *//p' AuctionHouseToGo/AuctionHouseToGo.toc | tr -d '\r')"
+          version="$(sed -n 's/^## Version: *//p' AuctionatorToGo/AuctionatorToGo.toc | tr -d '\r')"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "zip=dist/AuctionHouseToGo-$version.zip" >> "$GITHUB_OUTPUT"
+          echo "zip=dist/AuctionatorToGo-$version.zip" >> "$GITHUB_OUTPUT"
 
       - name: Check what is in the zip
         run: |
           zip_path="${{ steps.build.outputs.zip }}"
-          top="$(unzip -Z1 "$zip_path" | cut -d/ -f1 | sort -u)"
-          if [ "$top" != "AuctionHouseToGo" ]; then
-            echo "The zip must hold one AuctionHouseToGo folder, and nothing beside it. It holds: $top" >&2
+          top="$(unzip -Z1 "$zip_path" | cut -d/ -f1 | LC_ALL=C sort -u | tr '\n' ' ')"
+          if [ "$top" != "AuctionHouseToGo AuctionatorToGo " ]; then
+            echo "The zip must hold the AuctionatorToGo folder and the small AuctionHouseToGo one that carries saved data across the rename, and nothing beside them. It holds: $top" >&2
             exit 1
           fi
+          unzip -Z1 "$zip_path" | grep -qx 'AuctionatorToGo/AuctionatorToGo.toc'
           unzip -Z1 "$zip_path" | grep -qx 'AuctionHouseToGo/AuctionHouseToGo.toc'
 
       - name: Keep the zip with this run
         uses: actions/upload-artifact@v7
         with:
-          name: AuctionHouseToGo-${{ steps.build.outputs.version }}
+          name: AuctionatorToGo-${{ steps.build.outputs.version }}
           path: ${{ steps.build.outputs.zip }}
           if-no-files-found: error
           retention-days: 30
@@ -77,10 +78,10 @@ jobs:
             flags=()
             case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
             {
-              echo "**Install:** download \`AuctionHouseToGo-$VERSION.zip\` below and unzip it into your game's AddOns folder (for WoW Forever that is \`World of Warcraft/_forever_/Interface/AddOns\`), so that you end up with \`Interface/AddOns/AuctionHouseToGo/\`. It works with the Auctionator addon (it reads Auctionator's scans) or without it (it scans the Auction House itself). In the game, type \`/ahtg\`."
+              echo "**Install:** download \`AuctionatorToGo-$VERSION.zip\` below and unzip it into your game's AddOns folder (for WoW Forever that is \`World of Warcraft/_forever_/Interface/AddOns\`), so that you end up with \`Interface/AddOns/AuctionatorToGo/\` and a small \`Interface/AddOns/AuctionHouseToGo/\` beside it (leave both: the small one carries your saved data over from before the rename). It works with the Auctionator addon (it reads Auctionator's scans) or without it (it scans the Auction House itself). In the game, type \`/atg\`."
               echo
               # what is new in this version, from the changelog the zip carries
-              awk -v v="$VERSION" '$1 == "##" { on = ($2 == v); next } on' AuctionHouseToGo/CHANGELOG.md
+              awk -v v="$VERSION" '$1 == "##" { on = ($2 == v); next } on' AuctionatorToGo/CHANGELOG.md
             } > release-notes.md
-            gh release create "$GITHUB_REF_NAME" "$ZIP" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Auction House To Go $VERSION" --notes-file release-notes.md --generate-notes "${flags[@]}"
+            gh release create "$GITHUB_REF_NAME" "$ZIP" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Auctionator To Go $VERSION" --notes-file release-notes.md --generate-notes "${flags[@]}"
           fi

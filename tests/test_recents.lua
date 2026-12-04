@@ -160,7 +160,7 @@ test("a search made again in Auctionator moves up, and one made in both addons i
   H.eq(A.Recents.List()[1], "ARCANE", "the newest spelling")
 end)
 
-test("when the player deletes, in Auctionator, the search Auction House To Go last saw at the front, the history is not reshuffled", function()
+test("when the player deletes, in Auctionator, the search Auctionator To Go last saw at the front, the history is not reshuffled", function()
   local A, _, env = load({ AUCTIONATOR_RECENT_SEARCHES = { "lotus", "copper", "tin" } })
   A.Recents.Sync()
   A.Recents.Add("mageroyal")

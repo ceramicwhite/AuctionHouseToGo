@@ -2,7 +2,7 @@ local H = require("harness")
 local Fx = require("fixtures")
 local test = H.test
 
--- Auction House To Go's own browse scan (Core/Scanner.lua, method "browse"): the same scan Auctionator's default scan makes. It sends an
+-- Auctionator To Go's own browse scan (Core/Scanner.lua, method "browse"): the same scan Auctionator's default scan makes. It sends an
 -- empty browse query, takes the first page of results when the game says so, asks for more until the game says it has them all, and
 -- keeps each item's lowest price and how many are listed. It is the default method: on the Forever client the full-list scan (the
 -- other method) was not answered, and the browse scan is what Auctionator's own scan uses there.

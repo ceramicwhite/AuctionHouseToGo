@@ -526,7 +526,7 @@ test("a fault in the alerts never reaches Auctionator's scan", function()
   local original = A.Alerts.OnScan
   A.Alerts.OnScan = function() error("alerts broke") end
   H.nothrows(function() A.Depth.OnScan({ ["1"] = listing({ 5 }) }) end)
-  H.truthy(tostring(A.Alerts.lastError):find("alerts broke", 1, true), "kept for /ahtg debug")
+  H.truthy(tostring(A.Alerts.lastError):find("alerts broke", 1, true), "kept for /atg debug")
   A.Alerts.OnScan = original
   H.nothrows(function() A.Depth.OnScan({ ["1"] = listing({ 5 }) }) end)
 end)

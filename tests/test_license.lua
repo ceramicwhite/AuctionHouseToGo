@@ -30,7 +30,7 @@ test("the addon's folder carries the same license, so the release zip does", fun
 end)
 
 test("the TOC and the README say MIT", function()
-  local toc = readAll(H.addonDir .. "/AuctionHouseToGo.toc")
+  local toc = readAll(H.addonDir .. "/AuctionatorToGo.toc")
   H.eq(toc:match("\n## X%-License: ([^\r\n]+)"), "MIT")
   local readme = readAll(H.root .. "/README.md")
   H.truthy(readme:find("MIT license", 1, true), "the README names the license")

@@ -72,7 +72,7 @@ end)
 
 test("the pages that describe the addon do not mention the website", function()
   local found = {}
-  for _, rel in ipairs({ "README.md", "AuctionHouseToGo/README.md", "AuctionHouseToGo/CHANGELOG.md" }) do
+  for _, rel in ipairs({ "README.md", "description.md", "AuctionatorToGo/README.md", "AuctionatorToGo/CHANGELOG.md" }) do
     words(readAll(H.root .. "/" .. rel), rel, found)
   end
   H.eq(table.concat(found, "\n"), "", "page text that names the website")

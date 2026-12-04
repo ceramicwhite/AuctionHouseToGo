@@ -7,7 +7,7 @@ local test = H.test
 -- a silent no-op (an addon that does not load, a binding that does nothing, a texture that is a green square). These
 -- tests make the places check each other.
 
-local NAME = "AuctionHouseToGo"
+local NAME = "AuctionatorToGo"
 
 local function readAll(path)
   local f = io.open(path, "rb")
@@ -35,9 +35,9 @@ test("the folder, the TOC and the saved variable are named for each other", func
   H.eq(H.addonDir:match("([^/]+)$"), NAME, "the addon folder")
   local toc = readAll(H.addonDir .. "/" .. NAME .. ".toc")
   H.truthy(toc, "the TOC has the folder's name, which is how the game finds it")
-  H.truthy(toc:find("## Title: Auction House To Go", 1, true))
-  H.eq(toc:match("\n## SavedVariables: ([^\r\n]+)"), "AHTG_DB", "the saved variable, whole")
-  H.falsy(toc:find("## Dependencies:", 1, true), "no addon is required: Auction House To Go scans by itself without Auctionator")
+  H.truthy(toc:find("## Title: Auctionator To Go", 1, true))
+  H.eq(toc:match("\n## SavedVariables: ([^\r\n]+)"), "ATG_DB", "the saved variable, whole")
+  H.falsy(toc:find("## Dependencies:", 1, true), "no addon is required: Auctionator To Go scans by itself without Auctionator")
   H.truthy(toc:match("\n## OptionalDeps:[^\r\n]*Auctionator"), "and it loads after Auctionator when it is there")
 end)
 
@@ -46,28 +46,32 @@ end)
 -- the TOC does not name: every player's data would quietly start over.
 test("loading hands the game's saved table to the addon, and gives the addon's table back to be saved", function()
   local A, env = Boot.boot({ raw = true })
-  env.AHTG_DB = { version = A.DB_VERSION, settings = { historyRange = 90 } }
+  env.ATG_DB = { version = A.DB_VERSION, settings = { historyRange = 90 } }
   A.FireEvent("ADDON_LOADED", "SomeOtherAddon")
   H.eq(A.db, nil, "another addon's load event is not ours")
   A.FireEvent("ADDON_LOADED", NAME)
   H.eq(A.Get("historyRange"), 90, "what the game had saved is what the addon starts from")
-  H.truthy(rawequal(env.AHTG_DB, A.db), "the global the game saves is the table the addon works in")
+  H.truthy(rawequal(env.ATG_DB, A.db), "the global the game saves is the table the addon works in")
 end)
 
 -- The first run ever: the game has no saved file, so the global is nil and the addon makes the table. Unless it puts that
 -- table into the global, the game has nothing to save, and nothing the player does is ever kept.
 test("on a first run the addon's new table is put where the game will save it", function()
   local A, env = Boot.boot({ raw = true })
-  H.eq(env.AHTG_DB, nil, "no saved file yet")
+  H.eq(env.ATG_DB, nil, "no saved file yet")
   A.FireEvent("ADDON_LOADED", NAME)
-  H.truthy(type(A.db) == "table" and rawequal(env.AHTG_DB, A.db), "the new table is the global")
+  H.truthy(type(A.db) == "table" and rawequal(env.ATG_DB, A.db), "the new table is the global")
 end)
 
-test("both chat commands reach the same handler", function()
+-- The addon was renamed from Auction House To Go to Auctionator To Go: the new commands come first, and the old ones
+-- stay, because macros and habits use them. All four are one handler.
+test("the new chat commands and the ones from before the rename reach the same handler", function()
   local _, env = Boot.boot()
-  H.eq(env.SLASH_AHTG1, "/ahtg")
-  H.eq(env.SLASH_AHTG2, "/auctionhousetogo")
-  H.eq(type(env.SlashCmdList.AHTG), "function")
+  H.eq({ env.SLASH_ATG1, env.SLASH_ATG2, env.SLASH_ATG3, env.SLASH_ATG4 },
+       { "/atg", "/auctionatortogo", "/ahtg", "/auctionhousetogo" })
+  H.eq(env.SLASH_ATG5, nil, "no more than these")
+  H.eq(type(env.SlashCmdList.ATG), "function")
+  H.eq(env.SlashCmdList.AHTG, nil, "the handler is filed under one name")
 end)
 
 test("the key binding has a label, a header and a function to call", function()
@@ -78,6 +82,21 @@ test("the key binding has a label, a header and a function to call", function()
   H.eq(type(env["BINDING_NAME_" .. binding]), "string")
   H.eq(type(env["BINDING_HEADER_" .. header]), "string")
   H.eq(type(env[xml:match("([%w_]+)%(%)")]), "function", "the function the binding calls")
+end)
+
+-- A player's saved key binding is filed under its name, so the name is the one it had before the rename; only the label
+-- the game shows is the new name. Renaming the binding would unbind every player's key.
+test("the key binding keeps the name saved bindings are filed under, and shows the new name", function()
+  local _, env = Boot.boot()
+  H.eq(env.BINDING_NAME_AHTG_TOGGLE, "Toggle the Auctionator To Go window")
+  H.eq(env.BINDING_HEADER_AUCTIONATORTOGO, "Auctionator To Go")
+  H.eq(env.BINDING_HEADER_AUCTIONHOUSETOGO, nil, "no header left under the old name")
+end)
+
+-- Saved scans carry the kind of scan that made them. "ahtg" is written into players' files, so it is not renamed with the addon.
+test("the scan kind written into saved scans is still the old one", function()
+  local A = Boot.boot()
+  H.eq(A.ScanStore.name, "ahtg")
 end)
 
 test("every texture the addon names is a file in its folder, under the name the game passes in", function()
@@ -107,4 +126,9 @@ test("the release workflow and the package script look for the folder that exist
     H.truthy(text:find(NAME .. "/" .. NAME .. ".toc", 1, true), rel .. " names the TOC by its path")
   end
   H.truthy(exists(H.root .. "/" .. NAME .. "/" .. NAME .. ".toc"))
+  -- the zip holds the addon and the stub folder that carries the old saved data across the rename, and the workflow checks both
+  local workflow = readAll(H.root .. "/.github/workflows/release.yml")
+  H.truthy(workflow:find('"AuctionHouseToGo AuctionatorToGo "', 1, true), "the workflow expects exactly those two folders in the zip")
+  H.truthy(workflow:find("AuctionHouseToGo/AuctionHouseToGo.toc", 1, true), "and the stub's TOC in it")
+  H.truthy(exists(H.root .. "/AuctionHouseToGo/AuctionHouseToGo.toc"))
 end)

@@ -151,7 +151,7 @@ end)
 -- ---------------------------------------------------------------------------
 -- Telling the player
 -- ---------------------------------------------------------------------------
-test("/ahtg export says what the next save will contain", function()
+test("/atg export says what the next save will contain", function()
   local out, print = printer()
   local A = boot({ print = print })
   A.Slash.Handle("export")
@@ -159,10 +159,10 @@ test("/ahtg export says what the next save will contain", function()
   H.truthy(text:find("6 items", 1, true), text)
   H.truthy(text:find("TestRealm", 1, true), text)
   H.truthy(text:lower():find("/reload", 1, true) or text:lower():find("log out", 1, true), text)
-  H.truthy(text:find("AuctionHouseToGo.lua", 1, true), "it names the file")
+  H.truthy(text:find("AuctionatorToGo.lua", 1, true), "it names the file")
 end)
 
-test("/ahtg export says when it is off and when there is nothing to export", function()
+test("/atg export says when it is off and when there is nothing to export", function()
   local out, print = printer()
   local A, env = boot({ print = print })
   A.Set("siteExport", false)
@@ -175,7 +175,7 @@ test("/ahtg export says when it is off and when there is nothing to export", fun
   H.truthy(table.concat(out, "\n"):lower():find("not loaded", 1, true) or table.concat(out, "\n"):lower():find("not ready", 1, true))
 end)
 
-test("/ahtg debug includes a saved-file copy line", function()
+test("/atg debug includes a saved-file copy line", function()
   local A = boot()
   A.Export.Write()
   local text = table.concat(A.Debug.Lines(), "\n")

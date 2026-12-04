@@ -756,7 +756,7 @@ test("the options say how an alert tells the player", function()
   end
 end)
 
-test("/ahtg alerts lists them, and says how to set one when there are none", function()
+test("/atg alerts lists them, and says how to set one when there are none", function()
   local A, env, said = world()
   A.Slash.Handle("alerts")
   H.eq(#said, 1)
@@ -777,11 +777,11 @@ test("/ahtg alerts lists them, and says how to set one when there are none", fun
   H.falsy(contains(said[3], "gone off"))
 end)
 
-test("the help lists /ahtg alerts, and the reset can erase the alerts", function()
+test("the help lists /atg alerts, and the reset can erase the alerts", function()
   local A, env, said = world()
   A.Slash.Handle("help")
   local help = table.concat(said, "\n")
-  H.truthy(contains(help, "/ahtg alerts"), help)
+  H.truthy(contains(help, "/atg alerts"), help)
   H.truthy(contains(help, "alerts"), "the reset list")
   A.Alerts.Set(12359, 10000)
   said = {}

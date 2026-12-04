@@ -1,11 +1,11 @@
-# In-game link between two Auction House To Go players (research)
+# In-game link between two Auctionator To Go players (research)
 
 Status: research only, nothing built. Written 2026-11-27 from four sample addons (read, never run), Blizzard's API documentation,
 and the real saved file from 2026-11-25. Everything marked **verify** has not been tested on a Forever client.
 
 ## The question
 
-Can two friends on opposite factions share Auction House To Go scan data and alerts **inside the game**, with no website in between: "I just
+Can two friends on opposite factions share Auctionator To Go scan data and alerts **inside the game**, with no website in between: "I just
 scanned the Horde AH and Elixir of Giant Growth is 6g, you sell it for 15g on the Alliance side"?
 
 ## Answer
@@ -48,7 +48,7 @@ From the samples (how they find a valid friend, `CommunitiesForever/src/core/Fri
 
 ## Proposed design: "Link" for two paired players
 
-**Pairing.** `/ahtg link Buddy#1234` on each side stores the other's BattleTag. Messages go only to that friend, never to the rest
+**Pairing.** `/atg link Buddy#1234` on each side stores the other's BattleTag. Messages go only to that friend, never to the rest
 of the friend list. Only the paired BattleTag's messages are accepted.
 
 **Presence.** Find the buddy's game account as above, then exchange a small `HELLO` (protocol version, addon version, faction,
@@ -82,10 +82,10 @@ A full price history (3.1 MB, 807 messages, about 2.7 minutes) should stay on th
 1. Auctionator announces a finished scan with `Auctionator.FullScan.Events.ScanComplete`. Hook that, and only then.
 2. Compare each item's price in the scanned house with the buddy's snapshot. This is the website's trade maths (`evaluate`,
    `tradeConfidence`, the 5% faction and 15% neutral cuts, per-suffix for random-suffix gear). **Port it to Lua** as a pure module
-   and test it against the website's own fixtures, so the two cannot drift apart. Auction House To Go's `Data/Discovery.lua` already has the
+   and test it against the website's own fixtures, so the two cannot drift apart. Auctionator To Go's `Data/Discovery.lua` already has the
    same idea of a per-find confidence.
 3. Alert only above your thresholds: a minimum profit in gold and a minimum confidence.
-4. Show the best few, then "and 12 more, `/ahtg trades`". Do not re-alert an item inside a cooldown unless its price moved a lot.
+4. Show the best few, then "and 12 more, `/atg trades`". Do not re-alert an item inside a cooldown unless its price moved a lot.
 5. If the buddy is offline, keep the alert and deliver it when their `HELLO` arrives ("while you were away").
 
 **Wire format.** Reuse CommunitiesForever's chunk header and add a protocol version to every message from day one. Do not rely on
