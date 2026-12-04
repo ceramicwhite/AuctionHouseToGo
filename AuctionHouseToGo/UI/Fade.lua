@@ -5,7 +5,9 @@ local ADDON, A = ...
 --
 -- The game says how fast the player is going (GetUnitSpeed, 0 when standing still). It is asked a few times a second, not every
 -- frame, and the window's opacity eases toward where it should be, so it glides instead of flicking. Everything is guarded: a
--- game without GetUnitSpeed, or one that raises an error from it, simply means the window never fades.
+-- game without GetUnitSpeed, or one that raises an error from it, simply means the window never fades. A player carried on a flight
+-- path (UnitOnTaxi) goes fast without moving themselves, so the window stays opaque for that: it is a time to read it, not to see
+-- through it.
 local Fade = {}
 A.UI.Fade = Fade
 
@@ -29,12 +31,26 @@ function Fade.Opacity()
   return math.min(1, math.max(Fade.MIN, value))
 end
 
+-- Whether the game says the player is being carried on a flight path (it answers true, or 1 in older games). Guarded like the speed: a
+-- game without UnitOnTaxi, or one that raises an error from it or gives an answer that cannot be compared, is "not on one".
+function Fade.OnTaxi()
+  local taxi = A.env.UnitOnTaxi
+  if type(taxi) ~= "function" then return false end
+  local ok, on = pcall(function()
+    local answer = taxi("player")
+    return answer == true or answer == 1
+  end)
+  return ok and on == true
+end
+
+-- Whether the player is moving themselves: going somewhere, and not on a flight path. The flight path is only asked about when the
+-- speed is above 0.
 function Fade.IsMoving()
   local speed = A.env.GetUnitSpeed
   if type(speed) ~= "function" then return false end
   -- the comparison is inside the guard too: a value that cannot be compared raises an error there, and means "not moving"
   local ok, going = pcall(function() return speed("player") > 0 end)
-  return ok and going == true
+  return ok and going == true and not Fade.OnTaxi()
 end
 
 -- The opacity the window should have now.

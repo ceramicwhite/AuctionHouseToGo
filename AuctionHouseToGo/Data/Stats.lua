@@ -13,7 +13,7 @@ Stats.BELOW_MIN_QTY = 3
 Stats.WEEK = 7
 
 -- summary = { last, low, high, avg, nDays, qty, firstDay, lastDay, ageDays, change1d, change7d,
---             base, baseDays, vol, qtyMed }
+--             base, baseDays, vol, qtyMed, med }
 -- last      the last price Auctionator saw (m), else the newest day's low
 -- avg       mean of daily lows over the available days
 -- qty       quantity seen on the newest day (nil for old data without it)
@@ -22,6 +22,7 @@ Stats.WEEK = 7
 -- base      that mean; baseDays is how many recorded days it is made of
 -- vol       the item's usual day-to-day wobble (mean relative change), nil with too little history
 -- qtyMed    the typical quantity on the market, so one sold-out day is not mistaken for depth
+-- med       the median of the daily lows: what the item usually costs, which one spike or crash does not move (Data/Deals.lua)
 function Stats.Summarize(series, todayDay)
   if type(series) ~= "table" then return nil end
   local days = series.days or {}
@@ -41,6 +42,10 @@ function Stats.Summarize(series, todayDay)
       if not high or top > high then high = top end
     end
     s.low, s.high, s.avg = low, high, sum / n
+    local lows = {}
+    for i = 1, n do lows[i] = days[i].low end
+    table.sort(lows)
+    s.med = (lows[math.floor((n + 1) / 2)] + lows[math.ceil((n + 1) / 2)]) / 2
     s.qty = newest.qty
     s.lastDay = newest.day
     s.firstDay = days[1].day

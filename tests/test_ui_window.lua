@@ -401,22 +401,26 @@ end)
 -- ---------------------------------------------------------------------------
 -- The Overview and Search pages
 -- ---------------------------------------------------------------------------
-test("the title bar has an Overview | Top 500 | Search switch in its middle, clear of the title and buttons", function()
+test("the title bar has an Overview | Search | Deal Finder | Top 500 switch in its middle, clear of the title and buttons", function()
   local A, env = boot()
   local win = A.UI.Window.Get()
   win:Show()
   for _, size in ipairs(SIZES) do
     Stub.resize(env, win, size[1], size[2])
     local label = size[1] .. "x" .. size[2]
-    local o, top, sb = win.overviewButton, win.topButton, win.searchButton
-    H.eq({ o.label:GetText(), top.label:GetText(), sb.label:GetText() }, { "Overview", "Top 500", "Search" })
-    for _, b in ipairs({ o, top, sb }) do H.truthy(Stub.within(b, win.titleBar), "inside the bar at " .. label) end
-    H.near(top:GetLeft() + top:GetWidth() / 2, win.titleBar:GetLeft() + win.titleBar:GetWidth() / 2, 0.5,
-      "Top 500 in the middle at " .. label)
-    H.truthy(o:GetRight() < top:GetLeft() and top:GetRight() < sb:GetLeft(), "in that order, left to right, at " .. label)
-    H.near(top:GetLeft() - o:GetRight(), sb:GetLeft() - top:GetRight(), 0.5, "evenly spaced")
-    H.falsy(Stub.overlaps(sb, win.optionsButton), "clear of Options at " .. label)
+    local o, sb, d, top = win.overviewButton, win.searchButton, win.finderButton, win.topButton
+    H.eq({ o.label:GetText(), sb.label:GetText(), d.label:GetText(), top.label:GetText() },
+      { "Overview", "Search", "Deal Finder", "Top 500" })
+    for _, b in ipairs({ o, sb, d, top }) do H.truthy(Stub.within(b, win.titleBar), "inside the bar at " .. label) end
+    H.near((o:GetLeft() + top:GetRight()) / 2, win.titleBar:GetLeft() + win.titleBar:GetWidth() / 2, 0.5,
+      "the four of them in the middle at " .. label)
+    H.truthy(o:GetRight() < sb:GetLeft() and sb:GetRight() < d:GetLeft() and d:GetRight() < top:GetLeft(),
+      "in that order, left to right, at " .. label)
+    H.near(sb:GetLeft() - o:GetRight(), d:GetLeft() - sb:GetRight(), 0.5, "evenly spaced")
+    H.near(d:GetLeft() - sb:GetRight(), top:GetLeft() - d:GetRight(), 0.5, "evenly spaced")
+    H.falsy(Stub.overlaps(top, win.optionsButton), "clear of Options at " .. label)
     H.falsy(Stub.overlaps(win.title, o), "clear of the title at " .. label)
+    H.truthy(d.label:GetStringWidth() <= d:GetWidth() - 8, "Deal Finder fits its button at " .. label)
   end
 end)
 
@@ -440,6 +444,34 @@ test("the Top 500 page is its list across the whole body, with no search row or 
   end
   A.UI.Window.Show("top")
   H.eq(A.UI.Window.mode, "top", "Show can ask for it by name")
+end)
+
+test("the Deal Finder page is its list across the whole body, with no search row or categories", function()
+  local A, env = boot()
+  local win = A.UI.Window.Get()
+  win:Show()
+  win.finderButton:Click()
+  H.eq(A.UI.Window.mode, "finder")
+  H.truthy(win.finderButton.active)
+  H.falsy(win.overviewButton.active or win.searchButton.active or win.topButton.active, "only Deal Finder is lit")
+  for _, size in ipairs(SIZES) do
+    Stub.resize(env, win, size[1], size[2])
+    local label = size[1] .. "x" .. size[2]
+    H.falsy(win.searchRow:IsShown() or win.catPanel:IsShown() or win.resultsPanel:IsShown(), label)
+    H.falsy(win.overviewPanel:IsShown() or win.topPanel:IsShown(), "not another page at " .. label)
+    H.truthy(win.finderPanel:IsShown())
+    H.near(win.finderPanel:GetWidth(), win.body:GetWidth(), 0.5, "full width at " .. label)
+    H.near(win.finderPanel:GetHeight(), win.body:GetHeight(), 0.5)
+    H.falsy(Stub.overlaps(win.statusBar, win.body), "under the status strip at " .. label)
+  end
+  A.UI.Window.SetMode("top")
+  H.falsy(win.finderPanel:IsShown(), "left when another page is shown")
+  H.truthy(win.topPanel:IsShown())
+  A.UI.Window.Show("finder")
+  H.eq(A.UI.Window.mode, "finder", "Show can ask for it by name")
+  win:Hide()
+  A.UI.Window.Show("finder")
+  H.eq(A.UI.Window.mode, "finder", "and opens the window on it")
 end)
 
 test("the window opens on the Overview, every time", function()
@@ -525,8 +557,8 @@ test("picking an item opens the detail panel beside the list on either page, and
   local win = A.UI.Window.Get()
   win:Show()
   Stub.resize(env, win, 1200, 700)
-  local lists = { overview = win.overviewPanel, top = win.topPanel, search = win.resultsPanel }
-  for _, mode in ipairs({ "overview", "top", "search" }) do
+  local lists = { overview = win.overviewPanel, top = win.topPanel, search = win.resultsPanel, finder = win.finderPanel }
+  for _, mode in ipairs({ "overview", "top", "search", "finder" }) do
     A.UI.Window.SetMode(mode)
     local list = lists[mode]
     A.Controller.Select(12359)
@@ -574,6 +606,25 @@ test("each page remembers the item that was open on it", function()
   H.truthy(win.detailPanel:IsShown())
   A.UI.Window.SetMode("search")
   H.eq(A.Controller.state.selected, 222)
+  A.UI.Window.SetMode("finder")
+  H.eq(A.Controller.state.selected, nil, "nor has the Deal Finder")
+  A.Controller.Select(333)
+  A.UI.Window.SetMode("top")
+  H.eq(A.Controller.state.selected, nil)
+  A.UI.Window.SetMode("finder")
+  H.eq(A.Controller.state.selected, 333)
+  A.UI.Window.SetMode("overview")
+  H.eq(A.Controller.state.selected, 111)
+end)
+
+test("the divider's button names the list it hides on the Deal Finder page", function()
+  local A, env = boot()
+  local win = withDetail(A, env, "finder")
+  H.truthy(win.collapseButton.tip:find("the deal finder", 1, true), win.collapseButton.tip)
+  win.collapseButton:Click()
+  Stub.settle(env)
+  H.falsy(win.finderPanel:IsShown())
+  H.truthy(win.collapseButton.tip:find("Show the deal finder", 1, true), win.collapseButton.tip)
 end)
 
 test("ExpandResults shows the Search page", function()

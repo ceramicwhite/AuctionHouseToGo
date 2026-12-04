@@ -6,7 +6,7 @@ local ADDON, A = ...
 --
 -- A section is shown twice: as a short "compact" table on the overview (the top few rows
 -- under the player's chosen sort) and as a full list with a search box and filters. A section
--- with `page` set (the Top 500) is not on the overview: it is only a full list, on a page of its own.
+-- with `page` set (the Top 500 and the deal finder) is not on the overview: it is only a full list, on a page of its own.
 -- Rows are built once per data change and cached; sorted and filtered views are cached too.
 --
 -- A column with `wide` set appears only when the table is at least that many pixels wide, in
@@ -145,6 +145,12 @@ end)
 A.Bus.On("WATCH_CHANGED", function() Overview.Invalidate("watchlist") end)
 A.Bus.On("ALERTS_CHANGED", function() Overview.Invalidate("alerts") end)
 A.Bus.On("DEPTH_UPDATED", function() Overview.RefreshDepth() end)
+-- the deal finder is worked out from all of these: the count at the lowest price, how many sell a day, and what the house keeps
+A.Bus.On("DEPTH_UPDATED", function() Overview.Invalidate("finder") end)
+A.Bus.On("SOLD_UPDATED", function() Overview.Invalidate("finder") end)
+A.Bus.On("SETTINGS_CHANGED", function(key)
+  if key == "ahCut" then Overview.Invalidate("finder") end
+end)
 A.Bus.On("ITEM_NAMES_UPDATED", function()
   resolved = {}
   Overview.Invalidate("shopping")
@@ -187,9 +193,9 @@ local function moneyColumn(key, title, field, width, opts)
   }
 end
 
-local function confColumn()
+local function confColumn(wide)
   return {
-    key = "conf", title = "Confidence", width = 84, align = "RIGHT", defaultAsc = false,
+    key = "conf", title = "Confidence", width = 84, align = "RIGHT", defaultAsc = false, wide = wide,
     value = function(row) return row.conf and row.conf.score or nil end,
     text = function(row)
       local c = row.conf
@@ -424,6 +430,124 @@ add({
     for _, row in ipairs(rows) do
       row.price, row.avg = row.s.last, row.s.avg
     end
+    return rows
+  end,
+})
+
+-- ----- Deal finder (a page of its own, with the Deal Finder button) -----
+-- Data/Deals.lua: what buying at the lowest price and selling again would earn. Its columns drop out as the list gets narrower, the
+-- ones that matter least first, so that the item's name keeps about 150 pixels beside the columns that stay: the price, kind, profit
+-- and total always stay (224 pixels), the margin and the confidence join them from FINDER_WIDE[1] (136 more), the worth and the units
+-- from FINDER_WIDE[2] (108 more) and the sales a day from FINDER_WIDE[3] (62 more).
+local FINDER_WIDE = { 530, 640, 700 }
+local DEAL_NAME = { flip = "Flip", vendor = "Vendor", rare = "Rare" }
+local DEAL_COLOR = { flip = "good", vendor = "gold", rare = "amber" }
+local DEAL_FILTER = { flip = "Flips", vendor = "Vendor deals", rare = "Rares" }
+local DEAL_ORDER = {}
+local dealKinds = { { label = "All kinds" } }
+for i, kind in ipairs(A.Deals.KINDS) do
+  DEAL_ORDER[kind] = i
+  dealKinds[#dealKinds + 1] = { value = kind, label = DEAL_FILTER[kind] }
+end
+
+-- Units sold a day, to one place if there are fewer than ten, as a whole number from there.
+local function perDay(rate)
+  if not rate then return DASH end
+  if rate >= 10 then return Fmt.Count(math.floor(rate + 0.5)) end
+  return string.format("%.1f", rate)
+end
+
+add({
+  key = "finder", title = "Deal finder", page = "finder",
+  hint = "Items priced under what they sell for, as the profit from buying at the lowest price and selling again. "
+    .. "Most profit first; Confidence says how far a price can be trusted. Click a column to re-sort.",
+  empty = "No deals on the last scan: nothing is priced far enough under what it sells for.",
+  sort = { "total", false },
+  columns = {
+    itemColumn(),
+    moneyColumn("price", "Price", "price", 58),
+    {
+      key = "kind", title = "Kind", width = 46, align = "LEFT", defaultAsc = true,
+      value = function(row) return DEAL_ORDER[row.kind] end,
+      text = function(row) return colorize(DEAL_NAME[row.kind] or "", hex(DEAL_COLOR[row.kind] or "text")) end,
+    },
+    moneyColumn("worth", "Worth", "worth", 62, { wide = FINDER_WIDE[2] }),
+    moneyColumn("profit", "Profit", "profit", 58),
+    {
+      key = "margin", title = "Margin", width = 52, align = "RIGHT", defaultAsc = false, wide = FINDER_WIDE[1],
+      value = function(row) return row.margin end,
+      text = function(row) return colorize(Fmt.Percent(row.margin), hex("good")) end,
+    },
+    confColumn(FINDER_WIDE[1]),
+    {
+      key = "units", title = "Units", width = 46, align = "RIGHT", defaultAsc = false, wide = FINDER_WIDE[2],
+      value = function(row) return row.units end,
+      text = function(row) return row.units and Fmt.Count(row.units) or DASH end,
+    },
+    moneyColumn("total", "Total", "total", 62),
+    {
+      key = "rate", title = "Sells/day", width = 62, align = "RIGHT", defaultAsc = false, wide = FINDER_WIDE[3],
+      value = function(row) return row.rate end,
+      text = function(row) return perDay(row.rate) end,
+    },
+  },
+  filters = {
+    {
+      key = "kind", title = "Kind", options = dealKinds,
+      test = function(row, v) return row.kind == v end,
+    },
+    {
+      key = "margin", title = "Margin",
+      options = { { label = "Any" }, { value = 0.10, label = "10%+" }, { value = 0.25, label = "25%+" }, { value = 0.5, label = "50%+" } },
+      test = function(row, v) return row.margin >= v end,
+    },
+    {
+      -- a vendor deal and a rare are not asked how many sell: a rare is seldom listed, and a vendor takes any
+      key = "rate", title = "Sells a day",
+      options = { { label = "Any" }, { value = 1, label = "1+" }, { value = 5, label = "5+" }, { value = 20, label = "20+" } },
+      test = function(row, v) return row.kind ~= "flip" or (row.rate ~= nil and row.rate >= v) end,
+    },
+    {
+      -- a vendor deal has no score: what a vendor pays is fixed, so there is no dip in the market to believe in
+      key = "minConf", title = "Confidence",
+      options = { { label = "Any" }, { value = 40, label = "40+" }, { value = 60, label = "60+" }, { value = 80, label = "80+" } },
+      test = function(row, v) return row.conf == nil or row.conf.score >= v end,
+    },
+  },
+  tip = function(row)
+    local function money(copper) return Fmt.Money(copper, { plain = true }) end
+    local lines = confTip(row) or {}
+    if row.kind == "vendor" then
+      lines[#lines + 1] = "A vendor pays " .. money(row.worth) .. ", with no cut."
+      lines[#lines + 1] = "That price is fixed whatever the market does, so there is no score for how far a dip can be trusted."
+    else
+      local usual = "Usually " .. money(row.worth) .. " (the middle of its daily lowest prices), "
+        .. money(A.Fees.Net(row.worth)) .. " after the " .. A.Fees.Percent() .. "% cut."
+      if row.kind == "rare" then
+        lines[#lines + 1] = "A rare: seldom listed, and at its cheapest in " .. (row.s.nDays or 0) .. " days of prices."
+      end
+      lines[#lines + 1] = usual
+    end
+    lines[#lines + 1] = "Paying " .. money(row.price) .. " earns " .. money(row.profit) .. " each"
+      .. (row.units and (", " .. money(row.total) .. " on the " .. Fmt.Count(row.units) .. " at that price") or "") .. "."
+    if row.kind == "flip" then
+      lines[#lines + 1] = row.rate and ("About " .. perDay(row.rate) .. " sell a day.") or "How many sell a day is not known yet."
+    end
+    return lines
+  end,
+  lead = function()
+    local info = extra.finder
+    if not info or info.count == 0 then return {} end
+    return { "Profit is after the Auction House's " .. A.Fees.Percent() .. "% cut." }
+  end,
+  build = function()
+    local rows = A.Deals.Rows()
+    local newestDay = Ct().newestDay
+    for _, row in ipairs(rows) do
+      -- the same score as the Below their average table gives: how far the price against the usual one can be trusted
+      if row.kind ~= "vendor" then row.conf = A.Stats.Confidence(row.s, { kind = "deal", newestDay = newestDay }) end
+    end
+    extra.finder = { count = #rows }
     return rows
   end,
 })

@@ -5,13 +5,23 @@ local test = H.test
 
 -- The window fades while the player moves (UI/Fade.lua): the game says the player's speed (GetUnitSpeed, asked a few times a second),
 -- and while it is above 0 and the option is on, the window's opacity eases down to the opacity the player chose; when they stop it
--- eases back to fully opaque.
+-- eases back to fully opaque. A player carried on a flight path (UnitOnTaxi) is going fast but is not moving themselves, so the
+-- window does not fade for it.
 
--- s.speed is what the game says the player's current speed is.
+-- s.speed is what the game says the player's current speed is, and s.taxi whether it says the player is on a flight path (what it
+-- answers is whatever s.taxi is, so 1 and nil can be tried as well as true and false). o.noTaxi leaves UnitOnTaxi out of the game, as a
+-- game without it would, and o.taxiExplodes makes it raise an error.
 local function setup(o)
   o = o or {}
-  local s = { speed = 0, calls = 0 }
+  local s = { speed = 0, calls = 0, taxi = false, taxiAsked = {} }
   local env = {}
+  if not o.noTaxi then
+    env.UnitOnTaxi = function(unit)
+      s.taxiAsked[#s.taxiAsked + 1] = unit
+      if o.taxiExplodes then error("no such unit") end
+      return s.taxi
+    end
+  end
   if not o.noSpeed then
     env.GetUnitSpeed = function(unit)
       s.calls = s.calls + 1
@@ -180,4 +190,104 @@ end)
 test("the ticker is a child of the window, so it only runs while the window is open", function()
   local s = setup()
   H.eq(s.A.UI.Fade.ticker:GetParent(), s.win)
+end)
+
+-- ---------------------------------------------------------------------------
+-- A flight path
+-- ---------------------------------------------------------------------------
+test("on a flight path the window stays fully opaque, though the game says the player is going fast", function()
+  local s = setup()
+  s.open()
+  s.speed = 14
+  s.taxi = true
+  s.frames(240)
+  H.eq(s.alpha(), 1)
+  H.eq(s.taxiAsked[1], "player", "it is the player who is asked about")
+end)
+
+test("a window opened on a flight path is opaque from the start", function()
+  local s = setup()
+  s.speed = 14
+  s.taxi = true
+  s.open()
+  H.eq(s.alpha(), 1, "no fade on opening")
+  s.frames(60)
+  H.eq(s.alpha(), 1)
+end)
+
+test("getting on a flight path while faded brings the window back, and getting off while still moving fades it again", function()
+  local s = setup()
+  s.open()
+  s.speed = 7
+  s.frames(180)
+  H.near(s.alpha(), 0.4, 0.01, "running to the flight master")
+  s.taxi = true
+  s.speed = 14
+  s.frames(180)
+  H.eq(s.alpha(), 1, "in the air")
+  s.taxi = false
+  s.speed = 7
+  s.frames(180)
+  H.near(s.alpha(), 0.4, 0.01, "landed and running")
+  s.speed = 0
+  s.frames(180)
+  H.eq(s.alpha(), 1)
+end)
+
+test("the game's older answer for a flight path, 1, counts as one, and nothing else does", function()
+  local s = setup()
+  s.open()
+  s.speed = 7
+  s.taxi = 1
+  s.frames(180)
+  H.eq(s.alpha(), 1, "1 is on a flight path")
+  for _, notTaxi in ipairs({ false, "no", 0, {} }) do
+    s.taxi = notTaxi
+    s.frames(180)
+    H.near(s.alpha(), 0.4, 0.01, "not on one: " .. type(notTaxi))
+    s.taxi = 1
+    s.frames(180)
+  end
+  s.taxi = nil
+  s.frames(180)
+  H.near(s.alpha(), 0.4, 0.01, "nil is not on one")
+end)
+
+test("a game with no UnitOnTaxi, or one that raises an error from it, still fades as before", function()
+  local s = setup({ noTaxi = true })
+  s.open()
+  s.speed = 7
+  H.nothrows(function() s.frames(180) end)
+  H.near(s.alpha(), 0.4, 0.01)
+  local t = setup({ taxiExplodes = true })
+  t.open()
+  t.speed = 7
+  H.nothrows(function() t.frames(180) end)
+  H.near(t.alpha(), 0.4, 0.01)
+end)
+
+test("a flight path is only asked about while the player is going somewhere, and not every frame", function()
+  local s = setup()
+  s.open()
+  s.frames(60)
+  H.eq(#s.taxiAsked, 0, "standing still: nothing to ask")
+  s.speed = 7
+  s.frames(60, 1 / 60)                    -- one second
+  H.truthy(#s.taxiAsked >= 8 and #s.taxiAsked <= 12, "about ten times a second: " .. #s.taxiAsked)
+end)
+
+test("the player on a flight path who has the fade switched off still sees a fully opaque window, and it still comes back", function()
+  local s = setup()
+  s.open()
+  s.A.Set("fadeWhileMoving", false)
+  s.speed = 14
+  s.taxi = true
+  s.frames(180)
+  H.eq(s.alpha(), 1)
+  s.A.Set("fadeWhileMoving", true)
+  s.frames(180)
+  H.eq(s.alpha(), 1, "turned on in the air: still opaque")
+  s.taxi = false
+  s.frames(180)
+  H.near(s.alpha(), 0.4, 0.01)
 end)

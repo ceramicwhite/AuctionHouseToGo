@@ -161,3 +161,135 @@ test("PriceAt gives the price at a height in the chart, the other way round from
   H.eq(G.PriceAt(L, "x"), nil)
   H.eq(G.PriceAt(L, 0 / 0), nil)
 end)
+
+-- ---------------------------------------------------------------------------
+-- Candles
+-- ---------------------------------------------------------------------------
+-- A day's candle: it closes at the day's lowest price (the price the line shows), opens where the day before closed, and its thin
+-- line runs from the day's lowest to its highest price (and out to the open, when that is outside them).
+test("a candle opens at the day before's lowest price and closes at the day's own", function()
+  local G = load()
+  local L = G.Layout(THREE, { range = 0, style = "candles" }, 300, 100)
+  H.eq({ L.points[1].open, L.points[1].close, L.points[1].prev, L.points[1].trend }, { 100, 100, nil, "flat" }, "the first day there is has nothing before it")
+  H.eq({ L.points[2].open, L.points[2].close, L.points[2].prev, L.points[2].trend }, { 100, 90, 100, "down" })
+  H.eq({ L.points[3].open, L.points[3].close, L.points[3].prev, L.points[3].trend }, { 90, 110, 90, "up" })
+  H.near(L.points[2].change, -10)
+  H.near(L.points[2].changePct, -10)
+  H.near(L.points[3].changePct, 20 / 90 * 100)
+  H.eq(L.points[1].changePct, nil, "no change from nothing")
+end)
+
+test("the first candle of a window opens where the day before the window closed", function()
+  local G = load()
+  local days = { day(990, 70, 80), day(1000, 100, 100), day(1004, 110, 110) }
+  local L = G.Layout(days, { range = 7, today = 1005, style = "candles" }, 300, 100)
+  H.eq(#L.points, 2)
+  H.eq({ L.points[1].open, L.points[1].prev, L.points[1].trend }, { 70, 70, "up" }, "day 990 is out of the window but it is what 1000 opened at")
+  H.eq({ L.points[2].open, L.points[2].prev }, { 100, 100 }, "days with nothing recorded between are skipped over")
+end)
+
+test("a day at the same price as the day before is flat", function()
+  local G = load()
+  local L = G.Layout({ day(1, 50, 50), day(2, 50, 60) }, { range = 0, style = "candles" }, 300, 100)
+  H.eq(L.points[2].trend, "flat")
+  H.near(L.points[2].change, 0)
+  H.near(L.points[2].changePct, 0)
+end)
+
+test("a candle's line covers the day's lowest to highest, and the open when it is beyond them", function()
+  local G = load()
+  local L = G.Layout(THREE, { range = 0, style = "candles" }, 300, 100)
+  local p1, p2, p3 = L.points[1], L.points[2], L.points[3]
+  H.near(p1.yWickLow, p1.yBodyLow, 1e-9, "closes at its low: nothing below the body")
+  H.truthy(p1.yWickHigh > p1.yBodyHigh, "its high is above the body")
+  H.near(p2.yWickHigh, p2.yBodyHigh, 1e-9, "opened at 100, its high is 90: the line runs up to the open")
+  H.near(p3.yWickHigh, (130 - L.yMin) / (L.yMax - L.yMin) * 100)
+  H.near(p3.yBodyLow, (90 - L.yMin) / (L.yMax - L.yMin) * 100)
+  H.near(p3.yBodyHigh, (110 - L.yMin) / (L.yMax - L.yMin) * 100)
+  for _, p in ipairs(L.points) do
+    H.truthy(p.yWickLow <= p.yBodyLow and p.yBodyLow <= p.yBodyHigh and p.yBodyHigh <= p.yWickHigh, "line over body, body ordered")
+    H.truthy(p.yWickLow >= 0 and p.yWickHigh <= 100, "inside the plot")
+  end
+end)
+
+test("the candle chart is scaled to show every open, and the line chart is as it was", function()
+  local G = load()
+  local days = { day(1, 500, 500), day(2, 100, 120) }          -- opens at 500, far over its own prices
+  local line = G.Layout(days, { range = 0 }, 300, 100)
+  local plainStyle = G.Layout(days, { range = 0, style = "line" }, 300, 100)
+  local candles = G.Layout(days, { range = 0, style = "candles" }, 300, 100)
+  H.eq({ plainStyle.yMin, plainStyle.yMax }, { line.yMin, line.yMax }, "no style, and the line style, are the same")
+  H.eq(line.style, "line")
+  H.eq(candles.style, "candles")
+  H.truthy(candles.yMin <= 100 and candles.yMax >= 500)
+  H.truthy(candles.points[2].yWickHigh <= 100 and candles.points[2].yBodyHigh <= 100)
+  H.truthy(line.points[2].yHigh <= 100)
+  H.eq(G.Layout(days, { range = 0, style = "nonsense" }, 300, 100).style, "line", "a style that is not one is the line")
+end)
+
+test("a candle is a whole number of pixels wide, inside the plot, and leaves a gap to the next one when there is room", function()
+  local G = load()
+  local function days(n)
+    local out = {}
+    for i = 1, n do out[i] = day(1000 + i, 100 + (i % 7), 110 + (i % 5)) end
+    return out
+  end
+  for _, case in ipairs({ { 7, 270 }, { 21, 270 }, { 90, 270 }, { 90, 700 }, { 300, 700 }, { 1, 270 }, { 2, 120 }, { 40, 60 } }) do
+    local n, width = case[1], case[2]
+    local L = G.Layout(days(n), { range = 0, style = "candles" }, width, 100)
+    local label = n .. " days in " .. width
+    H.truthy(L.candleWidth >= 1 and L.candleWidth <= G.CANDLE_MAX and L.candleWidth == math.floor(L.candleWidth), "whole pixels, " .. label)
+    local previous
+    for _, p in ipairs(L.points) do
+      H.truthy(p.bodyLeft >= 0 and p.bodyLeft + L.candleWidth <= width, "body inside the plot, " .. label)
+      H.truthy(p.wickLeft >= 0 and p.wickLeft + 1 <= width, "line inside the plot, " .. label)
+      H.truthy(p.wickLeft >= p.bodyLeft and p.wickLeft < p.bodyLeft + L.candleWidth, "line within the body's width, " .. label)
+      if previous and (p.x - previous.x) >= 2 then
+        H.truthy(p.bodyLeft >= previous.bodyLeft + L.candleWidth + 1, "a gap between candles, " .. label)
+      end
+      previous = p
+    end
+  end
+end)
+
+test("candles stay inside a plot whose width is not a whole number of pixels", function()
+  local G = load()
+  for _, width in ipairs({ 270.6, 333.3, 120.9, 61.5 }) do
+    for _, n in ipairs({ 2, 5 }) do
+      local days = {}
+      for i = 1, n do days[i] = day(1000 + i, 100 + i, 120) end
+      local L = G.Layout(days, { range = 0, style = "candles" }, width, 100)
+      H.eq(#L.points, n)
+      for _, p in ipairs(L.points) do
+        H.truthy(p.bodyLeft >= 0 and p.bodyLeft + L.candleWidth <= width, "body inside " .. width .. " with " .. n .. " days: " .. p.bodyLeft .. "+" .. L.candleWidth)
+      end
+    end
+  end
+end)
+
+test("a candle is as wide as the room allows, up to the largest", function()
+  local G = load()
+  local few = G.Layout({ day(1, 10, 10), day(2, 12, 12) }, { range = 0, style = "candles" }, 300, 100)
+  H.eq(few.candleWidth, G.CANDLE_MAX)
+  local many = {}
+  for i = 1, 100 do many[i] = day(i, 10 + i % 3, 20) end
+  local L = G.Layout(many, { range = 0, style = "candles" }, 300, 100)
+  H.truthy(L.candleWidth < few.candleWidth and L.candleWidth >= 1)
+end)
+
+test("a single day is one centred candle that does not divide by zero", function()
+  local G = load()
+  local L = G.Layout({ day(1005, 1500000, 1500000, 2) }, { range = 0, style = "candles" }, 300, 100)
+  H.eq({ L.points[1].open, L.points[1].close, L.points[1].trend }, { 1500000, 1500000, "flat" })
+  H.truthy(L.yMax > L.yMin)
+  H.truthy(L.points[1].yBodyLow >= 0 and L.points[1].yBodyHigh <= 100)
+  H.near(L.points[1].x, 150)
+  H.nothrows(function() G.Layout(THREE, { range = 0, style = "candles" }, 20, 10) end)
+  H.nothrows(function() G.Layout(THREE, { range = 0, style = "candles" }, 0, 0) end)
+end)
+
+test("the line chart's points still carry what a candle needs", function()
+  local G = load()
+  local L = G.Layout(THREE, { range = 0 }, 300, 100)
+  H.eq({ L.points[2].open, L.points[2].close, L.points[2].trend }, { 100, 90, "down" })
+end)

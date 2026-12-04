@@ -1,9 +1,13 @@
 local ADDON, A = ...
 
--- Price history chart: the daily lowest price as a gold line, the day's low-to-high
--- as a shaded band, quantity as bars along the bottom, and your sales, purchases
--- and postings as markers, and the player's price alerts as lines. `Graph.Layout` is pure geometry (unit tested);
--- `Graph.New` draws it with pooled lines and textures and handles hover and a click.
+-- Price history chart, in one of two styles. Both have quantity as bars along the bottom, your sales, purchases and postings as markers
+-- and the player's price alerts as lines.
+--   * "candles": a candle for each day. Auctionator keeps for a day only its lowest and highest price and how many were listed (not
+--     every scan), so a candle is made of those: it CLOSES at the day's lowest price (the price the line style shows), OPENS at the
+--     lowest price of the day recorded before it, and its thin line runs from the day's lowest to its highest price (out to the open,
+--     when that is beyond them). The body is green when the price rose from the day before, red when it fell, and grey when it did not move.
+--   * "line": the daily lowest price as a gold line, with the day's low-to-high as a shaded band.
+-- `Graph.Layout` is pure geometry (unit tested); `Graph.New` draws it with pooled lines and textures and handles hover and a click.
 local Theme = A.UI.Theme
 local C = Theme.color
 local Graph = {}
@@ -11,7 +15,8 @@ A.UI.Graph = Graph
 
 Graph.PAD = 6               -- horizontal inset inside the plot
 Graph.BAR_FRACTION = 0.2    -- the tallest quantity bar fills this share of the plot height
-Graph.MARGIN = { left = 58, right = 10, top = 10, bottom = 24 }
+Graph.CANDLE_MAX = 12       -- the widest a candle's body is, in pixels: half of it fits in PAD, so the first and last candles stay in the plot
+Graph.MARGIN = { left = 58, right = 10, top = 28, bottom = 24 }   -- (the top holds the caption and the style buttons)
 
 local floor, max, min = math.floor, math.max, math.min
 
@@ -26,31 +31,40 @@ local function money(v)
   return A.Format.Money(v, { plain = true, short = true })
 end
 
+local function trendOf(open, close)
+  if close > open then return "up" end
+  if close < open then return "down" end
+  return "flat"
+end
+
 -- ---------------------------------------------------------------------------
 -- Geometry
 -- ---------------------------------------------------------------------------
--- days: ascending { {day, low, high, qty} }. opts: { range = 7|21|90|0 (all), today = day,
+-- days: ascending { {day, low, high, qty} }. opts: { range = 7|21|90|0 (all), today = day, style = "candles" | "line" (the default),
 -- markers = { {day, kind, text} }, dayToTime = function(day), alerts = { below = price, above = price } }.
 -- Returns nil when nothing falls in the window. Coordinates are plot-local with the
--- origin at the bottom left.
+-- origin at the bottom left. Every point says what its candle is (open, close, trend...) in either style; only the "candles" style
+-- is scaled to show every candle whole.
 function Graph.Layout(days, opts, W, H)
   if type(days) ~= "table" or #days == 0 then return nil end
   opts = opts or {}
   W, H = max(W or 0, 1), max(H or 0, 1)
   local range = opts.range or 0
 
-  local selected, firstDay, lastDay = {}, nil, nil
+  local candles = opts.style == "candles"
+  local selected, before, firstDay, lastDay = {}, {}, nil, nil     -- before[i]: the lowest price of the day recorded before selected[i]
   if range > 0 then
     lastDay = opts.today or days[#days].day
     firstDay = lastDay - range + 1
-    for _, d in ipairs(days) do
-      if d.day >= firstDay and d.day <= lastDay then selected[#selected + 1] = d end
+  end
+  for i, d in ipairs(days) do
+    if range == 0 or (d.day >= firstDay and d.day <= lastDay) then
+      selected[#selected + 1] = d
+      before[#selected] = days[i - 1] and days[i - 1].low or nil
     end
-  else
-    selected = days
-    firstDay, lastDay = days[1].day, days[#days].day
   end
   if #selected == 0 then return nil end
+  if range == 0 then firstDay, lastDay = days[1].day, days[#days].day end
 
   local pad = Graph.PAD
   local function xOf(day)
@@ -59,9 +73,13 @@ function Graph.Layout(days, opts, W, H)
   end
 
   local lo, hi, maxQty
-  for _, d in ipairs(selected) do
-    if not lo or d.low < lo then lo = d.low end
-    local top = d.high or d.low
+  for i, d in ipairs(selected) do
+    local bottom, top = d.low, d.high or d.low
+    if candles then                    -- (a candle's line reaches out to its open)
+      local open = before[i] or d.low
+      bottom, top = min(bottom, open), max(top, open, d.low)
+    end
+    if not lo or bottom < lo then lo = bottom end
     if not hi or top > hi then hi = top end
     if d.qty and (not maxQty or d.qty > maxQty) then maxQty = d.qty end
   end
@@ -71,13 +89,30 @@ function Graph.Layout(days, opts, W, H)
   if yMax <= yMin then yMax = yMin + 1 end
   local function yOf(v) return (v - yMin) / (yMax - yMin) * H end
 
-  local layout = { firstDay = firstDay, lastDay = lastDay, yMin = yMin, yMax = yMax, points = {}, yTicks = {}, xTicks = {}, markers = {}, W = W, H = H }
+  local layout = {
+    firstDay = firstDay, lastDay = lastDay, yMin = yMin, yMax = yMax, points = {}, yTicks = {}, xTicks = {}, markers = {}, W = W, H = H,
+    style = candles and "candles" or "line",
+  }
+  -- A candle is as wide as most of the room between two days, up to a largest; always a whole number of pixels, and with a pixel
+  -- between it and the next when the days are at least two apart.
+  local pitch = (W - 2 * pad) / max(1, lastDay - firstDay)
+  local candleWidth = max(1, min(Graph.CANDLE_MAX, floor(pitch * 0.7 + 0.5), floor(pitch) - 1))
+  layout.candleWidth = candleWidth
   for i, d in ipairs(selected) do
-    local qty = d.qty
+    local qty, high, prev = d.qty, d.high or d.low, before[i]
+    local x = xOf(d.day)
+    local open, close = prev or d.low, d.low
+    local wickLow, wickHigh = min(open, close, d.low), max(open, close, high)
     layout.points[i] = {
-      x = xOf(d.day), day = d.day, low = d.low, high = d.high or d.low, qty = qty,
-      yLow = yOf(d.low), yHigh = yOf(d.high or d.low),
+      x = x, day = d.day, low = d.low, high = high, qty = qty,
+      yLow = yOf(d.low), yHigh = yOf(high),
       yQty = (qty and maxQty and maxQty > 0) and (qty / maxQty * Graph.BAR_FRACTION * H) or 0,
+      open = open, close = close, prev = prev, trend = trendOf(open, close),
+      change = prev and (close - prev) or nil,
+      changePct = (prev and prev > 0) and ((close - prev) / prev * 100) or nil,
+      yBodyLow = yOf(min(open, close)), yBodyHigh = yOf(max(open, close)), yWickLow = yOf(wickLow), yWickHigh = yOf(wickHigh),
+      bodyLeft = max(0, min(floor(W) - candleWidth, floor(x - candleWidth / 2 + 0.5))),
+      wickLeft = floor(x),
     }
   end
   local slots = lastDay - firstDay + 1
@@ -178,6 +213,13 @@ local function setColor(region, c, alpha)
   region:SetColorTexture(c[1], c[2], c[3], alpha or c[4] or 1)
 end
 
+-- "candles" or "line": a style that is neither (a saved value that was edited, say) is candles, which is what the chart is.
+function Graph.ValidStyle(style)
+  return style == "line" and "line" or "candles"
+end
+
+local CAPTION = { candles = "Each candle is one day", line = "Lowest price each day" }
+
 function Graph.New(parent)
   local g = { }
   local frame = CreateFrame("Frame", nil, parent)
@@ -212,6 +254,8 @@ function Graph.New(parent)
   g.grid = pool(plot, "line", line("BACKGROUND"))
   g.bars = pool(plot, "rect", rect("BACKGROUND"))
   g.bands = pool(plot, "rect", rect("BORDER"))
+  g.wicks = pool(plot, "rect", function(owner) local t = owner:CreateTexture(nil, "ARTWORK"); t:SetDrawLayer("ARTWORK", -2); return t end)
+  g.bodies = pool(plot, "rect", function(owner) local t = owner:CreateTexture(nil, "ARTWORK"); t:SetDrawLayer("ARTWORK", -1); return t end)
   g.markerLines = pool(plot, "rect", rect("ARTWORK"))
   g.markerDiamonds = pool(plot, "rect", rect("ARTWORK"))
   g.segments = pool(plot, "line", line("ARTWORK"))
@@ -228,10 +272,40 @@ function Graph.New(parent)
   g.hit:SetSize(9, 9)
   g.hit:Hide()
 
+  -- The strip above the plot: what the chart is made of, and the buttons that pick its style.
+  g.style = "candles"
+  g.caption = Theme.Text(frame, "dim", "LEFT")
+  g.styleButtons = {}
+  local previous
+  for _, def in ipairs({ { "line", "Line", 44 }, { "candles", "Candles", 58 } }) do
+    local style = def[1]
+    local b = A.UI.Widgets.Button(frame, def[2], function()
+      g:ApplyStyle(style)
+      g:Redraw()
+      if g.onStyle then g.onStyle(style) end
+    end, { width = def[3], height = 18 })
+    if previous then b:SetPoint("RIGHT", previous, "LEFT", -3, 0) else b:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -m.right, -4) end
+    g.styleButtons[style] = b
+    previous = b
+  end
+  g.caption:SetPoint("LEFT", frame, "TOPLEFT", m.left, -13)
+  g.caption:SetPoint("RIGHT", g.styleButtons.candles, "LEFT", -6, 0)
+  g.caption:SetWordWrap(false)
+
+  -- Takes a style (one that is not a style is candles), shows which it is on the buttons and the caption. Draws nothing.
+  function g:ApplyStyle(style)
+    self.style = Graph.ValidStyle(style)
+    for name, b in pairs(self.styleButtons) do b:SetActive(name == self.style) end
+    self.caption:SetText(CAPTION[self.style])
+  end
+  g:ApplyStyle(g.style)
+
   -- -------------------------------------------------------------------------
+  -- opts.style: "candles" or "line"; left out, it is as it was.
   function g:SetSeries(series, opts)
     self.days = series and series.days or nil
     self.opts = opts or {}
+    self:ApplyStyle(self.opts.style or self.style)
     self:Redraw()
   end
 
@@ -239,12 +313,12 @@ function Graph.New(parent)
   -- because child frames may not have been re-laid-out yet when it fires.
   function g:Redraw(W, H)
     W, H = W or plot:GetWidth(), H or plot:GetHeight()
-    for _, p in ipairs({ self.grid, self.bars, self.bands, self.markerLines, self.markerDiamonds, self.segments, self.alertLines, self.dots, self.labels }) do
+    for _, p in ipairs({ self.grid, self.bars, self.bands, self.wicks, self.bodies, self.markerLines, self.markerDiamonds, self.segments, self.alertLines, self.dots, self.labels }) do
       p.reset()
     end
     self.cross:Hide(); self.hit:Hide()
     self.hoverIndex = nil
-    local layout = Graph.Layout(self.days, self.opts, W, H)
+    local layout = Graph.Layout(self.days, setmetatable({ style = self.style }, { __index = self.opts }), W, H)
     self.layout = layout
     if not layout then
       self.empty:Show()
@@ -270,16 +344,35 @@ function Graph.New(parent)
       fs:SetText(tick.label)
     end
 
+    local candles = layout.style == "candles"
     local bw = layout.barWidth
     for _, p in ipairs(layout.points) do
       if p.yQty >= 1 then
         local bar = self.bars.next()
-        setColor(bar, C.graphBars)
         bar:ClearAllPoints()
-        bar:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", p.x - bw / 2, 0)
-        bar:SetSize(bw, p.yQty)
+        if candles then
+          setColor(bar, C[p.trend], 0.35)
+          bar:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", p.bodyLeft, 0)
+          bar:SetSize(layout.candleWidth, p.yQty)
+        else
+          setColor(bar, C.graphBars)
+          bar:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", p.x - bw / 2, 0)
+          bar:SetSize(bw, p.yQty)
+        end
       end
-      if p.yHigh - p.yLow >= 1 then
+      if candles then
+        local colour = C[p.trend]
+        local wick = self.wicks.next()
+        setColor(wick, colour, 0.9)
+        wick:ClearAllPoints()
+        wick:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", p.wickLeft, p.yWickLow)
+        wick:SetSize(1, max(1, p.yWickHigh - p.yWickLow))
+        local body = self.bodies.next()
+        setColor(body, colour)
+        body:ClearAllPoints()
+        body:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", p.bodyLeft, p.yBodyLow)
+        body:SetSize(layout.candleWidth, max(1, p.yBodyHigh - p.yBodyLow))
+      elseif p.yHigh - p.yLow >= 1 then
         local band = self.bands.next()
         setColor(band, C.graphBand)
         band:ClearAllPoints()
@@ -304,14 +397,14 @@ function Graph.New(parent)
     end
 
     local pts = layout.points
-    for i = 1, #pts - 1 do
+    for i = 1, (candles and 0 or #pts - 1) do
       local seg = self.segments.next()
       seg:SetThickness(2)
       setColor(seg, C.graphLine)
       seg:SetStartPoint("BOTTOMLEFT", plot, pts[i].x, pts[i].yLow)
       seg:SetEndPoint("BOTTOMLEFT", plot, pts[i + 1].x, pts[i + 1].yLow)
     end
-    if #pts <= 60 then
+    if not candles and #pts <= 60 then
       for _, p in ipairs(pts) do
         local dot = self.dots.next()
         setColor(dot, C.graphLine)
@@ -361,6 +454,10 @@ function Graph.New(parent)
     GameTooltip:AddLine(dayToTime and A.Format.Date(dayToTime(p.day)) or tostring(p.day), 1, 0.82, 0)
     GameTooltip:AddDoubleLine("Lowest", A.Format.Money(p.low), 0.8, 0.8, 0.8, 1, 1, 1)
     if p.high ~= p.low then GameTooltip:AddDoubleLine("Highest", A.Format.Money(p.high), 0.8, 0.8, 0.8, 1, 1, 1) end
+    if layout.style == "candles" and p.prev then
+      GameTooltip:AddDoubleLine("Previous low", A.Format.Money(p.prev), 0.8, 0.8, 0.8, 1, 1, 1)
+      if p.changePct then GameTooltip:AddDoubleLine("Change", A.Format.Change(p.changePct / 100), 0.8, 0.8, 0.8, 1, 1, 1) end
+    end
     if p.qty then GameTooltip:AddDoubleLine("Quantity", A.Format.Count(p.qty), 0.8, 0.8, 0.8, 1, 1, 1) end
     for _, mk in ipairs(layout.markers) do
       if mk.day == p.day then

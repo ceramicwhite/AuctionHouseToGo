@@ -1,7 +1,8 @@
 local ADDON, A = ...
 
--- "Price History" tab: the chart, range buttons, and a day-by-day table. The chart shows the item's price alerts as lines, and a click on
--- it opens the alert window (UI/AlertEditor.lua) with the price clicked.
+-- "Price History" tab: the chart, range buttons, and a day-by-day table. The chart is candles or a line (the player's choice, saved as
+-- the chartStyle setting and shared by every view of the chart). It shows the item's price alerts as lines, and a click on it opens
+-- the alert window (UI/AlertEditor.lua) with the price clicked.
 local Theme = A.UI.Theme
 local W = A.UI.Widgets
 local Table = A.UI.Table
@@ -11,7 +12,7 @@ local TabHistory = {}
 A.UI.TabHistory = TabHistory
 
 local RANGES = { { 7, "7d" }, { 21, "21d" }, { 90, "90d" }, { 0, "All" } }
-local GRAPH_SHARE, GRAPH_MIN, GRAPH_MAX = 0.5, 110, 320
+local GRAPH_SHARE, GRAPH_MIN, GRAPH_MAX = 0.5, 124, 334     -- (the top of the chart holds its style buttons: 14 more than it was)
 local ROW_HEIGHT = 20
 
 local function validRange(r)
@@ -65,6 +66,7 @@ function TabHistory.Build(parent)
     if view.itemID then A.UI.AlertEditor.Open(view.itemID, { price = price }) end
   end
   view.graph.onClick = view.onAlertClick
+  view.graph.onStyle = function(style) A.Set("chartStyle", style) end
 
   view.rangeRow = CreateFrame("Frame", nil, view)
   view.rangeRow:SetHeight(24)
@@ -172,6 +174,7 @@ function TabHistory.Update(view, id, wantKey)
   view.graph.onClick = (not view.versioned) and view.onAlertClick or nil     -- (a price clicked on a version's chart is not the item's)
   view.graph:SetSeries(series, {
     range = view.range, today = today, markers = markersFor(id), dayToTime = A.Adapter.DayToTime, alerts = alertsFor(id, view.versioned),
+    style = Graph.ValidStyle(A.Get("chartStyle")),       -- (the setting is shared, like the range)
   })
 
   local rows = {}

@@ -281,7 +281,9 @@ test("the graph sizes itself from the resize event, not from child frames mid-la
   select(A, env, 12359)
   local g = win.itemView.history.graph
   Stub.fire(g.frame, "OnSizeChanged", 500, 300)
-  H.eq({ g.layout.W, g.layout.H }, { 500 - 58 - 10, 300 - 10 - 24 })
+  local m = A.UI.Graph.MARGIN
+  H.eq({ g.layout.W, g.layout.H }, { 500 - m.left - m.right, 300 - m.top - m.bottom })
+  H.eq(m.top, 28, "room above the plot for the caption and the style buttons")
 end)
 
 test("gear with several versions gets one version selector, reused across refreshes", function()
@@ -489,4 +491,186 @@ test("the watched state follows the item you are looking at", function()
   H.eq(plain(win.itemView.watchButton.label:GetText()), "Watch")
   select(A, env, 10620)
   H.eq(plain(win.itemView.watchButton.label:GetText()), "Watching")
+end)
+
+-- ---------------------------------------------------------------------------
+-- Candles
+-- ---------------------------------------------------------------------------
+local function rgb(c) return { c[1], c[2], c[3] } end
+local function themeRgb(A, name) return rgb(A.UI.Theme.color[name]) end
+
+-- What the chart's tooltip is told: { {left, right}, ... } for the pairs, and the single lines.
+local function recordTooltip(env)
+  local tip = { pairs = {}, lines = {} }
+  env.GameTooltip.AddDoubleLine = function(_, left, right) tip.pairs[#tip.pairs + 1] = { plain(left), plain(right) } end
+  env.GameTooltip.AddLine = function(_, text) tip.lines[#tip.lines + 1] = plain(text) end
+  function tip.value(label)
+    for _, p in ipairs(tip.pairs) do if p[1] == label then return p[2] end end
+  end
+  return tip
+end
+
+test("the price chart draws a candle for each day: a body and a line, green when the price rose and red when it fell", function()
+  local A, env, win = open()
+  select(A, env, 12359)
+  local g = win.itemView.history.graph
+  local L = g.layout
+  H.eq(g.style, "candles", "candles are what the chart is, until the player picks the line")
+  H.eq(L.style, "candles")
+  H.eq(g.bodies.used, 5)
+  H.eq(g.wicks.used, 5)
+  H.eq({ g.segments.used, g.bands.used, g.dots.used }, { 0, 0, 0 }, "no price line or band over the candles")
+  H.truthy(g.bars.used >= 1, "the quantity bars are still under them")
+  H.eq({ L.points[1].trend, L.points[2].trend, L.points[3].trend, L.points[4].trend, L.points[5].trend },
+    { "flat", "up", "down", "up", "down" })
+  for i, p in ipairs(L.points) do
+    local body, wick = g.bodies[i], g.wicks[i]
+    H.truthy(body:IsShown() and wick:IsShown(), "candle " .. i .. " is shown")
+    H.eq(rgb(body.__color), themeRgb(A, p.trend), "body " .. i .. " is coloured by what the price did")
+    H.eq(rgb(wick.__color), themeRgb(A, p.trend), "line " .. i)
+    local point, rel, relPoint, x, y = body:GetPoint(1)
+    H.eq({ point, rel, relPoint }, { "BOTTOMLEFT", g.plot, "BOTTOMLEFT" })
+    H.near(x, p.bodyLeft)
+    H.near(y, p.yBodyLow)
+    H.near(body:GetWidth(), L.candleWidth)
+    H.near(body:GetHeight(), math.max(1, p.yBodyHigh - p.yBodyLow), 1e-9, "a day that did not move is still a pixel")
+    point, rel, relPoint, x, y = wick:GetPoint(1)
+    H.near(x, p.wickLeft)
+    H.near(y, p.yWickLow)
+    H.near(wick:GetWidth(), 1)
+    H.near(wick:GetHeight(), math.max(1, p.yWickHigh - p.yWickLow))
+  end
+  H.eq(themeRgb(A, "up"), { 0.37, 0.83, 0.37 }, "green is what the rest of the addon calls up")
+  H.eq(themeRgb(A, "down"), { 1, 0.42, 0.35 })
+  H.eq(themeRgb(A, "flat"), { 0.54, 0.54, 0.54 }, "grey for a price that did not move")
+end)
+
+test("the quantity under a candle is coloured as the candle is and as wide", function()
+  local A, env, win = open()
+  select(A, env, 12359)
+  local g = win.itemView.history.graph
+  local bar = 0
+  for i, p in ipairs(g.layout.points) do
+    if p.yQty >= 1 then
+      bar = bar + 1
+      H.eq(rgb(g.bars[bar].__color), themeRgb(A, p.trend), "bar for day " .. i)
+      H.near(g.bars[bar]:GetWidth(), g.layout.candleWidth, 1e-9, "as wide as the candle above it")
+      local _, _, _, x = g.bars[bar]:GetPoint(1)
+      H.near(x, p.bodyLeft, 1e-9, "under it")
+    end
+  end
+  H.eq(g.bars.used, bar)
+  H.truthy(bar >= 1, "there are bars")
+end)
+
+test("the Candles and Line buttons switch the chart, and the choice is kept for the next time", function()
+  local A, env, win = open()
+  select(A, env, 12359)
+  local g = win.itemView.history.graph
+  H.truthy(g.styleButtons.candles.active)
+  H.falsy(g.styleButtons.line.active)
+  g.styleButtons.line:Click()
+  H.eq(g.style, "line")
+  H.eq(g.layout.style, "line")
+  H.eq(A.Get("chartStyle"), "line", "the choice is saved")
+  H.eq({ g.bodies.used, g.wicks.used }, { 0, 0 })
+  for i = 1, #g.bodies do H.falsy(g.bodies[i]:IsShown(), "body " .. i .. " is hidden") end
+  for i = 1, #g.wicks do H.falsy(g.wicks[i]:IsShown(), "line " .. i .. " is hidden") end
+  H.eq(g.segments.used, 4, "the price line is back, one piece between each two days")
+  H.truthy(g.bands.used >= 1, "and the band of the day's low to high")
+  H.falsy(g.styleButtons.candles.active)
+  H.truthy(g.styleButtons.line.active)
+  g.styleButtons.candles:Click()
+  H.eq(A.Get("chartStyle"), "candles")
+  H.eq({ g.bodies.used, g.segments.used }, { 5, 0 })
+  H.truthy(g.styleButtons.candles.active)
+end)
+
+test("the chart opens in the style the player chose, and a saved style that is not one is candles", function()
+  local A, env, win = open()
+  A.Set("chartStyle", "line")
+  select(A, env, 12359)
+  H.eq(win.itemView.history.graph.layout.style, "line")
+  H.truthy(win.itemView.history.graph.styleButtons.line.active)
+  A.db.settings.chartStyle = "area"
+  select(A, env, 12363)
+  H.eq(win.itemView.history.graph.layout.style, "candles")
+  H.truthy(win.itemView.history.graph.styleButtons.candles.active)
+  A.db.settings.chartStyle = nil
+  select(A, env, 12359)
+  H.eq(win.itemView.history.graph.layout.style, "candles")
+end)
+
+test("a single day of history is one candle", function()
+  local A, env, win = open()
+  select(A, env, 12363)
+  local g = win.itemView.history.graph
+  H.eq({ g.bodies.used, g.wicks.used }, { 1, 1 })
+  H.eq(g.layout.points[1].trend, "flat")
+  H.eq(rgb(g.bodies[1].__color), themeRgb(A, "flat"))
+end)
+
+test("hovering a candle tells what the price did that day, and the line chart's tooltip is as it was", function()
+  local A, env, win = open()
+  select(A, env, 12359)
+  local g = win.itemView.history.graph
+  local tip = recordTooltip(env)
+  g:HoverAt(g.layout.points[3].x)                      -- 1003: from 11300 to 10800
+  H.eq(g.hoverIndex, 3)
+  H.eq(tip.value("Lowest"), "1g 8s")
+  H.eq(tip.value("Highest"), "1g 18s")
+  H.eq(tip.value("Change"), "-4%", "from the day before")
+  H.eq(tip.value("Previous low"), "1g 13s")
+  g:ClearHover()
+  tip = recordTooltip(env)
+  g:HoverAt(g.layout.points[1].x)                      -- the first day there is
+  H.eq(tip.value("Change"), nil, "nothing before it to change from")
+  H.eq(tip.value("Previous low"), nil)
+  g:ClearHover()
+  g.styleButtons.line:Click()
+  tip = recordTooltip(env)
+  g:HoverAt(g.layout.points[3].x)
+  H.eq(tip.value("Lowest"), "1g 8s")
+  H.eq(tip.value("Change"), nil, "the line chart says what it said")
+  H.eq(tip.value("Previous low"), nil)
+end)
+
+test("the style buttons and their caption sit inside the chart, clear of each other and of the plot, at every size", function()
+  local A, env, win = open()
+  select(A, env, 12359)
+  local iv = win.itemView
+  local g = iv.history.graph
+  for _, size in ipairs({ { 960, 540 }, { 1000, 620 }, { 1400, 900 }, { 1800, 1000 } }) do
+    Stub.resize(env, win, size[1], size[2])
+    local label = size[1] .. "x" .. size[2]
+    for name, b in pairs(g.styleButtons) do
+      H.truthy(Stub.within(b, g.frame), name .. " button inside the chart at " .. label)
+      H.falsy(Stub.overlaps(b, g.plot), name .. " button not over the plot at " .. label)
+    end
+    H.falsy(Stub.overlaps(g.styleButtons.candles, g.styleButtons.line), "buttons at " .. label)
+    H.truthy(Stub.within(g.caption, g.frame), "caption inside the chart at " .. label)
+    H.falsy(Stub.overlaps(g.caption, g.styleButtons.candles), "caption and buttons at " .. label)
+    H.falsy(Stub.overlaps(g.caption, g.plot), "caption and plot at " .. label)
+    H.truthy(g.plot:GetHeight() >= 60, "the plot is still tall enough at " .. label .. ": " .. g.plot:GetHeight())
+  end
+end)
+
+test("the caption says what the chart is made of", function()
+  local A, env, win = open()
+  select(A, env, 12359)
+  local g = win.itemView.history.graph
+  H.truthy(plain(g.caption:GetText()):find("candle", 1, true), plain(g.caption:GetText()))
+  g.styleButtons.line:Click()
+  H.truthy(plain(g.caption:GetText()):find("Lowest price", 1, true), plain(g.caption:GetText()))
+end)
+
+test("a click on the candle chart still sets a price alert at the price clicked, and a version's chart has none", function()
+  local A, env, win = open()
+  select(A, env, 12359)
+  local g = win.itemView.history.graph
+  H.truthy(g.onClick, "the click is wired")
+  local seen
+  A.UI.AlertEditor.Open = function(_, opts) seen = opts end
+  g.onClick(g.layout.yMin + (g.layout.yMax - g.layout.yMin) / 2)
+  H.truthy(seen and seen.price, "the editor is asked to open with the price")
 end)

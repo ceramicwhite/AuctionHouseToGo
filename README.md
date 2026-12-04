@@ -14,8 +14,8 @@ Auction House To Go never changes Auctionator's data. It only reads it.
 
 ## Features
 
-### Three pages: Overview, Top 500 and Search
-The switch in the middle of the title bar flips between them. **Overview** is the page the window opens on: your Watchlist and the other tables across the whole window. **Top 500** is the list of the items that matter most on the auction house (below). **Search** is the item list with the Auction House's categories. On any page, clicking an item opens its details in a panel on the right, and **Close** gives the room back. Each page remembers the item you had open on it.
+### Four pages: Overview, Search, Deal Finder and Top 500
+The switch in the middle of the title bar flips between them. **Overview** is the page the window opens on: your Watchlist and the other tables across the whole window. **Search** is the item list with the Auction House's categories. **Deal Finder** is the list of items priced under what they sell for, with the profit from buying and selling again (below). **Top 500** is the list of the items that matter most on the auction house (below). On any page, clicking an item opens its details in a panel on the right, and **Close** gives the room back. Each page remembers the item you had open on it.
 
 ### A price history panel beside the Auction House
 Click an item at the real Auction House (the Buy tab's list, an item you pick to sell, or one in your Auctions) and a panel opens on the right of its window with that item's price history graph, lowest price, average, 7-day change, how many are listed, your sales and purchases of it, and where you own it. The **x** at its top right closes it; clicking another item opens it again. Turn it off in Options.
@@ -41,7 +41,7 @@ Every item in every list has a **star** left of its icon. Click it and the item 
 ![The Search page: a search for "recipe: great", the category tree on the left, the matching items in the middle, and the Recipe: Great Rage Potion's details and price history on the right.](docs/screenshots/search.png)
 
 ### Details for every item
-- **Price History:** a graph of the daily lowest price with the day's low-to-high band and the quantity on offer. Hover for exact numbers. Your own sales, purchases and postings appear as markers. Ranges: 7 days, 21 days, 90 days, or everything. Click the graph to set a price alert at that price.
+- **Price History:** a candlestick graph, a candle for each day, with the quantity on offer under it. The body runs from the day before's lowest price to the day's own (green when the price rose, red when it fell, grey when it did not move) and the thin line runs from the day's lowest price to its highest. Hover for exact numbers. Your own sales, purchases and postings appear as markers. Ranges: 7 days, 21 days, 90 days, or everything. Click the graph to set a price alert at that price. The **Line** button above the graph (or **Price graph** in Options) shows the daily lowest price as a gold line with the day's low-to-high band instead.
 - Lowest price now, average, 7-day change, price range, how many are listed and how many at the lowest price, vendor price, and an estimate of how many sell per day (counted between your scans).
 - **My Activity:** everything you posted, sold, bought, and had expire or be cancelled for that item, with totals and your net.
 - **Where I Own It:** every character and location (bags, bank, mail, equipped, active auctions, guild bank and warband bank), how old each snapshot is, and what the stack is worth at the lowest price.
@@ -54,10 +54,14 @@ The Overview page shows eight tables, **Watchlist first**. **Click any heading t
 - **Watchlist:** the items you watch, and how they have moved since you added them.
 - **Biggest movers (7 days):** items whose lowest price changed the most, with a Confidence score (below).
 - **Below their average:** items priced well under their recent average, also with Confidence.
+- **Price alerts:** the items you have an alert for, and whether each has gone off.
 - **New finds:** items Auctionator saw for the first time on the last scan, rarest first. Handy for spotting new rare items as they reach the Auction House.
 - **Recent activity:** your sales and purchases with how long ago they happened, and how each price compared with the latest scan: `+10%` means you sold it 10% above the current lowest price. Green means it went your way, whether you sold high or bought low.
 - **Your inventory:** what you own across your characters, most valuable first.
 - **Shopping lists:** your Auctionator shopping lists with current prices.
+
+### Deal Finder
+The **Deal Finder** page lists items priced under what they are worth, with the profit from buying at the lowest price and selling again. A **Flip** is resold at the usual price (the median of the daily lowest prices) after the Auction House's cut, a **Vendor** deal is sold to a vendor, and a **Rare** is an item seldom listed, found at its cheapest and 20% or more under its usual price. The columns give the profit on each, the margin, a **Confidence** score (below; a vendor deal has none, since a vendor's price does not depend on the market), how many are at that price, the total profit and how many sell a day, and the list can be filtered by kind, margin, sells a day and Confidence. After a scan, new deals worth 5 gold or more in all (and 10% or more on what is paid) are put up in a message on the screen, and a click opens the item on this page; Options turns it off.
 
 ### Confidence: telling real moves from noise
 A price that jumped is only interesting if the jump is real. Auction House To Go scores every mover from 0 to 100 on:
@@ -101,7 +105,7 @@ If you also run Zygor Guides (Forever), Auction House To Go reads the Auction Ho
 ### Comfortable to use
 - Resize from the bottom-right corner. Everything inside re-lays-out, and the size and position are remembered.
 - **Not locked to the screen:** drag the window (or the options) half off the edge of the screen if you like. `/ahtg reset window` puts it back in the middle.
-- **Fades while you move** (on by default): the window turns see-through while you run, so you can see where you are going, and comes back when you stop. Turn it off in Options, or choose how see-through with the slider (10% to 100% opaque, 40% to start with).
+- **Fades while you move** (on by default): the window turns see-through while you run, so you can see where you are going, and comes back when you stop (it stays opaque on a flight path, where you are carried and not moving). Turn it off in Options, or choose how see-through with the slider (10% to 100% opaque, 40% to start with).
 - Drag the divider beside an item's details to resize them, or hide the list beside them with the button on the divider to give the details the whole window.
 - Minimap button, key binding, and optional lines on item tooltips (off until you turn them on in Options): the lowest price, what selling it would pay (the Auction House after its cut against a vendor, the better one in green, for the whole stack when you hover one in your bags) and where you own it.
 - Starts a scan for you when the Auction House opens (Auctionator's, or its own without Auctionator), so there is no Full Scan button to click. On by default; turn it off in Options.

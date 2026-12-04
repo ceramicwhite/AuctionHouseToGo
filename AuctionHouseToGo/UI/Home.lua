@@ -4,7 +4,8 @@ local ADDON, A = ...
 -- inventory, shopping lists), each with sortable column headers. Clicking a table's heading opens
 -- that table on its own, with a search box, filters and every row (the "full list"). Every item
 -- row has a star to watch the item, and the tables show more columns the wider the page is.
--- The Top 500 page is one such full list on a page of its own (Home.top, built when the page first shows).
+-- The Top 500 page and the Deal Finder page are each one such full list on a page of its own (Home.top and Home.finder, built when
+-- the page first shows).
 -- What each table contains lives in Overview; this file only draws it.
 local Theme = A.UI.Theme
 local W = A.UI.Widgets
@@ -20,7 +21,8 @@ local QUESTION_MARK = 134400
 local STAR = 14
 local NAME_X = 44                   -- where an item's name starts in a compact row: after its star and icon
 local BAR_H, SEARCH_H, FILTER_H, NOTE_H = 28, 26, 24, 40
-local stale = { overview = true, top = true }     -- the data changed since the page was last drawn
+local FILTER_GAP = 2                -- between the filters, across and down
+local stale = { overview = true, top = true, finder = true }     -- the data changed since the page was last drawn
 
 Home.view = "overview"              -- "overview", or the key of the section shown on its own
 Home.panels = {}                    -- [key] = the full-list widgets for that section
@@ -103,12 +105,23 @@ local function catchUp()
       Home.RefreshPanel("top500", Home.top)
     end
   end
+  if Home.finderView and Home.finderView:IsVisible() then
+    if not Home.finder then
+      Home.finder = Home.BuildPanel("finder", Home.finderView, { back = false })
+      Home.finder.frame:Show()
+      stale.finder = true
+    end
+    if stale.finder then
+      stale.finder = false
+      Home.RefreshPanel("finder", Home.finder)
+    end
+  end
 end
 
 -- The data behind the pages changed.
 function Home.Refresh()
   if not Home.list then return end
-  stale.overview, stale.top = true, true
+  stale.overview, stale.top, stale.finder = true, true, true
   catchUp()
 end
 
@@ -121,7 +134,7 @@ end
 
 function Home.ShowOverview()
   Home.view = "overview"
-  for key, panel in pairs(Home.panels) do      -- the overview's own lists start fresh; the Top 500 page keeps its search
+  for key, panel in pairs(Home.panels) do      -- the overview's own lists start fresh; the Top 500 and Deal Finder pages keep their search
     Home.query[key] = nil
     panel.searchBox:SetText("")
   end
@@ -237,27 +250,31 @@ function Home.BuildPanel(key, parent, opts)
   panel.searchBox:SetPoint("TOPLEFT", panel.bar, "BOTTOMLEFT", 6, -4)
   panel.searchBox:SetPoint("TOPRIGHT", panel.bar, "BOTTOMRIGHT", -6, -4)
 
-  -- filters share one row, each taking an equal part of it
+  -- filters go two to a row, each taking half of it (a last one on its own takes the whole row), as many rows as it takes
   panel.filterRow = CreateFrame("Frame", nil, frame)
   panel.filterRow:SetPoint("TOPLEFT", panel.searchBox, "BOTTOMLEFT", 0, -4)
   panel.filterRow:SetPoint("TOPRIGHT", panel.searchBox, "BOTTOMRIGHT", 0, -4)
   panel.filters = {}
   local count = #(def.filters or {})
-  panel.filterRow:SetHeight(count > 0 and FILTER_H or 1)
+  local filterLines = math.ceil(count / 2)
+  panel.filterRow:SetHeight(count > 0 and (filterLines * FILTER_H + (filterLines - 1) * FILTER_GAP) or 1)
   for i, f in ipairs(def.filters or {}) do
     local cycle = W.Cycle(panel.filterRow, f.title, f.options, function(value)
       A.Overview.SetFilter(key, f.key, value)
       refresh()
     end, { height = FILTER_H })
+    local y = -math.floor((i - 1) / 2) * (FILTER_H + FILTER_GAP)
     cycle:ClearAllPoints()
-    if count == 1 then
-      cycle:SetAllPoints(panel.filterRow)
-    elseif i == 1 then
-      cycle:SetPoint("TOPLEFT", panel.filterRow, "TOPLEFT", 0, 0)
-      cycle:SetPoint("BOTTOMRIGHT", panel.filterRow, "BOTTOM", -2, 0)
+    if i % 2 == 1 then
+      cycle:SetPoint("TOPLEFT", panel.filterRow, "TOPLEFT", 0, y)
+      if i == count then
+        cycle:SetPoint("TOPRIGHT", panel.filterRow, "TOPRIGHT", 0, y)
+      else
+        cycle:SetPoint("TOPRIGHT", panel.filterRow, "TOP", -FILTER_GAP, y)
+      end
     else
-      cycle:SetPoint("TOPLEFT", panel.filterRow, "TOP", 2, 0)
-      cycle:SetPoint("BOTTOMRIGHT", panel.filterRow, "BOTTOMRIGHT", 0, 0)
+      cycle:SetPoint("TOPLEFT", panel.filterRow, "TOP", FILTER_GAP, y)
+      cycle:SetPoint("TOPRIGHT", panel.filterRow, "TOPRIGHT", 0, y)
     end
     panel.filters[f.key] = cycle
   end
@@ -550,9 +567,19 @@ A.UI.Window.AddBuilder(function(win)
   win.topView:SetPoint("BOTTOMRIGHT", win.topPanel, "BOTTOMRIGHT", -1, 1)
   Home.topView = win.topView
 
+  -- the Deal Finder page: that section's full list, filling the page
+  win.finderView = CreateFrame("Frame", nil, win.finderPanel)
+  win.finderView:SetPoint("TOPLEFT", win.finderPanel, "TOPLEFT", 1, -1)
+  win.finderView:SetPoint("BOTTOMRIGHT", win.finderPanel, "BOTTOMRIGHT", -1, 1)
+  Home.finderView = win.finderView
+
   for _, event in ipairs({ "DATA_RELOADED", "LEDGER_UPDATED", "INVENTORY_UPDATED", "WATCH_CHANGED", "ALERTS_CHANGED", "DEPTH_UPDATED" }) do
     A.Bus.On(event, Home.Refresh)
   end
+  -- the deal finder's profits follow the cut the player says the house keeps
+  A.Bus.On("SETTINGS_CHANGED", function(key)
+    if key == "ahCut" then Home.Refresh() end
+  end)
   -- names arrive in many small batches while the item cache fills; redraw at most every 1.5s
   local namesQueued = false
   A.Bus.On("ITEM_NAMES_UPDATED", function()

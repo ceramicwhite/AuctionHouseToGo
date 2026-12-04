@@ -4,6 +4,7 @@ local ADDON, A = ...
 -- asked about, and this says so three ways, each of which the options can turn off: a line in chat for each item, a message on the screen
 -- (a click on an item in it opens that item; it goes away by itself, or on a right click), and a sound.
 -- A burst of alerts is kept short: chat lines for the first few and a count of the rest, the same on screen.
+-- The message on the screen is made by Toast.Panel, which UI/DealToast.lua uses for the message about new deals too.
 local Theme = A.UI.Theme
 local W = A.UI.Widgets
 local C = Theme.color
@@ -19,7 +20,6 @@ Toast.WIDTH = 320
 Toast.frame = nil
 
 local HEAD_H, ROW_H, MORE_H, MARGIN = 26, 36, 18, 6
-local shown = 0             -- counts the messages put up, so a message's timer takes down only that message, not a newer one
 
 local function report(err)
   local getHandler = A.env.geterrorhandler
@@ -63,138 +63,161 @@ end
 -- The message on the screen
 -- ---------------------------------------------------------------------------
 -- Opens an item: in the Auction House panel while the game's Auction House is open (it is where the player is, and the panel is the
--- price history right beside it), otherwise in this addon's window.
-function Toast.Open(id)
+-- price history right beside it), otherwise in this addon's window, on `page` (a page of the window; none: the page it is on).
+function Toast.Open(id, page)
   if not id then return end
   local ahf = A.env.AuctionHouseFrame
   if A.Get("ahPanel") ~= false and type(ahf) == "table" and ahf.IsShown and ahf:IsShown() then
     A.UI.AHPanel.Show(id)
     return
   end
-  A.UI.Window.Show()
+  A.UI.Window.Show(page)
   A.Controller.Select(id)
 end
 
-function Toast.Hide()
-  if Toast.frame then Toast.frame:Hide() end
-end
+-- Makes `target` a message on the screen for a list: target.Show(list) puts it up (the first target.MAX_ROWS entries, and a count of
+-- the rest), target.Hide() takes it down, and target.frame is the window once there is one. It goes by itself after target.DURATION
+-- seconds, and on a right click. The target names the window (NAME), its WIDTH, MAX_ROWS and DURATION; spec says what is in it:
+--   title(count)       the heading
+--   fill(row, entry)   the price (row.price) and the line under the item's name (row.phrase) for an entry of the list ({ id = ..., ... })
+--   place(frame)       where the window goes each time it is put up
+--   page               the page of the main window that a click on an entry opens the item on (none: the page it is on)
+function Toast.Panel(target, spec)
+  local shown = 0           -- counts the messages put up, so a message's timer takes down only that message, not a newer one
 
-local function buildRow(f, index)
-  local row = CreateFrame("Button", nil, f)
-  row:SetHeight(ROW_H)
-  row:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -(HEAD_H + 1 + (index - 1) * ROW_H))
-  row:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -(HEAD_H + 1 + (index - 1) * ROW_H))
-  row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  row.highlight = Theme.Fill(row, C.hover)
-  row.highlight:Hide()
+  function target.Hide()
+    if target.frame then target.frame:Hide() end
+  end
 
-  row.icon = row:CreateTexture(nil, "ARTWORK")
-  row.icon:SetSize(28, 28)
-  row.icon:SetPoint("LEFT", row, "LEFT", 8, 0)
-  row.price = Theme.Text(row, "normal", "RIGHT")
-  row.price:SetPoint("TOPRIGHT", row, "TOPRIGHT", -8, -5)
-  row.name = Theme.Text(row, "normal", "LEFT")
-  row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 8, 0)
-  row.name:SetPoint("RIGHT", row.price, "LEFT", -6, 0)
-  row.phrase = Theme.Text(row, "dim", "LEFT")
-  row.phrase:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -3)
-  row.phrase:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+  local function buildRow(f, index)
+    local row = CreateFrame("Button", nil, f)
+    row:SetHeight(ROW_H)
+    row:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -(HEAD_H + 1 + (index - 1) * ROW_H))
+    row:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -(HEAD_H + 1 + (index - 1) * ROW_H))
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    row.highlight = Theme.Fill(row, C.hover)
+    row.highlight:Hide()
 
-  row:SetScript("OnClick", function(self, button)
-    if button == "RightButton" then
-      Toast.Hide()
-    elseif self.itemID then
-      Toast.Open(self.itemID)
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(28, 28)
+    row.icon:SetPoint("LEFT", row, "LEFT", 8, 0)
+    row.price = Theme.Text(row, "normal", "RIGHT")
+    row.price:SetPoint("TOPRIGHT", row, "TOPRIGHT", -8, -5)
+    row.name = Theme.Text(row, "normal", "LEFT")
+    row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 8, 0)
+    row.name:SetPoint("RIGHT", row.price, "LEFT", -6, 0)
+    row.phrase = Theme.Text(row, "dim", "LEFT")
+    row.phrase:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -3)
+    row.phrase:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+
+    row:SetScript("OnClick", function(self, button)
+      if button == "RightButton" then
+        target.Hide()
+      elseif self.itemID then
+        Toast.Open(self.itemID, spec.page)
+      end
+    end)
+    row:SetScript("OnEnter", function(self)
+      self.highlight:Show()
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine("Click to open this item. Right-click to put the message away.", 1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    row:SetScript("OnLeave", function(self)
+      self.highlight:Hide()
+      GameTooltip:Hide()
+    end)
+    return row
+  end
+
+  local function build()
+    local f = CreateFrame("Frame", target.NAME, UIParent)
+    target.frame = f
+    f:SetFrameStrata("DIALOG")
+    f:SetToplevel(true)
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:SetSize(target.WIDTH, HEAD_H + MARGIN)
+    Theme.Fill(f, C.window)
+    Theme.Border(f, C.gold, 1)
+
+    local bar = CreateFrame("Frame", nil, f)
+    bar:SetHeight(HEAD_H)
+    bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
+    bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
+    Theme.Fill(bar, C.title)
+    f.title = Theme.Text(bar, "gold", "LEFT")
+    f.title:SetPoint("LEFT", bar, "LEFT", 10, 0)
+    f.close = W.Button(bar, "x", function() target.Hide() end, { width = 22, height = 18, plainText = true })
+    f.close:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
+    f.title:SetPoint("RIGHT", f.close, "LEFT", -6, 0)
+
+    f.rows = {}
+    for i = 1, target.MAX_ROWS do f.rows[i] = buildRow(f, i) end
+    f.more = Theme.Text(f, "dim", "LEFT")
+
+    f:SetScript("OnMouseUp", function(_, button)
+      if button == "RightButton" then target.Hide() end
+    end)
+    f:Hide()
+    return f
+  end
+
+  local function paintRow(row, entry)
+    local id = entry.id
+    local info = A.Items.Ensure(id) or {}
+    row.itemID = id
+    row.icon:SetTexture(info.icon or 134400)
+    row.name:SetText(info.name and Fmt.ColorName(info.name, info.quality) or Theme.Colorize("Item " .. id, Theme.hex.dim))
+    spec.fill(row, entry)
+    row:Show()
+  end
+
+  -- Puts up the message for `list`: the items, the first few of them, and the count of the rest.
+  function target.Show(list)
+    if type(list) ~= "table" or #list == 0 then return end
+    local f = target.frame or build()
+    local count = #list
+    f.title:SetText(spec.title(count))
+
+    local rows = math.min(count, target.MAX_ROWS)
+    for i = 1, target.MAX_ROWS do
+      if i <= rows then paintRow(f.rows[i], list[i]) else f.rows[i]:Hide() end
     end
-  end)
-  row:SetScript("OnEnter", function(self)
-    self.highlight:Show()
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine("Click to open this item. Right-click to put the message away.", 1, 1, 1, true)
-    GameTooltip:Show()
-  end)
-  row:SetScript("OnLeave", function(self)
-    self.highlight:Hide()
-    GameTooltip:Hide()
-  end)
-  return row
-end
+    local height = HEAD_H + 1 + rows * ROW_H + MARGIN
+    if count > rows then
+      f.more:ClearAllPoints()
+      f.more:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -(HEAD_H + 1 + rows * ROW_H + 2))
+      f.more:SetText("and " .. (count - rows) .. " more")
+      f.more:Show()
+      height = height + MORE_H
+    else
+      f.more:Hide()
+    end
+    f:SetHeight(height)
+    spec.place(f)
+    f:Show()
 
-local function build()
-  local f = CreateFrame("Frame", Toast.NAME, UIParent)
-  Toast.frame = f
-  f:SetFrameStrata("DIALOG")
-  f:SetToplevel(true)
-  f:SetClampedToScreen(true)
-  f:EnableMouse(true)
-  f:SetSize(Toast.WIDTH, HEAD_H + MARGIN)
-  f:SetPoint("TOP", UIParent, "TOP", 0, -140)
-  Theme.Fill(f, C.window)
-  Theme.Border(f, C.gold, 1)
-
-  local bar = CreateFrame("Frame", nil, f)
-  bar:SetHeight(HEAD_H)
-  bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
-  bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
-  Theme.Fill(bar, C.title)
-  f.title = Theme.Text(bar, "gold", "LEFT")
-  f.title:SetPoint("LEFT", bar, "LEFT", 10, 0)
-  f.close = W.Button(bar, "x", function() Toast.Hide() end, { width = 22, height = 18, plainText = true })
-  f.close:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
-  f.title:SetPoint("RIGHT", f.close, "LEFT", -6, 0)
-
-  f.rows = {}
-  for i = 1, Toast.MAX_ROWS do f.rows[i] = buildRow(f, i) end
-  f.more = Theme.Text(f, "dim", "LEFT")
-
-  f:SetScript("OnMouseUp", function(_, button)
-    if button == "RightButton" then Toast.Hide() end
-  end)
-  f:Hide()
-  return f
-end
-
-local function paintRow(row, alert)
-  local id = alert.id
-  local info = A.Items.Ensure(id) or {}
-  row.itemID = id
-  row.icon:SetTexture(info.icon or 134400)
-  row.name:SetText(info.name and Fmt.ColorName(info.name, info.quality) or Theme.Colorize("Item " .. id, Theme.hex.dim))
-  row.price:SetText(Fmt.Money(alert.price))
-  row.phrase:SetText(A.Alerts.Phrase(alert.side, alert.limit))
-  row:Show()
-end
-
--- Puts up the message for `list` ({ {id, side, price, limit}, ... }): the items, the first few of them, and the count of the rest.
-function Toast.Show(list)
-  if type(list) ~= "table" or #list == 0 then return end
-  local f = Toast.frame or build()
-  local count = #list
-  f.title:SetText(count == 1 and "Price alert" or (count .. " price alerts"))
-
-  local rows = math.min(count, Toast.MAX_ROWS)
-  for i = 1, Toast.MAX_ROWS do
-    if i <= rows then paintRow(f.rows[i], list[i]) else f.rows[i]:Hide() end
+    shown = shown + 1
+    local mine = shown
+    A.After(target.DURATION, function()
+      if mine == shown then f:Hide() end
+    end)
   end
-  local height = HEAD_H + 1 + rows * ROW_H + MARGIN
-  if count > rows then
-    f.more:ClearAllPoints()
-    f.more:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -(HEAD_H + 1 + rows * ROW_H + 2))
-    f.more:SetText("and " .. (count - rows) .. " more")
-    f.more:Show()
-    height = height + MORE_H
-  else
-    f.more:Hide()
-  end
-  f:SetHeight(height)
-  f:Show()
-
-  shown = shown + 1
-  local mine = shown
-  A.After(Toast.DURATION, function()
-    if mine == shown then f:Hide() end
-  end)
 end
+
+-- The price alerts' message: the price found and the line it crossed. It is the top one.
+Toast.Panel(Toast, {
+  title = function(count) return count == 1 and "Price alert" or (count .. " price alerts") end,
+  fill = function(row, alert)
+    row.price:SetText(Fmt.Money(alert.price))
+    row.phrase:SetText(A.Alerts.Phrase(alert.side, alert.limit))
+  end,
+  place = function(f)
+    f:ClearAllPoints()
+    f:SetPoint("TOP", UIParent, "TOP", 0, -140)
+  end,
+})
 
 -- ---------------------------------------------------------------------------
 -- Hearing the alerts

@@ -145,6 +145,46 @@ test("the options dialog opens with the slider where the setting is, and its ste
   H.eq({ lo, hi }, { 0.1, 1 })
 end)
 
+test("a cycle button chooses the price graph's style, and the graph follows", function()
+  local A, env = Boot.boot()
+  local win = Boot.open(A, env)
+  A.UI.Settings.Toggle()
+  local S = A.UI.Settings
+  H.eq(S.styleCycle.value, "candles", "candles by default")
+  H.truthy(S.styleCycle.label:GetText():find("Candles", 1, true))
+  S.styleCycle:Click()
+  H.eq(A.db.settings.chartStyle, "line")
+  H.truthy(S.styleCycle.label:GetText():find("Line", 1, true))
+  A.Controller.Select(12359)
+  env.C_Timer.flush()
+  H.eq(win.itemView.history.graph.layout.style, "line", "the chart shows what was chosen")
+  A.db.settings.chartStyle = "candles"
+  A.UI.Settings.Toggle()
+  A.UI.Settings.Toggle()
+  H.eq(S.styleCycle.value, "candles", "the dialog shows the setting as it is when it opens")
+  S.styleCycle:Click()
+  S.styleCycle:Click()
+  H.eq(A.db.settings.chartStyle, "candles")
+end)
+
+test("a checkbox turns the message about new deals on and off, and says what a deal must be worth to be told", function()
+  local A, env = Boot.boot()
+  A.UI.Settings.Toggle()
+  local S = A.UI.Settings
+  H.truthy(S.dealAlertsCheck.check:IsShown(), "on to start with")
+  S.dealAlertsCheck:Click()
+  H.eq(A.db.settings.dealAlerts, false)
+  H.falsy(S.dealAlertsCheck.check:IsShown())
+  S.dealAlertsCheck:Click()
+  H.eq(A.db.settings.dealAlerts, true)
+  local label = S.dealAlertsCheck.label:GetText()
+  H.truthy(label:find("deals worth 5g or more", 1, true), label)
+  A.db.settings.dealAlerts = false
+  A.UI.Settings.Toggle()
+  A.UI.Settings.Toggle()
+  H.falsy(S.dealAlertsCheck.check:IsShown(), "the dialog shows the setting as it is when it opens")
+end)
+
 test("cycle buttons choose the default graph range and how long data is kept", function()
   local A, env = Boot.boot()
   A.UI.Settings.Toggle()
@@ -259,7 +299,7 @@ test("the options dialog fits on screen and its controls do not overlap", functi
   A.UI.Settings.Toggle()
   local S = A.UI.Settings
   H.truthy(Stub.within(S.frame, env.UIParent))
-  local controls = { S.autoScanCheck, S.autoScanNote, S.scanReminderCheck, S.scanTabCheck, S.fadeCheck, S.fadeSlider, S.zygorCheck, S.zygorNote, S.siteExportCheck, S.siteExportNote, S.minimapCheck, S.tooltipCheck, S.rangeCycle, S.ledgerCycle, S.historyCycle,
+  local controls = { S.autoScanCheck, S.autoScanNote, S.scanReminderCheck, S.scanTabCheck, S.fadeCheck, S.fadeSlider, S.zygorCheck, S.zygorNote, S.siteExportCheck, S.siteExportNote, S.minimapCheck, S.tooltipCheck, S.alertNote, S.dealAlertsCheck, S.styleCycle, S.rangeCycle, S.ledgerCycle, S.historyCycle,
     S.resetButtons.ledger, S.resetButtons.inventory, S.resetButtons.history, S.resetButtons.items, S.resetButtons.discovery,
     S.resetButtons.searches, S.diagnosticsButton }
   for i, c in ipairs(controls) do

@@ -57,6 +57,7 @@ function A.NewDB()
       alertChat = true,        -- a price alert that goes off says so in chat (Data/Alerts.lua, UI/AlertToast.lua)...
       alertToast = true,       -- ...in a message on the screen...
       alertSound = true,       -- ...and with a sound
+      dealAlerts = true,       -- a scan that finds new deals says so in a message on the screen (Data/Deals.lua, UI/DealToast.lua)
       scanReminder = false,    -- ask for a scan when this realm's prices are more than a day old (Core/AutoScan.lua): opt-in
       scanMethod = "browse",   -- this addon's own scan: "browse" (as Auctionator's default scan) or "full" (the game's whole list at once)
       scanInterval = 15,       -- minutes: this addon's own auto-scan waits at least this long after the last scan
@@ -64,6 +65,7 @@ function A.NewDB()
       siteExport = true,       -- write Auctionator's prices into the saved file at logout, for the website
       zygor = true,            -- also use the Auction House scan Zygor Guides saves, when it is installed (Data/Zygor.lua)
       historyRange = 21,       -- default graph range in days (0 = everything available)
+      chartStyle = "candles",  -- the price chart: "candles" or "line" (UI/Graph.lua)
       ledgerKeepDays = 730,
       historyKeepDays = 365,
     },

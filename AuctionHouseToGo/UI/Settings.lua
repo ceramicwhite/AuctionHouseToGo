@@ -10,6 +10,7 @@ A.UI.Settings = Settings_
 local WIDTH = 440
 local PAD = 16
 
+local STYLE = { { value = "candles", label = "Candles" }, { value = "line", label = "Line" } }
 local RANGE = { { value = 7, label = "7 days" }, { value = 21, label = "21 days" }, { value = 90, label = "90 days" }, { value = 0, label = "Everything" } }
 local LEDGER_KEEP = { { value = 730, label = "2 years" }, { value = 365, label = "1 year" }, { value = 180, label = "6 months" }, { value = 0, label = "Forever" } }
 local HISTORY_KEEP = { { value = 365, label = "1 year" }, { value = 180, label = "6 months" }, { value = 90, label = "3 months" } }
@@ -242,7 +243,7 @@ local function create()
   Settings_.fadeSlider:SetShown(A.Get("fadeWhileMoving") ~= false)
   y = y - 44
 
-  y = section(f, y, "Price alerts")
+  y = section(f, y, "Price alerts and deals")
   Settings_.alertNote = Theme.Text(f, "dim", "LEFT")
   Settings_.alertNote:SetWordWrap(true)
   Settings_.alertNote:SetJustifyV("TOP")
@@ -254,6 +255,12 @@ local function create()
   Settings_.alertChatCheck = lineCheck(0, "In chat", "alertChat")
   Settings_.alertToastCheck = lineCheck(1, "On the screen", "alertToast")
   Settings_.alertSoundCheck = lineCheck(2, "With a sound", "alertSound")
+  y = y - 28
+  -- the Deal finder (Data/Deals.lua): the Overview lists every deal; a message is for those worth this much in all
+  Settings_.dealAlertsCheck = W.Checkbox(f, "Tell me on the screen when a scan finds new deals worth "
+    .. A.Format.Money(A.Deals.ALERT_TOTAL, { plain = true }) .. " or more",
+    function() return A.Get("dealAlerts") ~= false end, function(v) A.Set("dealAlerts", v) end, { width = inner })
+  Settings_.dealAlertsCheck:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
   y = y - 34
 
   y = section(f, y, "History")
@@ -264,6 +271,7 @@ local function create()
     y = y - 30
     return c
   end
+  Settings_.styleCycle = cycle("Price graph", STYLE, "chartStyle")
   Settings_.rangeCycle = cycle("Default graph range", RANGE, "historyRange")
   Settings_.ledgerCycle = cycle("Keep sales and purchases for", LEDGER_KEEP, "ledgerKeepDays")
   Settings_.historyCycle = cycle("Keep long-term price history for", HISTORY_KEEP, "historyKeepDays")
@@ -326,10 +334,12 @@ function Settings_.Toggle()
     Settings_.alertChatCheck:Refresh()
     Settings_.alertToastCheck:Refresh()
     Settings_.alertSoundCheck:Refresh()
+    Settings_.dealAlertsCheck:Refresh()
     Settings_.cutCycle:SetValue(A.Fees.Percent())
     Settings_.fadeCheck:Refresh()
     Settings_.fadeSlider:Refresh()
     Settings_.fadeSlider:SetShown(A.Get("fadeWhileMoving") ~= false)
+    Settings_.styleCycle:SetValue(A.Get("chartStyle"))
     Settings_.rangeCycle:SetValue(A.Get("historyRange"))
     Settings_.ledgerCycle:SetValue(A.Get("ledgerKeepDays"))
     Settings_.historyCycle:SetValue(A.Get("historyKeepDays"))

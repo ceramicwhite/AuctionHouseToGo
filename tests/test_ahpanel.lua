@@ -585,6 +585,33 @@ test("the graph's range is the setting, shared by the panel and the window", fun
   H.truthy(win.itemView.history.rangeButtons[90].active)
 end)
 
+test("the chart in the panel is candles, with its style buttons and caption inside the panel's narrow width, and the style is shared", function()
+  local s = setup()
+  local win = Boot.open(s.A, s.env)
+  s.A.Controller.Select(12359)
+  s.settle()
+  s.open()
+  s.click(12359)
+  local p, g = s.panel(), s.view().history.graph
+  H.eq(g.layout.style, "candles")
+  H.eq(g.bodies.used, 5)
+  for name, b in pairs(g.styleButtons) do
+    H.truthy(Stub.within(b, p), name .. " button is inside the panel")
+    H.falsy(Stub.overlaps(b, g.plot), name .. " button is clear of the plot")
+  end
+  H.falsy(Stub.overlaps(g.styleButtons.candles, g.styleButtons.line))
+  H.truthy(Stub.within(g.caption, p))
+  H.falsy(Stub.overlaps(g.caption, g.styleButtons.candles))
+  H.falsy(Stub.overlaps(g.styleButtons.candles, s.view().history.rangeRow), "nor over the range buttons")
+  H.truthy(g.plot:GetWidth() > 150 and g.plot:GetHeight() >= 60, "a plot worth drawing in")
+  g.styleButtons.line:Click()
+  H.eq(s.A.Get("chartStyle"), "line")
+  s.A.Bus.Fire("DATA_RELOADED")
+  s.settle()
+  H.eq(win.itemView.history.graph.layout.style, "line", "the window follows the next time it draws")
+  H.truthy(win.itemView.history.graph.styleButtons.line.active)
+end)
+
 test("the option is in the options dialog, and its box turns the panel off", function()
   local s = setup()
   s.A.UI.Settings.Toggle()
